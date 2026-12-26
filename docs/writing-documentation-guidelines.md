@@ -1,6 +1,6 @@
 # Writing documentation guidelines
 
-How to write loopwright's user-facing docs (`README.md`, `docs/*.md`). Read this before changing any of them. `CLAUDE.md` links here.
+How to write loopwright's user-facing docs (`README.md`, `docs/*.md`). Read this before changing any of them. `docs/agents/wording-and-docs.md` links here.
 
 The reader is a developer who wants to *use* loopwright's skills in their own repo. They skim, they are mid-task, and they leave if the first screen does not answer "what is this, and how do I try it?". Maintainer material (releasing, supply chain) is not for them and must not sit in their way.
 
@@ -47,8 +47,8 @@ In this order; drop nothing from the first four:
 
 ## Keeping docs correct
 
-- Update docs in the same change as the behavior (see the sync rule in `CLAUDE.md`: `README.md`, `HELP` in `src/cli.ts`, install summary in `src/commands/init.ts`).
-- Phrase assertions in `test/*.test.ts` read `README.md` and `docs/configuration.md`. When you move text between files, move or update the assertion too.
+- Update docs in the same change as the behavior (see the sync rule in [`docs/agents/wording-and-docs.md`](agents/wording-and-docs.md): `README.md`, `HELP` in `src/cli.ts`, install summary in `src/commands/init.ts`).
+- Phrase assertions in `test/*.test.ts` read `README.md` and most pages in `docs/`. When you move text between files, move or update the assertion too.
 - Do not leave stale statements: delete or fix rather than add a "note: this changed".
 - Before finishing a docs change, check: does the first screen of the README answer what / why / how to try? Do all relative links resolve? Does each command run?
 

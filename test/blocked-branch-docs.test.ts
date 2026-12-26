@@ -1,6 +1,5 @@
-import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readSkill, readRepoFile } from './helpers.js';
+import { docPages, readSkill, readRepoFile } from './helpers.js';
 
 const section = (text: string, heading: string) => text.split(heading)[1]!.split('\n## ')[0]!;
 const flow = readSkill('flow');
@@ -57,12 +56,7 @@ describe('docs that link to the blocked-branch rule', () => {
 });
 
 describe('no other file lists the blocked branches', () => {
-  const files = [
-    'README.md',
-    ...readdirSync(new URL('../docs/', import.meta.url))
-      .filter((f) => f.endsWith('.md') && f !== 'configuration.md')
-      .map((f) => `docs/${f}`),
-  ];
+  const files = ['README.md', ...docPages().filter((page) => page !== 'docs/configuration.md')];
 
   it.each(files)('%s', (file) => {
     const lines = readRepoFile(file)

@@ -1,0 +1,10 @@
+# Installer and worktrees
+
+- To run a loopwright task in a separate worktree, create it with `lw.mjs worktree`, then start a new session in the worktree (it prints the command); never work in it by path from another session, and never create or enter it with Claude Code's `EnterWorktree`. `lw.mjs`, the stop gate and context restore act on the session folder's `.loopwright/`, which holds that worktree's own tasks and state.
+- The repo-mode `update` in this checkout also writes `.codex/`, `.junie/` and `.pi/`, which are not tracked here; delete them before committing.
+- To put a repo-mode install into a linked worktree, run `update` there, not `init`: `init` rewrites the main checkout's manifest options (profile, hooks, experiments) with that run's flags.
+- Relative imports in `src/` use `.js` extensions. No runtime deps (dev only).
+- `update` and `init` delete a file the previous manifest lists that this version no longer ships (an edited one only after a yes or `--force`): removing a file from `content/` removes it from existing installs too.
+- Write user-global config only in `--global` mode. Never delete settings files, `.loopwright/tasks/`, or `AGENTS.md`/`CLAUDE.md` content.
+- Unstable or opt-in features go in the `--experimental` registry (`src/core/experimental.ts`), never their own CLI flag. `all` expands to explicit names at invocation, so new experiments are not enabled silently.
+- Sample files for the user to open (layout previews and similar) go in `research/`, which is git-excluded locally via `.git/info/exclude`, not in the session scratchpad.

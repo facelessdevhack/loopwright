@@ -52,9 +52,9 @@ describe('enforcement doc', () => {
   });
 });
 
-describe('CLAUDE.md', () => {
+describe.each(['CLAUDE.md', 'docs/agents/installer-and-worktrees.md'])('%s', (file) => {
   it('says to start a new session in the worktree and drops the shared-state reason', () => {
-    const c = readRepoFile('CLAUDE.md');
+    const c = readRepoFile(file);
     expect(c).toMatch(/start a new session in the worktree/i);
     expect(c).not.toMatch(/task state lives in the main checkout's shared/i);
   });
