@@ -9,7 +9,7 @@ import { docPages, lines, readContent, readRepoFile, readSkill } from './helpers
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
 const agent = (role: string) => parseAgentSource(role, readContent(`agents/${role}.md`));
 
-const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'test', 'build', 'review', 'done'];
+const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'];
 function skillMeta(name: string): { name?: string; description?: string; body: string } {
   const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readSkill(name));
   if (!m) throw new Error(`${name}: missing frontmatter`);

@@ -124,9 +124,11 @@ A candidate is a hint, not an error. The report looks for three kinds, in the fi
 
 ## Questions that are interrupted
 
-`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
+`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
 
 Handing a new goal to another worktree always sets the open wait aside. Skills never end that wait with `resume`: a `resume` during it is the answer to the original question, and ends both.
+
+A new session does not go on with a `/loopwright-tidy` run that an earlier session left unfinished: without another open question, the starting context names the task's next step.
 
 `stage`, `reopen` and `verdict` clear the open wait and every one set aside, so an old question never comes back after the task has moved on.
 
@@ -174,6 +176,8 @@ When an approved pull changes a locked test, `brief` lists it under `pulledLocks
 `lw.mjs park` (the `/loopwright-park` command) writes a task stub and a follow-up line only; it never changes worktree state or the history, so locks and the stop gate are unaffected.
 
 `lw.mjs explore` (the `/loopwright-explore` command) writes only a run folder under `.loopwright/explore/`; it never touches worktree state or the history, so locks and the stop gate are unaffected.
+
+`/loopwright-tidy` runs `lw.mjs instructions`, which only reads. That only approved entries change is an instruction to the agent, not something a hook checks; `git diff` shows what changed.
 
 `lw.mjs start` refuses a task file whose `worktree:` header names another worktree, and the skills send such a task to its start command. This safety net has a gap: `lw.mjs` sees only the folder it runs in, not the session's folder. An agent that `cd`s into another worktree and runs `lw.mjs` there passes the check, because the header then names the worktree it runs in; so does a session that stayed in the old worktree and starts a fresh task there. Start the new session with the printed `cd` command.
 

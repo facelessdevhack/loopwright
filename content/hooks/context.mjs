@@ -7,6 +7,7 @@ import {
   LW_COMMAND,
   OVERRIDE_WAIT,
   REMOTE_WAIT,
+  TIDY_WAIT,
   openWait,
   promptFile,
   setAsideWaits,
@@ -180,11 +181,10 @@ function opening(role, task, state, slice, next, fileGone, answers) {
       `Interrupted by: ${unfinished.join(', then ')}. Still doing that in this conversation? Finish it: its own lw.mjs resume brings back the wait before it. Otherwise first run lw.mjs resume ${unfinished.length === 1 ? 'once' : `${unfinished.length} times`} to end it, then go on with the ${ownAt === -1 ? 'wait above' : yesGiven(interruptions[ownAt]) ? 'yes below' : 'check below'}.`,
     );
   if (ownAt !== -1 && !fileGone) lines.push(ownLine(interruptions[ownAt]));
-  // Compaction can also come in the middle of the intake, which must not turn to this task.
-  if ([...setAsideWaits(state), state].some((w) => w.awaitingUser === GOAL_INTAKE_WAIT))
-    lines.push(
-      'Still handing a new goal to a new worktree in this conversation? Finish that and leave this task alone.',
-    );
+  // Compaction can also come in the middle of other work, which must not turn to this task.
+  const waits = [...setAsideWaits(state), state].map((w) => w.awaitingUser);
+  for (const work of [GOAL_INTAKE_WAIT, TIDY_WAIT].filter((w) => waits.includes(w)))
+    lines.push(`Still ${work} in this conversation? Finish that and leave this task alone.`);
   if (wait && question && !answered)
     lines.push(
       'The question asked, with its options:',

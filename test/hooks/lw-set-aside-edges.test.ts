@@ -11,6 +11,7 @@ import {
   OVERRIDE_WAIT,
   PARK_QUESTION,
   PARK_WAIT,
+  TIDY_WAIT,
   expectOpenQuestion,
   interrupt,
   status,
@@ -77,6 +78,28 @@ describe('a new session during an interruption', () => {
     const repo = waitingTask('review');
     interrupt(repo);
     expect(precompact(repo).stdout).toContain(`Waiting on the user: ${OPEN_WAIT}\nInterrupted by: ${PARK_WAIT}\n`);
+  });
+});
+
+describe('a cleanup of the instruction files', () => {
+  it('does not keep a new session waiting, and is left to finish in its own conversation', () => {
+    const { repo } = contextTask('build');
+    interrupt(repo, TIDY_WAIT);
+    expect(nextStep(repo)).toMatch(/^Continue \/loopwright-build/);
+    expectParts(
+      context(repo, 'main'),
+      [`Still ${TIDY_WAIT} in this conversation? Finish that and leave this task alone.`],
+      ['Waiting on the user', ...questionParts(PARK_QUESTION)],
+    );
+  });
+
+  it('brings the question it interrupted back when it ends', () => {
+    const repo = waitingTask('review');
+    interrupt(repo, TIDY_WAIT);
+    expectOpenQuestion(repo);
+    lw(repo, ['resume']);
+    expect(status(repo).awaitingUser).toBe(OPEN_WAIT);
+    expectOpenQuestion(repo);
   });
 });
 

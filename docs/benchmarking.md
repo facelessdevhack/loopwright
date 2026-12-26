@@ -64,6 +64,7 @@ Give the same answer at the same gate in both runs.
 | Siblings of the fixed bug (fix tasks only) | List them as follow-ups |
 | Fix-round cap reached | Stop the run and note it; do not compare it |
 | Done: `AGENTS.md` or docs proposals | Decline each |
+| Done: offer to run `loopwright-tidy` (instruction files over a size limit) | No |
 | Done: commit message and PR draft, and the commit question | Accept the draft; decline the commit |
 
 Run the task to Done. A run that stops early or answers a gate differently is not comparable.

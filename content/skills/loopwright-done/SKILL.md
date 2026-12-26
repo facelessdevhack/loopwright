@@ -27,12 +27,16 @@ In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you alr
 
 ## 1. Knowledge (AGENTS.md)
 
-From the task's decisions and overrides (`show D<n>…` prints their reasons), its review log (`node "{{LW_HOME}}/hooks/lw.mjs" log` prints it from every file), `## Notes for Done` in the task file when present, written before a fresh session, and what this task taught you, find durable cross-task knowledge: conventions, "we don't do X here", gotchas a future task would hit. Not task history, not what the code or README already says. A fact already stated in the repo docs or the contract (spec, schema, config) is not added: link instead of restating.
-- Write concepts, not file paths; one line per entry.
-- An entry that needs more than ~3 lines goes to `docs/agents/<topic>.md` (the configured `docsDir`), plus one line in AGENTS.md: "Read `docs/agents/<topic>.md` when <situation>."
-- Prune: AGENTS.md or docs entries this task showed to be stale or wrong → propose an edit or removal.
+From the task's decisions and overrides (`show D<n>…` prints their reasons), its review log (`node "{{LW_HOME}}/hooks/lw.mjs" log` prints it from every file), `## Notes for Done` in the task file when present, written before a fresh session, and what this task taught you, find durable cross-task knowledge: conventions, "we don't do X here", gotchas a future task would hit. Not task history. Then:
+- Read `{{LW_HOME}}/prompts/instruction-files.md` and choose, place and word each lesson by it.
+- Run `node "{{LW_HOME}}/hooks/lw.mjs" instructions`: its `files` and `linkedDocs` are the files to compare with, and `limitsPassed` names each size limit they pass.
+- Compare each lesson with the existing entries and the linked docs on its topic before you propose it, so that it fits into what is there.
+- Entries this task showed to be stale or wrong → propose an edit or removal.
 - No AGENTS.md → propose creating one with the first entry.
-Notes from `## Notes for Done` are candidates, not approved entries: each goes through the user like the rest. Propose each change individually, with the exact text, and wait for approval (Claude: `AskUserQuestion`; Codex and pi: numbered text). Apply only approved changes. Nothing worth adding → say so.
+
+Propose each change individually, with the exact text, and wait for approval (Claude: `AskUserQuestion`; Codex and pi: numbered text). Apply only approved changes. Nothing worth adding → say so.
+
+A tool has a `limitsPassed` that is not empty → also name the size and the limit, and offer to run `loopwright-tidy` now, before the commit. On yes follow that skill, then go on here; on no go on.
 
 If `CLAUDE.md` exists and has no line `@AGENTS.md`, propose adding that import line instead of copying content into CLAUDE.md. Never duplicate AGENTS.md content elsewhere.
 

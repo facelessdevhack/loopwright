@@ -8,6 +8,7 @@ export const OPEN_WAIT = 'go back to Plan or patch';
 export const PARK_WAIT = 'parking follow-up work';
 export const OVERRIDE_WAIT = 'override';
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
+export const TIDY_WAIT = 'tidying the instruction files';
 
 const questionOf = (question: string, label: string, description: string) => ({
   ...QUESTION,
