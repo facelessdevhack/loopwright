@@ -15,10 +15,14 @@ vi.mock('node:child_process', async (orig) => {
   };
 });
 
-import { createTempGitRepo, runCli } from './helpers.js';
+import { createTempGitRepo, docPages, runCli } from './helpers.js';
 import { makeBareRepo, runLw } from './hooks/helpers.js';
 
 const last = () => spawned.envs[spawned.envs.length - 1];
+
+it('the doc pages the wording scans read include those in docs/agents/', () => {
+  expect(docPages().filter((page) => page.startsWith('docs/agents/'))).not.toEqual([]);
+});
 
 describe('test helpers home isolation', () => {
   const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };

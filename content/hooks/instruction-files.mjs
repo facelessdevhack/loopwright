@@ -2,14 +2,20 @@
 // starts, the docs they link, and candidates to look at. It only reads.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { MAX_BUFFER, realpathResolve } from './lib.mjs';
 
 const LIMITS_KIB = { claude: [16], codex: [16, 32], junie: [16], pi: [16] };
 const IMPORT_HOPS = 4;
+/** An entry longer than 60 characters: it is listed at every place, so its text is cut. */
+const LONG_ENTRY = /^(.{60}).+$/u;
 const FRONTMATTER = /^\uFEFF?---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
 const CODE_SPAN = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g;
 const SHELL = /^(?:bash|sh|shell|zsh|console)\b/;
+// https://code.claude.com/docs/en/memory (Choose where to put CLAUDE.md files)
+const PERSONAL = 'CLAUDE.local.md';
+// `run` and a file name directly after the package manager start a file, as in `bun setup.ts`; other words can be packages.
+const PACKAGE_COMMAND = /(?:^|\s)(?:npm|pnpm|yarn|bun|deno|pip3?|pipx|uv|poetry|conda)\s+(?!\s|run\s|\S+\.\w+(?:\s|$))/;
 
 const inside = (folder, path) => {
   const rel = relative(folder, path);
@@ -19,13 +25,13 @@ const inside = (folder, path) => {
 const pathFrom = (root, path) => relative(root, path).split(sep).join('/');
 
 /**
- * The file at `path`, or undefined when there is none or it lies outside the repository. Behind a symlink, `path` is the
- * name a tool loads and `source` the file to edit.
+ * The file at `path`, or undefined when there is none, it is personal or it lies outside the repository. Behind a
+ * symlink, `path` is the name a tool loads and `source` the file to edit.
  */
 function fileAt(root, path) {
   if (!existsSync(path) || !statSync(path).isFile()) return undefined;
   const source = pathFrom(realpathResolve(root), realpathResolve(path));
-  if (!inside(root, resolve(root, source))) return undefined;
+  if (!inside(root, resolve(root, source)) || basename(source) === PERSONAL) return undefined;
   const content = readFileSync(path);
   const text = content.toString('utf8').replace(/\r\n/g, '\n');
   return { path: pathFrom(root, path), source, folder: dirname(path), bytes: content.length, text };
@@ -105,15 +111,28 @@ function junieFiles(root) {
   return older.length ? older : markdownIn(root, '.junie/guidelines');
 }
 
+/** The arguments of the commands in `code`, without quoted text, comments, redirect targets and packages to install. */
+const argumentsIn = (code) =>
+  code
+    .replace(/(["'])[^"']*\s[^"']*\1/g, '')
+    .replace(/(?:^|\s)#.*$/, '')
+    .split(/[;&|<>()]+/)
+    .map((command) => command.trim().replace(/^(?:(?:\$|sudo|npx|\w+=\S*|-\S+)\s+)+/, ''))
+    .filter((command) => /^[\w./-]+\s/.test(command) && !PACKAGE_COMMAND.test(command))
+    .flatMap((command) => command.split(/\s+/).slice(1));
+
 /**
- * The links and the paths in code that a line of `file` holds; `path` is absolute. A code span without a slash is a file
- * name when one of the repository's `paths` has its extension. A path in code exists when any folder holds it.
+ * The links and the paths in code that a line of `file` holds; `path` is absolute. In code, a word without a slash is a
+ * file name when it stands alone or is an argument, and one of the repository's `paths` has its extension. A path in code
+ * exists when any folder holds it; one with spaces in it counts only when it exists.
  */
 function referencesIn(root, paths, file, line) {
   const links = [
-    ...withoutCode(line).matchAll(/\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[(?!\^)[^\]]+\]:\s*(\S+)\s*(?:["'(].*)?$/g),
+    ...withoutCode(line).matchAll(
+      /\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[(?!\^)[^\]]+\]:\s*(?:<([^>]+)>|(\S+))\s*(?:["'(].*)?$/g,
+    ),
   ]
-    .map(([, bracketed, plain, defined]) => bracketed ?? plain ?? defined)
+    .map(([, ...forms]) => forms.find(Boolean))
     .filter((target) => !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target))
     .map((target) => target.replace(/[#?].*$/, ''))
     .filter(Boolean)
@@ -127,18 +146,23 @@ function referencesIn(root, paths, file, line) {
       : SHELL.test(line.lang)
         ? [line.text]
         : [];
+  const bare = (word) => word.replace(/#.*$|(?::\d+(?:-\d+)?)+$/, '');
+  const isFileName = (word) =>
+    /^[\w.-]+$/.test(word) && extname(word) && paths.some((path) => extname(path) === extname(word));
+  const isPresent = (text) => existsSync(join(root, text)) || isHeld(root, paths, text);
   const named = code
-    .flatMap((span) => span.split(/\s+/).map((word) => [word.replace(/#.*$|(?::\d+(?:-\d+)?)+$/, ''), word === span]))
-    .filter(([word, alone]) =>
-      word.includes('/')
-        ? isPath(root, word)
-        : alone && /^[\w.-]+$/.test(word) && extname(word) && paths.some((path) => extname(path) === extname(word)),
-    )
-    .map(([text]) => {
-      const path = join(root, text);
-      const exists = existsSync(path) || isHeld(root, paths, text);
-      return { line: line.number, text, path, exists, inCode: true };
-    });
+    .flatMap((span) => {
+      const whole = bare(span).trim();
+      if (/\s/.test(whole) && isPresent(whole)) return [whole];
+      return [
+        ...span
+          .split(/\s+/)
+          .map(bare)
+          .filter((word) => word.includes('/') && isPath(root, word)),
+        ...[span, ...argumentsIn(span)].map(bare).filter(isFileName),
+      ];
+    })
+    .map((text) => ({ line: line.number, text, path: join(root, text), exists: isPresent(text), inCode: true }));
   return [...links, ...named].filter(({ path }) => inside(root, path));
 }
 
@@ -166,6 +190,20 @@ function isHeld(root, paths, text) {
   return (
     paths.some((path) => posix.matchesGlob(undotted(`${path}/`), pattern)) || globSync(text, { cwd: root }).length > 0
   );
+}
+
+/** The scripts of the top folder's package.json, or undefined when there is none to read. */
+function npmScripts(root) {
+  const [manifest] = present(root, ['package.json']);
+  if (!manifest) return undefined;
+  try {
+    const content = JSON.parse(manifest.text);
+    if (!content || typeof content !== 'object' || Array.isArray(content)) throw new Error('it holds no object');
+    return content.scripts ?? {};
+  } catch (err) {
+    process.stderr.write(`loopwright: package.json cannot be read, so npm scripts are not checked (${err.message})\n`);
+    return undefined;
+  }
 }
 
 function missingScripts(line, scripts) {
@@ -231,8 +269,7 @@ export function instructionsReport(root) {
       .filter((doc) => doc && !atStart.some(({ source }) => source === doc.source)),
   );
 
-  const [manifest] = present(root, ['package.json']);
-  const scripts = manifest && (JSON.parse(manifest.text).scripts ?? {});
+  const scripts = npmScripts(root);
   const candidates = [...missing];
   const copies = new Map();
   for (const file of [...atStart, ...linked]) {
@@ -248,8 +285,12 @@ export function instructionsReport(root) {
   for (const [text, found] of copies) {
     // The same line of two files with identical content is one place.
     const places = new Set(found.map(({ file, line }) => `${line} ${file.text}`));
-    if (places.size > 1)
-      candidates.push(...found.map(({ file, line }) => ({ kind: 'repeated entry', file: file.source, line, text })));
+    if (places.size > 1) {
+      const start = text.replace(LONG_ENTRY, '$1…');
+      candidates.push(
+        ...found.map(({ file, line }) => ({ kind: 'repeated entry', file: file.source, line, text: start })),
+      );
+    }
   }
 
   const sized = ({ path, bytes }) => ({ path, bytes });

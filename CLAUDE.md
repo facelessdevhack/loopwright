@@ -50,9 +50,9 @@ ESLint is dropped until typescript-eslint supports TypeScript 7 (typescript-esli
 
 Each page holds the rules for one topic. Read every page that matches your change before you start it.
 
-- Read `docs/agents/skills-and-gates.md` when you change a skill, add a step, question or user gate to one, or write a command into a skill or doc.
+- Read `docs/agents/skills-and-gates.md` when you change a skill, add a step, question or user gate to one, write a command into a skill or doc, or change how `content/agents/implementer.md` handles work items.
 - Read `docs/agents/task-files.md` when you change what a task file or task folder holds, how it is read or written, or a skill step that does so.
-- Read `docs/agents/state-tool-and-hooks.md` when you change `content/hooks/` or `content/schemas/`, or write code or tests that handle paths, git output, stdin or Windows.
+- Read `docs/agents/state-tool-and-hooks.md` when you change `content/hooks/` or `content/schemas/`, add a command or flag to the installer, write an `lw.mjs` call into a skill, or write code or tests that handle paths, git output, stdin or Windows.
 - Read `docs/agents/tests.md` when you add or change a test, refactor code, or `tsc` is missing after an install.
 - Read `docs/agents/codex-review-and-models.md` when you change the Codex review, `content/prompts/reviewer.md`, model or effort settings or a command a role runs, or measure token cost or a permission rule.
 - Read `docs/agents/pi-and-junie.md` when you change `content/pi/`, how pi or Junie files are installed, or a hook script they run.

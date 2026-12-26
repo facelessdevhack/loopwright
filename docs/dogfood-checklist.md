@@ -86,7 +86,7 @@ Run `/loopwright-fix` once on a real bug in the scratch repo, with a description
 
 - [ ] `/loopwright-tidy` without a task prints the size report first, then shows one list (keep, move, turn into a check, merge, delete, each with a reason) and changes nothing before your answer; approving two entries changes only those two
 - [ ] During Build it first says that the changes would join the task's diff, and the stop gate does not push the agent on while the list waits for your answer; afterwards the task goes on where it was
-- [ ] At Done with an `AGENTS.md` over 16 KiB, `/loopwright-tidy` is offered with the size and the limit; a new lesson that fits an existing entry is proposed as a change to that entry, not as a new line
+- [ ] At Done with an `AGENTS.md` over 16 KiB, `/loopwright-tidy` is offered with the size and the limit, also when only the lesson you just approved takes it over; a new lesson that fits an existing entry is proposed as a change to that entry, not as a new line
 
 ### Token cost
 

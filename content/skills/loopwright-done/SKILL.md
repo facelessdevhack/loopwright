@@ -22,6 +22,7 @@ In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you alr
    - Its next step names the go-back the user chose (the session ended after the user's answer, before `reopen` ran) → skip the rest of Setup and go to "Going back": take Plan or Test from the recorded decision and ask the user only when it is not recorded (record it then), and run the `reopen` there with its `--slice` rules; add no second scope-change line, run no second `resume` (it already ran after the answer; when the next step says that the task still waits, run `resume` and the `reopen` as one call; a question asked now gets its own `await-user` and `resume`) and no `stage` command before it, so it still counts as the user's choice.
    - It holds the saved answer "follow-ups only" to the siblings question (the session ended in Review before every follow-up was added) → before step 4, run `resume` when the next step says so and add only the follow-ups still missing, as Setup of `loopwright-review` says; ask nothing again.
    - It holds a saved answer to a commit question (the session ended before the commit) → run `resume` when the next step says so, then step 4 of Setup, and go straight to "4. Commit": do what the answer says with the message saved in it, and ask only about what it leaves open.
+   - It holds a saved answer to "clean up the instruction files" and none to a commit question (the session ended after Done's offer of the cleanup) → run `resume` when the next step says so, then step 4 of Setup, and skip "1. Knowledge", whose approved changes are made; do not ask about the cleanup again. On a yes without a saved "cleanup finished" follow `loopwright-tidy` first and save that when it ends, as step 1 says. Then go on with step 2.
    - No `verdict.pass: true`, or its `fingerprint` differs from the current one → the code changed since review or never passed: run `/loopwright-review` first. Continue only if the user explicitly says so, and record that as a decision (`node "{{LW_HOME}}/hooks/lw.mjs" add decision --tag asked <<'LW_TEXT'`, the text on the next line, then `LW_TEXT`, written and labeled as `{{LW_HOME}}/prompts/decision-labels.md` says).
 4. `node "{{LW_HOME}}/hooks/lw.mjs" stage done` (it updates the task file header `stage:` line; if it prints `"header": false`, run `node "{{LW_HOME}}/hooks/lw.mjs" set stage done`).
 
@@ -29,16 +30,16 @@ In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you alr
 
 From the task's decisions and overrides (`show D<n>…` prints their reasons), its review log (`node "{{LW_HOME}}/hooks/lw.mjs" log` prints it from every file), `## Notes for Done` in the task file when present, written before a fresh session, and what this task taught you, find durable cross-task knowledge: conventions, "we don't do X here", gotchas a future task would hit. Not task history. Then:
 - Read `{{LW_HOME}}/prompts/instruction-files.md` and choose, place and word each lesson by it.
-- Run `node "{{LW_HOME}}/hooks/lw.mjs" instructions`: its `files` and `linkedDocs` are the files to compare with, and `limitsPassed` names each size limit they pass.
+- Run `node "{{LW_HOME}}/hooks/lw.mjs" instructions`: its `files` and `linkedDocs` are the files to compare with.
 - Compare each lesson with the existing entries and the linked docs on its topic before you propose it, so that it fits into what is there.
 - Entries this task showed to be stale or wrong → propose an edit or removal.
 - No AGENTS.md → propose creating one with the first entry.
 
 Propose each change individually, with the exact text, and wait for approval (Claude: `AskUserQuestion`; Codex and pi: numbered text). Apply only approved changes. Nothing worth adding → say so.
 
-A tool has a `limitsPassed` that is not empty → also name the size and the limit, and offer to run `loopwright-tidy` now, before the commit. On yes follow that skill, then go on here; on no go on.
-
 If `CLAUDE.md` exists and has no line `@AGENTS.md`, propose adding that import line instead of copying content into CLAUDE.md. Never duplicate AGENTS.md content elsewhere.
+
+Then, with the approved changes and that import line in place, run `node "{{LW_HOME}}/hooks/lw.mjs" instructions` again. In this result, a tool has a `limitsPassed` that is not empty → run `node "{{LW_HOME}}/hooks/lw.mjs" await-user "clean up the instruction files"`, name the size and the limit, and offer to run `loopwright-tidy` now, before the commit. While the task still waits, save the answer with `node "{{LW_HOME}}/hooks/lw.mjs" save answer <<'LW_TEXT'`, the answer on the next lines, then `LW_TEXT`; then run `node "{{LW_HOME}}/hooks/lw.mjs" resume`. On yes follow that skill, save "cleanup finished" with `save answer` in the same way, then go on here; on no go on.
 
 ## 2. Parked follow-ups
 

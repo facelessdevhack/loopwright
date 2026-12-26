@@ -84,7 +84,7 @@ The files that tell agents how to work in your repository (`AGENTS.md`, `CLAUDE.
 3. You see one list that says what to keep, move to a linked doc, turn into a check, merge or delete, each with its reason, and approve all changes, some or none.
 4. Only the approved entries change; the whole file is never rewritten. An entry that a test, lint rule or hook could replace stays until that check exists, and you can save the check as a stub.
 
-The changes stay in your working tree; those made at Done join the commit you approve there. While a task is in Test, Build or Review, the changes would join its diff, so the agent says so first.
+The changes stay in your working tree; those made at Done join the commit you approve there. While a task is in Test, Build or Review, the changes would join its diff, so the agent says so first. While Codex reviews in the background, it makes the approved changes only after that review has ended.
 
 At Done, a new lesson is compared with the entries and linked docs you already have: it extends or replaces an entry where it can, and adds a line only when nothing fits.
 

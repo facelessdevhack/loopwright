@@ -2497,6 +2497,9 @@ try {
     }
     case 'instructions':
       refuseUnused(cmd, rest);
+      // Older Node 22 versions warn that the glob functions of the report are experimental.
+      // https://nodejs.org/api/fs.html#fsglobsyncpattern-options (History)
+      process.removeAllListeners('warning');
       out(instructionsReport(gitTopLevel(cwd)));
       break;
     case 'status': {
