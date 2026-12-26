@@ -272,7 +272,7 @@ const ORIGIN_FLAGS = ['from', 'round'];
 const ENTRY_TYPES = {
   decision: {
     section: 'Decisions',
-    flags: ['tag', 'resolves', 'slice', 'replaces', ...ORIGIN_FLAGS],
+    flags: ['tag', 'resolves', 'slice', 'replaces', 'once', ...ORIGIN_FLAGS],
     tags: DECISION_TAGS,
     tagRequired: true,
   },
@@ -368,9 +368,9 @@ export const passedText = (count) =>
 const subLineText = (l) => l.trim().replace(/^- /, '');
 
 /** A decision's label, as a sub-line's text or as its line in the task file. */
-const LABEL = /^(?: {2}- )?(?:slice|replaces):/;
+const LABEL = /^(?: {2}- )?(?:slice|replaces|once):/;
 
-/** The value of a decision's `slice:` or `replaces:` label among its lines, else undefined. */
+/** The value of a decision's `slice:`, `replaces:` or `once:` label among its lines, else undefined. */
 export const labelOf = (lines, name) => new RegExp(`^ {2}- ${name}: *(\\S+)`, 'm').exec(lines.join('\n'))?.[1];
 
 /** The decisions of `t`, each with the values of its labels. */
@@ -379,6 +379,7 @@ export const decisionsOf = (t) =>
     ...d,
     slice: labelOf(d.lines, 'slice'),
     replaces: labelOf(d.lines, 'replaces'),
+    once: labelOf(d.lines, 'once'),
   }));
 
 export const reaches = (decision, slice) => !decision.slice || decision.slice === slice;
@@ -393,7 +394,7 @@ export const replacementIn = (decisions, id, slice) =>
 /** A label typed as a sub-line would skip the id checks below. */
 function checkLabels(t, who, { slice }, subLines) {
   if (subLines.some((l) => LABEL.test(subLineText(l))))
-    throw new Error(`${who}: set slice: and replaces: with --slice and --replaces, not as a sub-line`);
+    throw new Error(`${who}: set slice:, replaces: and once: with --slice, --replaces and --once, not as a sub-line`);
   if (slice !== undefined) lineOf(t, who, 'S', slice);
 }
 
@@ -488,6 +489,7 @@ export function addEntry(t, type, opts, input) {
     ...more.map(subLineText),
     ...flagged('slice'),
     ...(type === 'decision' ? flagged('replaces') : []),
+    ...flagged('once'),
   ].map((l) => `  - ${l}`);
   let id;
   const number = (letters) =>
@@ -647,11 +649,11 @@ function moveFinding(t, id, round, from) {
 /**
  * Replace the text of a decision, assumption, criterion, slice or work item; the tag of a criterion, decision or
  * assumption (a decision's or assumption's icon with it); a criterion's `interface:` and `test:` sub-lines; all sub-lines
- * of a decision or assumption (`subLines`, which leaves a decision's labels); a decision's `slice:` and `replaces:`
- * labels. Move a work item with `slice`, a finding with `round` and `from`.
+ * of a decision or assumption (`subLines`, which leaves a decision's labels); a decision's `slice:`, `replaces:` and
+ * `once:` labels. Move a work item with `slice`, a finding with `round` and `from`.
  * Returns the new text and the finding's id after a move.
  */
-export function editEntry(t, id, { text, interface: iface, test, tag, slice, replaces, subLines, round, from }) {
+export function editEntry(t, id, { text, interface: iface, test, tag, slice, replaces, once, subLines, round, from }) {
   if (!/^(?:D|A|AC|S|W|U)\d+$/.test(id ?? ''))
     throw new Error('edit: expected an id such as D1, A1, AC1, S1, W1 or U1');
   const kind = id.replace(/\d+$/, '');
@@ -661,6 +663,7 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
     ['tag', tag, ['AC', 'D', 'A']],
     ['sub-lines', subLines, ['D', 'A']],
     ['replaces', replaces, ['D']],
+    ['once', once, ['D']],
     ['round', round, ['U']],
     ['from', from, ['U']],
   ];
@@ -704,6 +707,7 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
     ['test', test],
     ['slice', kind === 'D' ? slice : undefined],
     ['replaces', replaces],
+    ['once', once],
   ]) {
     if (value === undefined) continue;
     const subs = lines.slice(at + 1, blockEnd(lines, at));

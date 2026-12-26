@@ -101,6 +101,24 @@ Compare these three numbers for the main thread, summed over all transcripts of 
 
 Report the real change in each, whichever way it goes. The benchmark does not exercise the fresh session offers between stages, because the task is `standard` tier.
 
+## Measure a starting context
+
+Every session and helper begins by reading its [starting context](enforcement.md#starting-context-and-saved-texts), so its size is a cost of each. To see it for a real task, run this in the worktree of the task. It prints the length of every part for each role, and each part stays under 30,000 characters:
+
+```bash
+LW="$HOME/.config/loopwright/hooks/lw.mjs"
+for ROLE in main tester implementer reviewer; do
+  node "$LW" context "$ROLE" > /dev/null || exit 1
+  N=1
+  while PART=$(node "$LW" context "$ROLE" --part "$N" 2> /dev/null); do
+    echo "$ROLE, part $N: ${#PART} characters"
+    N=$((N + 1))
+  done
+done
+```
+
+For the reviewer this is the blind pass. To see what the label for one-time steps saves, run it before and after labeling them with `lw.mjs edit D<n> --once </dev/null`. The number for `main` drops only when the next stage begins.
+
 ## Results
 
 Four runs of the fixture task, all on model `claude-opus-5-5`, `standard` tier, `balanced` profile, on a Claude subscription, where the main thread writes its cache with the 1-hour TTL. "This change" is the first loopwright version that has `lw.mjs brief`. Main cache-read, main cost and total cost come from `main.cacheRead`, `main.costUsd` and the sum with each role's `costUsd`; main turns from `main.turns`. For `after3` the figures are summed over its two sessions.

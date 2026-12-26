@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { createTempGitRepo, runCli } from './helpers.js';
+import { expectNoTrouble, PiSession } from './hooks/fake-pi.js';
 
 export const MODES = ['repo', 'global'] as const;
 export const GUARDED_ROLES = ['tester', 'implementer', 'reviewer'];
@@ -27,6 +28,15 @@ export function piTarget(mode: (typeof MODES)[number], repo = createTempGitRepo(
     agent: (role: string) => readFileSync(agentPath(role), 'utf8'),
     extension: join(dir, 'extensions/loopwright'),
   };
+}
+
+/** Starts pi in `repo` with one installed extension file and expects its edit of the locked test to be blocked. */
+export async function expectLockedTestBlocked(repo: string, file: string): Promise<void> {
+  const pi = new PiSession(repo, [file], [], true);
+  await pi.start();
+  expect(await pi.toolCall('edit', 'test/t.test.ts')).toContain('test/t.test.ts is a locked acceptance test');
+  expect(await pi.toolCall('edit', 'a.txt')).toBeNull();
+  expectNoTrouble(pi);
 }
 
 /** Every file under `dir` with its text. */

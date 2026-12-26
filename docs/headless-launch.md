@@ -67,7 +67,7 @@ A rule matches the exact text of the command. Give one command per line, with no
 
 ## Rules per role
 
-Each launch writes its JSON output to `$OUT/run.json`. Rules that take arguments end in `:*`, which allows the command followed by anything. Every state tool command is allowed in two forms, quoted and unquoted, because an agent may type the path either way; the single quotes around the quoted rules close around `$LW` so that the shell inserts the path. Each launch therefore runs in a subshell that splits only at line ends and does not expand wildcards, so a space in the state tool path does not cut a quoted rule in two. The check commands are the example repo's: replace `npm run format:check`, `npm run typecheck`, `npm test` and `npx vitest run` (one test file) with the commands from your task file's `checks` line and your test runner.
+Each launch writes its JSON output to `$OUT/run.json`. Rules that take arguments end in `:*`, which allows the command followed by anything. Every state tool command is allowed in two forms, quoted and unquoted, because an agent may type the path either way; the `--part` rules let a role read a [long starting context](enforcement.md#starting-context-and-saved-texts) to its end; the single quotes around the quoted rules close around `$LW` so that the shell inserts the path. Each launch therefore runs in a subshell that splits only at line ends and does not expand wildcards, so a space in the state tool path does not cut a quoted rule in two. The check commands are the example repo's: replace `npm run format:check`, `npm run typecheck`, `npm test` and `npx vitest run` (one test file) with the commands from your task file's `checks` line and your test runner.
 
 ### scout
 
@@ -99,6 +99,7 @@ claude -p --agent loopwright-tester --output-format json \
   'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
   'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
   'Bash(node "'$LW'" context tester)' "Bash(node $LW context tester)" \
+  'Bash(node "'$LW'" context tester --part:*)' "Bash(node $LW context tester --part:*)" \
   'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
   'Bash(node "'$LW'" lock:*)' "Bash(node $LW lock:*)" \
   'Bash(node "'$LW'" unlock:*)' "Bash(node $LW unlock:*)" \
@@ -130,6 +131,7 @@ claude -p --agent loopwright-implementer --output-format json \
   'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
   'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
   'Bash(node "'$LW'" context implementer)' "Bash(node $LW context implementer)" \
+  'Bash(node "'$LW'" context implementer --part:*)' "Bash(node $LW context implementer --part:*)" \
   'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
   'Bash(node "'$LW'" save report:*)' "Bash(node $LW save report:*)" \
   'Bash(node "'$LW'" mark:*)' "Bash(node $LW mark:*)" \
@@ -156,7 +158,7 @@ if (call) process.stdout.write(call.slice(1, -1).join("\n"))' < "$OUT/run.json" 
 
 ### reviewer
 
-Judges the change and returns its verdict in the JSON of `schemas/verdict.json`. It does not save it: Claude Code refuses `save findings` with that JSON in a headless session, so you save it after the run. Every file edit tool is denied. `review-diff` takes arguments (`--base`, `--stat`, paths), so its rule is a prefix rule. The reviewer runs `probe.mjs` too. It reads the starting context of a blind pass or a change review; those two rules are exact, because a prefix rule would also allow `--pass second`, which prints the implementer's report.
+Judges the change and returns its verdict in the JSON of `schemas/verdict.json`. It does not save it: Claude Code refuses `save findings` with that JSON in a headless session, so you save it after the run. Every file edit tool is denied. `review-diff` takes arguments (`--base`, `--stat`, paths), so its rule is a prefix rule. The reviewer runs `probe.mjs` too. It reads the starting context of a blind pass or a change review; those rules name the pass, because a shorter prefix rule would also allow `--pass second`, which prints the implementer's report.
 
 Its prompt opens with what it may not read and holds no task file path:
 
@@ -175,7 +177,9 @@ claude -p --agent loopwright-reviewer --output-format json \
   'Bash(node "'$LW'" status)' "Bash(node $LW status)" \
   'Bash(node "'$LW'" check-locks)' "Bash(node $LW check-locks)" \
   'Bash(node "'$LW'" context reviewer --pass blind)' "Bash(node $LW context reviewer --pass blind)" \
+  'Bash(node "'$LW'" context reviewer --pass blind --part:*)' "Bash(node $LW context reviewer --pass blind --part:*)" \
   'Bash(node "'$LW'" context reviewer --pass change)' "Bash(node $LW context reviewer --pass change)" \
+  'Bash(node "'$LW'" context reviewer --pass change --part:*)' "Bash(node $LW context reviewer --pass change --part:*)" \
   'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
   'Bash(node "'$LW'" fingerprint)' "Bash(node $LW fingerprint)" \
   'Bash(node "'$LW'" review-diff:*)' "Bash(node $LW review-diff:*)" \

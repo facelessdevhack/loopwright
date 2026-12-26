@@ -1,20 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { expectNoTrouble, PiSession } from './hooks/fake-pi.js';
 import { buildTask } from './hooks/stop-gate-helpers.js';
-import { filesIn, GUARDED_ROLES, MODES, piTarget, ROLES } from './pi-install-helpers.js';
+import { expectLockedTestBlocked, filesIn, GUARDED_ROLES, MODES, piTarget, ROLES } from './pi-install-helpers.js';
 
 const ENTRY_FILES = ['index', ...GUARDED_ROLES];
-
-/** Starts pi in `repo` with one installed extension file and expects its edit of the locked test to be blocked. */
-async function expectLockedTestBlocked(repo: string, file: string) {
-  const pi = new PiSession(repo, [file], [], true);
-  await pi.start();
-  expect(await pi.toolCall('edit', 'test/t.test.ts')).toContain('test/t.test.ts is a locked acceptance test');
-  expect(await pi.toolCall('edit', 'a.txt')).toBeNull();
-  expectNoTrouble(pi);
-}
 
 describe.each(MODES)('pi files of a %s install', (mode) => {
   it('init writes the agent files and the extension folder to the folder pi reads', () => {

@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { changedFile } from './changed-file.mjs';
+import { unprotectedHelpers } from './helper-files.mjs';
 
 const CLAIM = 'loopwright:active-copy';
 // An install puts the place of its own hooks here.
@@ -14,7 +15,8 @@ function runHook(script, input, role) {
   const env = role ? { ...process.env, LOOPWRIGHT_ROLE: role } : process.env;
   return new Promise((resolve, reject) => {
     // Not process.execPath: in a compiled pi that is pi itself.
-    const child = execFile('node', [path, '--tool', 'pi'], { env, windowsHide: true }, (error, stdout, stderr) => {
+    const options = { env, windowsHide: true, maxBuffer: Infinity };
+    const child = execFile('node', [path, '--tool', 'pi'], options, (error, stdout, stderr) => {
       if (error && error.code !== 2) reject(error);
       else resolve({ blocked: Boolean(error), stdout: stdout.trim(), stderr: stderr.trim() });
     });
@@ -30,7 +32,9 @@ export default function protect(pi, role) {
 
   // pi may load a global and a repo copy. They settle it at the start of the session, not while loading: pi can load a
   // copy that never gets a session.
-  pi.on('session_start', () => {
+  pi.on('session_start', (_event, { cwd }) => {
+    // A pi started from another pi's bash inherits what that one reported.
+    if (process.env.LOOPWRIGHT_HOOKS === 'off') return void delete process.env.LOOPWRIGHT_PI;
     if (active) return;
     const claim = { taken: false };
     pi.events.emit(CLAIM, claim);
@@ -41,10 +45,14 @@ export default function protect(pi, role) {
     // The skills read the answer in bash, which inherits pi's environment. An extension that starts helpers answers at once:
     // https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Require Pi extensions)
     process.env.LOOPWRIGHT_PI = 'helpers-unconfirmed';
-    const respond = ({ agentExtensions }) => {
-      if (agentExtensions === true) process.env.LOOPWRIGHT_PI = 'helpers-protected';
-    };
+    let supported = false;
+    const respond = ({ agentExtensions }) => void (supported ||= agentExtensions === true);
     pi.events.emit('subagents:capabilities', { respond });
+    if (!supported) return;
+    const unprotected = unprotectedHelpers(cwd);
+    process.env.LOOPWRIGHT_PI = unprotected.length
+      ? `helpers-unprotected: ${unprotected.join(', ')}`
+      : 'helpers-protected';
   });
 
   // A reload may no longer find loopwright, while pi's environment stays.
@@ -72,9 +80,11 @@ export default function protect(pi, role) {
 
   connect('tool_call', 'the locked-test guard', async ({ toolName, input }, run, cwd) => {
     if (toolName !== 'edit' && toolName !== 'write') return;
+    const file = changedFile(toolName, input.path, cwd);
+    if (!file) return;
     const { blocked, stderr } = await run('guard-locked-tests.mjs', {
       tool_name: toolName,
-      tool_input: { file_path: changedFile(toolName, input.path, cwd) },
+      tool_input: { file_path: file },
     });
     if (blocked) return { block: true, reason: stderr };
   });

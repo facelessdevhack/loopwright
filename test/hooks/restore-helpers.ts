@@ -6,7 +6,7 @@ import { isolatedEnv } from './helpers.js';
 const HOOK = resolve(__dirname, '../../content/hooks/reinject-context.mjs');
 
 /** The text the context restore hook gives back after compaction. */
-export function restore(repo: string, tool: 'claude' | 'codex' = 'claude'): string {
+export function restore(repo: string, tool: 'claude' | 'codex' | 'pi' = 'claude'): string {
   const r = spawnSync('node', [HOOK, '--tool', tool], {
     cwd: repo,
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'compact', cwd: repo }),

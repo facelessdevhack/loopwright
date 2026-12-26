@@ -49,13 +49,14 @@ try {
   if (!args) allow();
 
   // Run through the state tool, which alone picks the slice.
-  const r = spawnSync(process.execPath, [LW_PATH, ...args], { cwd, encoding: 'utf8', maxBuffer: MAX_BUFFER });
+  const inPi = tool === 'pi';
+  const command = [LW_PATH, ...args, ...(inPi ? ['--whole'] : [])];
+  const r = spawnSync(process.execPath, command, { cwd, encoding: 'utf8', maxBuffer: MAX_BUFFER });
   if (r.status !== 0) throw new Error(r.error?.message ?? r.stderr);
-  const out = fitted(
-    r.stdout.trimEnd(),
-    `Write every message to the user by ${USER_MESSAGES_RULES}; read it again before your next one.`,
-    args,
-  );
+  const context = r.stdout.trimEnd();
+  const closing = `Write every message to the user by ${USER_MESSAGES_RULES}; read it again before your next one.`;
+  // loopwright's own extension puts the text into pi's conversation, where no limit cuts it.
+  const out = inPi ? `${context}\n\n${closing}` : fitted(context, closing, args);
 
   if (tool === 'codex') {
     process.stdout.write(

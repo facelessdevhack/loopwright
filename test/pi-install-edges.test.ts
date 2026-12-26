@@ -4,16 +4,8 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { parseAgentSource, renderPiAgent } from '../src/generate/agents.js';
 import { runCli } from './helpers.js';
-import { expectNoTrouble, PiSession } from './hooks/fake-pi.js';
 import { buildTask } from './hooks/stop-gate-helpers.js';
-import { filesIn, piFields, piTarget, piTools } from './pi-install-helpers.js';
-
-async function expectGuarded(repo: string, extension: string) {
-  const pi = new PiSession(repo, [join(extension, 'index.js')], [], true);
-  await pi.start();
-  expect(await pi.toolCall('edit', 'test/t.test.ts')).toContain('test/t.test.ts is a locked acceptance test');
-  expectNoTrouble(pi);
-}
+import { expectLockedTestBlocked, filesIn, piFields, piTarget, piTools } from './pi-install-helpers.js';
 
 it('a global extension works when ~/.pi is a link to another folder', async () => {
   const { run, repo, home, extension } = piTarget('global', buildTask());
@@ -22,7 +14,7 @@ it('a global extension works when ~/.pi is a link to another folder', async () =
   mkdirSync(join(elsewhere, '..'));
   renameSync(join(home, '.pi'), elsewhere);
   symlinkSync(elsewhere, join(home, '.pi'), 'junction');
-  await expectGuarded(repo, extension);
+  await expectLockedTestBlocked(repo, join(extension, 'index.js'));
 });
 
 it('a global extension works in a home folder with a space, a quote and a $', async () => {
@@ -30,7 +22,7 @@ it('a global extension works in a home folder with a space, a quote and a $', as
   const home = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'lw-pi-odd-'))), "o'brien $& home");
   mkdirSync(home);
   expect(runCli(repo, ['init', '--global', '--force'], { home }).exitCode).toBe(0);
-  await expectGuarded(repo, join(home, '.pi/agent/extensions/loopwright'));
+  await expectLockedTestBlocked(repo, join(home, '.pi/agent/extensions/loopwright/index.js'));
 });
 
 it('init --no-hook does not take an edited file that an uninstall kept for an installed protection', () => {

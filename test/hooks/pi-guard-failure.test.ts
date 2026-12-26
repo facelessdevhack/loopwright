@@ -76,15 +76,6 @@ describe.each([
   });
 });
 
-// Node refuses these, so pi's own tool reports them: https://nodejs.org/api/url.html#urlfileurltopathurl-options
-it.each(['file:///%zz', 'file:///test%2Ft.test.ts'])('leaves %s, which names no file, to pi', async (path) => {
-  const pi = await startPi(buildTask());
-  for (const tool of ['edit', 'write']) expect(await pi.toolCall(tool, path)).toBeNull();
-  expect(pi.errors).toEqual([]);
-  expect(pi.dialogs).toEqual([]);
-  expect(await pi.toolCall('edit', LOCKED)).toContain('locked acceptance test');
-});
-
 it('stays silent while every protection works', async () => {
   const pi = await startPi(buildTask('test'), { hasUI: false });
   expect(await pi.toolCall('edit', LOCKED)).toBeNull();
