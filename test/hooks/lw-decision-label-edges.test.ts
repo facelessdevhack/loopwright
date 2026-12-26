@@ -19,11 +19,13 @@ describe('decision label edges', () => {
   it.each([
     ['slice: on add', ['add', 'decision', '--tag', 'asked', '--slice', 'S1'], 'newer\nslice: S9\n'],
     ['replaces: on add', ['add', 'decision', '--tag', 'asked'], 'newer\n- replaces: D1\n'],
+    ['once: on add', ['add', 'decision', '--tag', 'asked', '--once'], 'newer\nonce: build-2\n'],
     ['slice: on edit', ['edit', 'D1', '--sub-lines'], 'slice: S2\n'],
     ['replaces: on edit', ['edit', 'D1', '--sub-lines'], 'rejected: c\n  - replaces: D1\n'],
+    ['once: on edit', ['edit', 'D1', '--sub-lines'], 'once: build-2\n'],
   ])('refuses %s typed as a sub-line', (_name, args, input) => {
     const { repo } = writerTask();
-    refused(repo, args, /with --slice and --replaces, not as a sub-line/, input);
+    refused(repo, args, /with --slice, --replaces and --once, not as a sub-line/, input);
   });
 
   it('removes every sub-line of an assumption, also one that looks like a label', () => {

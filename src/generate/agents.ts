@@ -98,15 +98,16 @@ const PI_TOOLS: Record<string, string> = {
 /**
  * The fields are those of the subagent extension:
  * https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents)
- * Only a full model name gets a model line: the session looks a family name up when the helper starts.
+ * Only a full model name gets a model line: the session looks a family name up when the helper starts. `extension` is the
+ * role's protection as the agent file names it.
  */
-export function renderPiAgent(src: AgentSource, model: string, effort?: string, guarded = false): string {
+export function renderPiAgent(src: AgentSource, model: string, effort?: string, extension?: string): string {
   const lines = ['---', `name: ${src.name}`, `description: ${src.description}`];
   const tools = (src.tools ?? '').split(',').flatMap((t) => PI_TOOLS[t.trim()] ?? []);
   if (tools.length) lines.push(`tools: ${[...new Set(tools)].join(', ')}`);
   if (isPiModelName(model)) lines.push(`model: ${model}`);
   if (effort) lines.push(`thinkingLevel: ${effort}`);
-  if (guarded) lines.push('extensions:', `  - ../extensions/loopwright/${src.role}.js`);
+  if (extension) lines.push('extensions:', `  - ${extension}`);
   lines.push('---', '', src.body, '');
   return lines.join('\n');
 }

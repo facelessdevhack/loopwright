@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CommandOptions } from '../core/options.js';
 import type { Targets } from '../core/targets.js';
@@ -99,6 +99,9 @@ export const newCodexResolver = (targets: Targets, config: LoopwrightConfig) =>
     (role, why) => log.warn(`Codex ${role} agent gets no model line: ${why}`),
   );
 
+/** `to` as a file in the folder `from` names it, on every system. */
+const relativeTo = (from: string, to: string): string => relative(from, to).replaceAll(sep, '/');
+
 /** Install every file under content/ plus agents and hook wiring. Returns whether anything changed. */
 export async function installAll(
   targets: Targets,
@@ -161,16 +164,18 @@ export async function installAll(
         src,
         config.models.pi[role] ?? 'inherit',
         config.models.pi.effort?.[role],
-        piFiles.includes(`${role}.js`),
+        piFiles.includes(`${role}.js`)
+          ? relativeTo(targets.piAgentsDir, join(targets.piExtensionDir, `${role}.js`))
+          : undefined,
       ),
     );
   }
 
   // Relative in a repo, which can be checked out anywhere; absolute in the home folder, where ~/.pi may be a link.
-  const piHooks =
-    targets.mode === 'repo' ? '../../../.agents/loopwright/hooks/' : pathToFileURL(join(targets.lwHome, 'hooks/')).href;
+  const hooks = join(targets.lwHome, 'hooks');
+  const piHooks = targets.mode === 'repo' ? relativeTo(targets.piExtensionDir, hooks) : pathToFileURL(hooks).href;
   for (const f of piFiles) {
-    const text = readContent(`pi/${f}`).replace("'../hooks/'", () => JSON.stringify(piHooks));
+    const text = readContent(`pi/${f}`).replace("'../hooks/'", () => JSON.stringify(`${piHooks}/`));
     await put(join(targets.piExtensionDir, f), text);
   }
 

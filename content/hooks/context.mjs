@@ -67,6 +67,14 @@ const YES_GIVEN = {
 };
 const yesGiven = (wait) => wait.answered && YES_GIVEN[wait.awaitingUser];
 
+const PI_RULES = promptFile('pi-sessions');
+/** The waits of a stop that a repair outside the task ends, not an answer: a new session looks at the cause itself. */
+const CAUSE_CHECKS = {
+  'unprotected helpers': `A pi session stopped before a helper ran unprotected: check whether that is fixed. It is when echo "$LOOPWRIGHT_PI" prints helpers-protected, or when this is no pi session: run lw.mjs resume and go on. Otherwise name the cause and its fix and ask about unprotected helpers again, as ${PI_RULES} says; run resume only when the user goes on.`,
+  'a helper could not start': `A helper could not start: check whether that is fixed. The session had no tool to start helpers: it is when this one has such a tool; otherwise tell the user what to install, as "Start a helper" in ${PI_RULES} says. The helper could not load its starting context: it is when lw.mjs context with its role prints that context here; otherwise tell the user why it fails. Fixed: run lw.mjs resume and start the helper; when it still cannot load its context, that is a new stop, so tell the user its reason. Not fixed: end the turn without resume.`,
+};
+const causeCheck = (wait) => !wait.answered && CAUSE_CHECKS[wait.awaitingUser];
+
 const SETTING_LINE = new RegExp(`^${ICON_PREFIX}(?:${SETTING_KEYS.join('|')}):`);
 /** The sub-lines of a decision that only a lookup prints. */
 const DETAIL = /^ +- (?:reason|rejected):/;
@@ -141,20 +149,20 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   if (role !== 'main') return lines;
   const open = openWait(state);
   const { awaitingUser: wait, question, answered, during } = open;
+  const others = answers?.answers.some((a) => a.wait !== REMOTE_WAIT);
   if (fileGone) lines.push(missingFile(task, wait));
   if (wait === CODEX_REVIEW_WAIT)
     lines.push(
       `${CODEX_REVIEW_WAIT_NOTE} Then read the result from the task output; if the notice was lost, check whether the codex-review result is in the background task output, then run lw.mjs resume.`,
     );
-  else if (wait && !answered) {
+  else if (causeCheck(open)) {
+    if (!fileGone) lines.push(causeCheck(open), ...nextLines(state, next, true, others));
+  } else if (wait && !answered) {
     const then = CAP_WAITS.includes(wait)
       ? 'follow Setup of the Review skill, which says what ends this wait, and run no lw.mjs resume before that'
       : 'run lw.mjs resume';
     lines.push(`Waiting on the user: ${wait} — do not proceed until they answer; then ${then}.`);
-  } else if (!fileGone) {
-    const others = answers?.answers.some((a) => a.wait !== REMOTE_WAIT);
-    lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
-  }
+  } else if (!fileGone) lines.push(...nextLines(state, next, !!wait && !yesGiven(open), others));
   const approved = (state.lockedTests ?? []).filter((l) => l.approved).map((l) => l.path);
   if (approved.length && !fileGone)
     lines.push(
@@ -164,13 +172,14 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   const interruptions = (yesGiven(open) ? [open, ...during] : during).filter(
     (w) => w.awaitingUser !== GOAL_INTAKE_WAIT,
   );
-  const yesAt = interruptions.findLastIndex(yesGiven);
-  const unfinished = interruptions.slice(yesAt + 1).map((w) => w.awaitingUser);
+  const ownLine = (w) => yesGiven(w) || causeCheck(w);
+  const ownAt = interruptions.findLastIndex(ownLine);
+  const unfinished = interruptions.slice(ownAt + 1).map((w) => w.awaitingUser);
   if (unfinished.length)
     lines.push(
-      `Interrupted by: ${unfinished.join(', then ')}. Still doing that in this conversation? Finish it: its own lw.mjs resume brings back the wait before it. Otherwise first run lw.mjs resume ${unfinished.length === 1 ? 'once' : `${unfinished.length} times`} to end it, then go on with the ${yesAt === -1 ? 'wait above' : 'yes below'}.`,
+      `Interrupted by: ${unfinished.join(', then ')}. Still doing that in this conversation? Finish it: its own lw.mjs resume brings back the wait before it. Otherwise first run lw.mjs resume ${unfinished.length === 1 ? 'once' : `${unfinished.length} times`} to end it, then go on with the ${ownAt === -1 ? 'wait above' : yesGiven(interruptions[ownAt]) ? 'yes below' : 'check below'}.`,
     );
-  if (yesAt !== -1 && !fileGone) lines.push(yesGiven(interruptions[yesAt]));
+  if (ownAt !== -1 && !fileGone) lines.push(ownLine(interruptions[ownAt]));
   // Compaction can also come in the middle of the intake, which must not turn to this task.
   if ([...setAsideWaits(state), state].some((w) => w.awaitingUser === GOAL_INTAKE_WAIT))
     lines.push(
@@ -187,10 +196,10 @@ function opening(role, task, state, slice, next, fileGone, answers) {
 /**
  * The starting context of `role` (`pass` for the reviewer). `slice` is the state tool's pick for the role's stage, for
  * the main thread for `next`, the stage it goes on with. `wentBack`: the task went back to Plan or Test after its last
- * review result. `saved(kind)` reads a saved text, and `text` is the task's text (`readTaskText`), empty when its file
- * is missing.
+ * review result. `point`: the `once:` label a decision gets now. `saved(kind)` reads a saved text, and `text` is the
+ * task's text (`readTaskText`), empty when its file is missing.
  */
-export function startingContext({ role, pass, task, text, state, slice, next, wentBack, saved }) {
+export function startingContext({ role, pass, task, text, state, slice, next, wentBack, point, saved }) {
   const main = role === 'main';
   const seesFindings = main || role === 'implementer' || pass === 'change';
   const scope = /^S\d/.test(slice ?? '') ? slice.split(',') : null;
@@ -208,6 +217,9 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   );
   const items = all('W');
   const decisions = decisionsFor(text, scope);
+  // A one-time step is over once the next stage or review round has begun; before that only the main thread can take it.
+  const isPast = (d) => d.once && !(main && d.once === point);
+  const [oneTime, shown] = [decisions.shown.filter(isPast), decisions.shown.filter((d) => !isPast(d))];
 
   const answers = main && saved('answers');
   const texts = [];
@@ -236,7 +248,8 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
 
   const left = [
     ['decisions replaced or for other slices', decisions.all.filter((d) => !decisions.shown.includes(d))],
-    ['reasons and rejected options of', decisions.shown.filter((d) => d.lines.some((l) => DETAIL.test(l)))],
+    ['decisions that were one-time steps', oneTime],
+    ['reasons and rejected options of', shown.filter((d) => d.lines.some((l) => DETAIL.test(l)))],
     ['criteria of other slices', criteria.filter((c) => !isReplaced(c) && !shownCriteria.includes(c))],
     ['replaced criteria and work items', [...criteria, ...items].filter(isReplaced)],
     ['finished work items', items.filter((w) => FINISHED_ITEM.test(w.lines[0]))],
@@ -275,11 +288,58 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
       : []),
     ...part('Acceptance criteria', shownCriteria.flatMap(unlabelled).join('\n')),
     ...part('Open work items', work.join('\n')),
-    ...part('Decisions', decisions.shown.flatMap((d) => unlabelled(d).filter((l) => !DETAIL.test(l))).join('\n')),
+    ...part('Decisions', shown.flatMap((d) => unlabelled(d).filter((l) => !DETAIL.test(l))).join('\n')),
     ...texts,
     ...part(
       'Left out',
       left.length ? [`Print any of these ids in full with ${LW_COMMAND} show <id>…`, ...left].join('\n') : '',
     ),
   ].join('\n\n');
+}
+
+// Every tool has to show a part whole: characters, bytes and lines, each to stay under.
+// https://code.claude.com/docs/en/tools-reference.md (Output limits: about 30,000 characters)
+// https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/truncate.ts (50 KB and 2,000 lines)
+const PART_LIMITS = [30_000, 50 * 1024, 2_000];
+const sizeOf = (text) => [text.length, Buffer.byteLength(text), text.split('\n').length - 1];
+const isUnder = (size, limits) => size.every((n, i) => n < limits[i]);
+
+/** Before each entry: a line that is not indented, or a finding in the JSON of a review; a heading stays with its first one. */
+const ENTRY_BREAK = /(?<=\n)(?<!^## [^\n]*\n\n)(?=\S| *\{\n)/m;
+
+/** `text`, a starting context, in the parts one tool output each can show; `command` prints it. */
+export function contextParts(text, command) {
+  if (isUnder(sizeOf(text), PART_LIMITS)) return [text];
+  const [title] = text.split('\n', 1);
+  const framed = (body, n, total) =>
+    [
+      n > 1 ? `${title}, part ${n} of ${total}\n\n` : '',
+      body,
+      body.endsWith('\n') ? '\n' : '\n\n',
+      n < total
+        ? `This is part ${n} of ${total} of the starting context. Read the next one before you go on: ${command} --part ${n + 1}\n`
+        : `This is the last of ${total} parts of the starting context.\n`,
+    ].join('');
+  const frame = sizeOf(framed('', 998, 999));
+  const room = PART_LIMITS.map((limit, i) => limit - frame[i]);
+  const isWhole = (piece) => isUnder(sizeOf(piece), room);
+  const pieces = text
+    .split(ENTRY_BREAK)
+    .flatMap((entry) => (isWhole(entry) ? [entry] : entry.split(/(?<=\n)/)))
+    .flatMap((line) => (isWhole(line) ? [line] : line.match(/.{1,10000}/gsu)));
+
+  const bodies = [];
+  let size = room;
+  for (const piece of pieces) {
+    const added = sizeOf(piece);
+    const grown = size.map((n, i) => n + added[i]);
+    if (isUnder(grown, room)) {
+      bodies[bodies.length - 1] += piece;
+      size = grown;
+    } else {
+      bodies.push(piece);
+      size = added;
+    }
+  }
+  return bodies.map((body, i) => framed(body, i + 1, bodies.length));
 }

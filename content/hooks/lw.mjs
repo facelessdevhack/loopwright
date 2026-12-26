@@ -100,7 +100,15 @@ import {
   WHOLE_BRANCH,
 } from './task-file.mjs';
 import { finishedPieces, folderOf, howPassed, readTaskText, rewriteTask } from './task-folder.mjs';
-import { CAP_WAITS, answersText, findingsOf, findingsText, savedTitle, startingContext } from './context.mjs';
+import {
+  CAP_WAITS,
+  answersText,
+  contextParts,
+  findingsOf,
+  findingsText,
+  savedTitle,
+  startingContext,
+} from './context.mjs';
 
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
@@ -137,6 +145,13 @@ function flag(args, name) {
   if (v === undefined) fail(`loopwright: ${name} requires a value`);
   args.splice(i, 2);
   return v;
+}
+
+/** The path of this script as a caller in `cwd` types it, which is the form a headless role's allow rules match. */
+function typedPath() {
+  const [, script] = process.argv;
+  const inside = relative(cwd, script);
+  return inside.startsWith('..') || isAbsolute(inside) ? script : inside.replaceAll(sep, '/');
 }
 
 /** Config a fresh install starts from: the user's, else the shipped default. */
@@ -977,6 +992,19 @@ function editTask(file, change, marksPassed) {
   rewriteTask(file, (t) => withProgress(change(t), state), finishedIn(state), reviewPassed);
 }
 
+/** Where a task is, `plan-0` for one without a state: its stage, and how many stages and review rounds have begun. */
+function stagePoint(state) {
+  return state ? `${state.stage}-${trailSteps(taskHistory(state), state).length}` : 'plan-0';
+}
+
+/** The value of `--once`, which it takes out of `args`: where the task `file` is now, undefined without the flag. */
+function onceFlag(args, file) {
+  const at = args.indexOf('--once');
+  if (at === -1) return undefined;
+  args.splice(at, 1);
+  return stagePoint(activeState(file));
+}
+
 const buildBegan = (state) => taskHistory(state).some((e) => e.event === 'stage' && e.detail === 'build');
 
 /** Refuses, on a return to Plan, to overwrite an entry a Build may have worked from. */
@@ -1501,6 +1529,7 @@ try {
           flag(rest, `--${name}`),
         ]),
       );
+      opts.once = onceFlag(rest, file);
       for (const name of Object.keys(opts)) if (opts[name] === undefined) delete opts[name];
       const [type, ...more] = rest;
       if (!ENTRY_NAMES.includes(type) || more.length)
@@ -1543,6 +1572,7 @@ try {
           flag(rest, `--${name}`),
         ]),
       );
+      opts.once = onceFlag(rest, file);
       const subLines = rest.indexOf('--sub-lines');
       if (subLines !== -1) rest.splice(subLines, 1);
       refuseUnused(cmd, rest.slice(1));
@@ -1552,7 +1582,7 @@ try {
       else opts.text = lines[0];
       if (Object.values(opts).every((v) => v === undefined))
         fail(
-          'loopwright: edit needs the new text on stdin, or --interface, --test, --tag, --slice, --replaces, --sub-lines, --round or --from',
+          'loopwright: edit needs the new text on stdin, or --interface, --test, --tag, --slice, --replaces, --once, --sub-lines, --round or --from',
         );
       let id;
       editTask(file, (t) => {
@@ -2230,21 +2260,27 @@ try {
       break;
     }
     case 'context': {
-      const pass = flag(rest, '--pass');
+      const passGiven = flag(rest, '--pass');
+      const part = flag(rest, '--part');
+      // For context restore in pi, which has no limit on what it adds to the conversation.
+      const whole = rest.includes('--whole');
+      if (whole) rest.splice(rest.indexOf('--whole'), 1);
       const [role, ...more] = rest;
       refuseUnused(cmd, more);
       if (role !== 'main' && !Object.hasOwn(BRIEF_STAGES, role ?? ''))
         fail(`loopwright: context: the role is main, ${Object.keys(BRIEF_STAGES).join(', ')}, not '${role ?? ''}'`);
-      if (pass !== undefined && role !== 'reviewer') refuseUnused(cmd, ['--pass']);
-      if (pass !== undefined && !REVIEW_PASSES.includes(pass))
-        fail(`loopwright: context: unknown pass '${pass}' (one of ${REVIEW_PASSES.join(', ')})`);
+      if (passGiven !== undefined && role !== 'reviewer') refuseUnused(cmd, ['--pass']);
+      if (passGiven !== undefined && !REVIEW_PASSES.includes(passGiven))
+        fail(`loopwright: context: unknown pass '${passGiven}' (one of ${REVIEW_PASSES.join(', ')})`);
+      if (whole && part !== undefined) refuseUnused(cmd, ['--part']);
+      const pass = role === 'reviewer' ? (passGiven ?? 'blind') : undefined;
       const { dir, state } = requireState();
       const file = join(dir, state.task);
       const text = existsSync(file) ? readTaskText(file) : '';
       const next = role === 'main' ? nextStage(dir, state, text) : undefined;
       const context = startingContext({
         role,
-        pass: role === 'reviewer' ? (pass ?? 'blind') : undefined,
+        pass,
         task: state.task,
         text,
         state,
@@ -2252,9 +2288,14 @@ try {
         // A go-back chosen in Review is Review's work until it has run.
         slice: sliceFor(dir, state, BRIEF_STAGES[role] ?? (next?.startsWith('goBack') ? 'review' : next)),
         wentBack: lastOutcome(state)?.event === 'reopen',
+        point: stagePoint(state),
         saved: (kind) => readSaved(dir, state.task, kind),
       });
-      process.stdout.write(context + '\n');
+      const args = ['context', role, ...(pass ? ['--pass', pass] : [])];
+      const parts = whole ? [`${context}\n`] : contextParts(`${context}\n`, `node "${typedPath()}" ${args.join(' ')}`);
+      const printed = parts.find((_, i) => String(i + 1) === (part ?? '1'));
+      if (!printed) fail(`loopwright: context: no part '${part}', the starting context has ${parts.length}`);
+      process.stdout.write(printed);
       break;
     }
     case 'show': {

@@ -34,7 +34,7 @@ function spellings(path) {
 }
 
 /** The absolute path pi reads `path` as. */
-function place(path, cwd) {
+export function place(path, cwd) {
   const windows = process.platform === 'win32';
   const drive = windows && /^\/(?:mnt\/|cygdrive\/)?([a-z])(?:\/([^\\]*))?$/i.exec(path);
   if (drive) return resolve(`${drive[1]}:/${drive[2] ?? ''}`);
@@ -53,8 +53,20 @@ function stopsAt(path) {
   }
 }
 
-/** The absolute path of the file that `tool` changes when it is given `path`; throws when `path` names no file. */
+/** Whether `path` is an invalid file URL, which pi's own tools refuse. */
+export function invalidUrl(path) {
+  if (!path.startsWith('file://')) return false;
+  try {
+    fileURLToPath(path);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The absolute path of the file that `tool` changes when it is given `path`, undefined when `path` names no file. */
 export function changedFile(tool, path, cwd) {
+  if (invalidUrl(path)) return undefined;
   if (tool === 'write') return place(path, cwd);
   const places = spellings(path).map((spelling) => place(spelling, cwd));
   return places.find(stopsAt) ?? places[0];

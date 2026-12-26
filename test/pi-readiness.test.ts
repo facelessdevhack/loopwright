@@ -1,20 +1,15 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
-import { contentCopy, expectNoTrouble, startPi } from './hooks/fake-pi.js';
+import { contentCopy, expectNoTrouble } from './hooks/fake-pi.js';
 import { makeBareRepo } from './hooks/helpers.js';
+import { piTarget } from './pi-install-helpers.js';
+import { SUPPORTS, helperExtension, piSession } from './pi-session-helpers.js';
 import { itemsOf, sectionOf } from './skill-text.js';
 
 type Answer = Record<string, unknown>;
-
-// An extension that starts helpers tells what it supports like this:
-// https://github.com/xuansontrinh/pi-extensions/tree/main/subagents (Require Pi extensions)
-const helperExtension = (answer: () => Answer) => (pi: any) =>
-  pi.events.on('subagents:capabilities', (query: any) => query.respond(answer()));
-
-const SUPPORTS = { agentExtensions: true };
 
 /** A folder pi loads like a copy of loopwright, holding only an extension that supports agent files' extensions. */
 function helperExtensionFolder(): string {
@@ -27,14 +22,18 @@ function helperExtensionFolder(): string {
   return dir;
 }
 
-/** A pi session, and what its bash commands see in LOOPWRIGHT_PI: they inherit pi's environment. */
-async function session(options: Parameters<typeof startPi>[1] = {}) {
-  vi.stubEnv('LOOPWRIGHT_PI', undefined);
-  const pi = await startPi(makeBareRepo(), options);
-  return { pi, seen: () => process.env['LOOPWRIGHT_PI'] };
-}
+/** A home folder whose helper files load loopwright's protections. */
+let home: string;
+beforeAll(() => {
+  const target = piTarget('global');
+  target.run(['init']);
+  ({ home } = target);
+});
 
-const protectedHelpers = async () => (await session({ others: [helperExtension(() => SUPPORTS)] })).seen();
+const session = (options: Omit<Parameters<typeof piSession>[1], 'home'> = {}) =>
+  piSession(makeBareRepo(), { ...options, home });
+
+const protectedHelpers = async () => (await session({ others: [helperExtension()] })).seen();
 const unconfirmedHelpers = async () => (await session()).seen();
 
 describe('LOOPWRIGHT_PI in a pi session', () => {
@@ -71,7 +70,7 @@ describe('LOOPWRIGHT_PI in a pi session', () => {
   it('is the same with a global and a repo copy of loopwright', async () => {
     const { seen } = await session({
       copies: [contentCopy(), contentCopy()],
-      others: [helperExtension(() => SUPPORTS)],
+      others: [helperExtension()],
     });
     expect(seen()).toBeTruthy();
     expect(seen()).toBe(await protectedHelpers());

@@ -179,7 +179,7 @@ Every turn re-reads the whole conversation, so a long task gets more expensive w
 
 Before it asks, loopwright writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At plan confirmation only the handoff note of a large task is saved before the question; the rest follows your answer. If you choose a fresh session, type `/clear`, then `/loopwright-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex and Junie. In pi, type `/new`, then `/skill:loopwright-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
 
-A new session does not read the whole task file. It reads a starting context: the next step, any question you have not answered, the goal, the current slice's criteria and open work items, the decisions that still apply, the latest review findings and the handoff note. Each subagent gets the part its role may see; a blind reviewer gets no findings and no implementer report. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
+A new session does not read the whole task file. It reads a starting context: the next step, any question you have not answered, the goal, the current slice's criteria and open work items, the decisions that still apply, the latest review findings and the handoff note. A long one is printed in parts that the agent reads one after the other, and a decision labeled as a one-time step is listed by its id only once it is over. Each subagent gets the part its role may see; a blind reviewer gets no findings and no implementer report. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 
 After Plan, the main thread only dispatches subagents and passes on their results, so a cheaper model there costs about half as much. On Claude Code, loopwright also offers this at these points: instead of `/clear`, leave the session and run this in the same folder, then the flow resumes from the task file.
 
@@ -195,7 +195,7 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 - The keep-or-stub question: when an answer, or something Plan proposes itself, goes beyond the goal, you choose whether to keep it in this task or save it as a stub to plan later.
 - Tester `Uncovered` or `Needs` items, and implementer `Deviations` (accept, have it fixed, or go back to Plan or Test; an accepted one and a go-back are recorded as decisions before the task goes on).
 - A blocked check that cannot run on the host either, in Test, Build or Review: make it runnable, or decide how to go on without it.
-- In a pi session, before the first helper agent: when nothing confirms that the helpers load loopwright's protections, you choose whether to go on with unprotected helpers. When the session has no tool that starts helpers, it stops and says how to install one.
+- In a pi session, before the first helper agent: when nothing confirms that the helpers load loopwright's protections, or the agent files they start from do not list them (you see which), you choose whether to go on with unprotected helpers. When the session has no tool that starts helpers, it stops and says how to install one.
 - A tester, implementer or reviewer that could not load its starting context: you see the reason and deal with the cause before it is started again.
 - A missing task file: a new session, or one after compaction, asks you to restore it instead of going on with the task.
 - Each undecided review finding, each blocking finding loopwright doubts is real (fix or dismiss), and the fix-round cap being reached (raise it, fix by hand, accept the findings left, or go back to Plan).
@@ -254,7 +254,7 @@ The work items are the ordered list of concrete work the implementer will do, on
 
 - **Locked-test guard**: during Build, edit tools cannot touch locked test files, except one whose edit you approved.
 - **Stop gate**: in Build and Review, the agent cannot finish its turn without a passing verdict that matches the current working tree, except while it waits for one of your decisions.
-- **Context restore**: after context compaction, the session's starting context is printed again, the next step and any open question first; when it does not fit the hook's output limit, it names the command that prints the rest.
+- **Context restore**: after context compaction, the session's starting context is printed again, the next step and any open question first; when it does not fit the hook's output limit, it names the command that prints the rest. pi has no such limit, so there all of it comes back.
 - **Compaction instructions** (Claude Code only): before a compaction, tells the summary to keep the task file path, the stage, any open question, unresolved review findings and decisions not yet in the task file.
 - **Question check** (Claude Code only): while a task is active, a question to you that names a task id with no plain description before it is sent back to the agent for a rewrite; after 2 denials in a row it goes through.
 

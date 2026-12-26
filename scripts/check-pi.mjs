@@ -175,16 +175,30 @@ function assertRestored({ lw }, repo, { main }) {
   assert.ok(held === 1, `the request after compaction held the starting context ${held} times, not once`);
 }
 
+/** What a pi session in `repo` tells the model: its first request, then one with what bash sees in LOOPWRIGHT_PI. */
+const askProtections = async (setup, repo) =>
+  (
+    await setup.pi(repo, ['/skill:loopwright-flow'], {
+      main: [{ call: ['bash', { command: 'echo "$LOOPWRIGHT_PI"' }] }],
+    })
+  ).main;
+
 const CHECKS = {
   async 'loads in pi and confirms protected helpers'(setup) {
-    const repo = setup.taskRepo('loads', 'test');
-    const { main } = await setup.pi(repo, ['/skill:loopwright-flow'], {
-      main: [{ call: ['bash', { command: 'echo "$LOOPWRIGHT_PI"' }] }],
-    });
+    const main = await askProtections(setup, setup.taskRepo('loads', 'test'));
     const skill = readFileSync(join(setup.home, '.agents/skills/loopwright-flow/SKILL.md'), 'utf8');
     const [heading] = /^# .+$/m.exec(skill);
     assert.ok(main[0]?.includes(heading), 'the flow skill did not reach the model');
     assert.match(main[1] ?? '', /helpers-protected/, 'the extension did not confirm protected helpers');
+  },
+
+  async 'names a helper file of the repo that loads no protection'(setup) {
+    const repo = setup.taskRepo('unprotected', 'test');
+    const file = join(repo, '.pi/agents/my-tester.md');
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, '---\nname: loopwright-tester\ndescription: Mine\ntools: read\n---\n');
+    const main = await askProtections(setup, repo);
+    assert.ok(main[1]?.includes(`helpers-unprotected: ${file}\n`), 'the extension did not name the file, and only it');
   },
 
   async 'blocks edits of a locked test in the main session'(setup) {

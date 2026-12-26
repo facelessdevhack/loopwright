@@ -21,9 +21,9 @@ Your starting context stands for the task file: goal, settings, acceptance crite
 - change review: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass change`
 - second pass: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass second`
 
-`node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not open the task file, its task folder or the files under `.loopwright/saved/`, also when a path to one is in your prompt.
+A long starting context comes in parts: run the command each part ends with (the same call with `--part <n>`) until you have read all parts, before you go on. `node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not open the task file, its task folder or the files under `.loopwright/saved/`, also when a path to one is in your prompt.
 
-When the call of your pass is denied or fails, or prints that the task file is missing, stop and give no verdict, whatever section 0 found: save nothing, and reply that you could not load your starting context, with the reason (the command's output). Only when a schema is forced on your output, so that you cannot reply in words, return `pass` false with one blocking finding: `location` is the command, `proof` the reason.
+When the call of your pass or of one of its parts is denied or fails, or prints that the task file is missing, stop and give no verdict, whatever section 0 found: save nothing, and reply that you could not load your starting context, with the reason (the command's output). Only when a schema is forced on your output, so that you cannot reply in words, return `pass` false with one blocking finding: `location` is the command, `proof` the reason.
 
 Blind pass (default): work only from
 - your starting context,
