@@ -11,7 +11,6 @@ const HEADER = '# T\n\nstatus: active\nstage: plan\nprofile: thorough\n\n## Goal
 function started(header = HEADER): string {
   const repo = makeRepo();
   writeFileSync(join(repo, '.loopwright', TASK), header);
-  writeFileSync(join(repo, 'a.test.ts'), 'x\n');
   expect(runLw(repo, ['start', TASK]).code).toBe(0);
   return repo;
 }
@@ -19,16 +18,12 @@ function started(header = HEADER): string {
 const json = (repo: string, ...args: string[]) => JSON.parse(runLw(repo, args).stdout);
 
 describe('lw.mjs brief state fields', () => {
-  it('carries lockedTests, verdict and awaitingUser exactly as status has them', () => {
+  it('carries verdict and awaitingUser exactly as status has them', () => {
     const repo = started();
-    expect(runLw(repo, ['stage', 'test']).code).toBe(0);
-    expect(runLw(repo, ['lock', 'a.test.ts']).code).toBe(0);
     expect(runLw(repo, ['verdict', 'pass', '--round', '1']).code).toBe(0);
     expect(runLw(repo, ['await-user', 'a question']).code).toBe(0);
     const status = json(repo, 'status');
     const brief = json(repo, 'brief');
-    expect(status.lockedTests).toHaveLength(1);
-    expect(brief.lockedTests).toEqual(status.lockedTests);
     expect(brief.verdict).toEqual(status.verdict);
     expect(brief.verdict.pass).toBe(true);
     expect(brief.awaitingUser).toBe('a question');

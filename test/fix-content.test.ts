@@ -141,7 +141,7 @@ describe('test, build and flow skills for fixes', () => {
   });
 
   it('build skill sends a fix with no locked tests back to Test', () => {
-    const l = linesWith(readSkill('build'), /lockedTests/).join('\n');
+    const l = linesWith(readSkill('build'), /lockedTestCount/).join('\n');
     expect(l).toMatch(/fix/);
     expect(l).toContain('/loopwright-test');
     expect(l).toMatch(/small/);

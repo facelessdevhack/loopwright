@@ -92,7 +92,17 @@ When the main file is longer than 250 lines, a line under its Now line gives its
 
 ## State output
 
-`lw.mjs status`, `start`, `await-user`, `resume` and `done` print the task's state without its event history, which grows with the task; `lw.mjs status --history` prints it in full. `status` also has `reopened`: the target and reason of the last go-back while no Build or Review has followed it, else `null`.
+What a command prints goes into the agent's conversation, so only `lw.mjs status` lists all locked test files. The checks on locked tests read the saved state, never this output.
+
+| Command | Prints |
+| --- | --- |
+| `start`, `await-user`, `resume`, `done` | `task`, `stage` and, while a question is open, `awaitingUser` with its reason; `start` also `baseCommit`, `worktree` and `branch` |
+| `lock`, `unlock`, `approve-edit` | `files`, the paths this call handled, and `lockedTestCount`, the number of files locked after it |
+| `brief` | what a stage needs at its start, with `lockedTestCount` instead of the files (left out without a task) |
+| `status` | the task's state without its event history, which grows with the task; `lockedTests` gives the `path` of each locked file, and `approved`, your reason, while an edit you approved is open |
+| `status --history` | the full state: every event, and each locked file with its fingerprint |
+
+`status` also has `reopened`: the target and reason of the last go-back while no Build or Review has followed it, else `null`.
 
 ## Questions that are interrupted
 

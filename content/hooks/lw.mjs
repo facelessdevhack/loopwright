@@ -130,8 +130,10 @@ const note = (state, event, detail, extra) => {
 };
 const out = (v) => process.stdout.write(JSON.stringify(v, null, 2) + '\n');
 const warn = (msg) => process.stderr.write(`${msg}\n`);
-/** The state as the commands print it: the history grows with the task, so only `status --history` prints it. */
-const outState = (state) => out({ ...state, history: undefined });
+// The locked files and the history grow with the task and every call puts its output in the conversation, so only
+// `status` prints them.
+const outState = ({ task, stage, awaitingUser }, more) => out({ task, stage, awaitingUser, ...more });
+const outLocks = (state, files) => out({ files, lockedTestCount: state.lockedTests.length });
 
 /** Refuses words a command would otherwise ignore, so a mistyped call does not look like it worked. */
 function refuseUnused(command, words) {
@@ -1506,7 +1508,7 @@ try {
       else if (force) setHeader(file, 'base commit', baseCommit);
       writeState(dir, id, state);
       if (title || proposed || titled) refreshTaskFile(file, state);
-      outState(state);
+      outState(state, { baseCommit, worktree, branch });
       break;
     }
     case 'set': {
@@ -1689,7 +1691,7 @@ try {
         note(state, 'lock', rel, approval && { approved: approval });
       }
       writeState(dir, id, state);
-      out(state.lockedTests);
+      outLocks(state, [...files.keys()]);
       break;
     }
     case 'unlock': {
@@ -1707,7 +1709,7 @@ try {
       }
       state.lockedTests = state.lockedTests.filter((l) => !paths.includes(l.path));
       writeState(dir, id, state);
-      out(state.lockedTests);
+      outLocks(state, paths);
       break;
     }
     case 'approve-edit': {
@@ -1730,7 +1732,7 @@ try {
       note(state, 'approve-edit', rel);
       state.history.at(-1).reason = reason;
       writeState(dir, id, state);
-      out(state.lockedTests);
+      outLocks(state, [rel]);
       break;
     }
     case 'check-locks': {
@@ -2237,7 +2239,7 @@ try {
         task: state?.task ?? null,
         stage: state?.stage,
         baseCommit: state?.baseCommit,
-        lockedTests: state?.lockedTests,
+        lockedTestCount: state?.lockedTests.length,
         verdict: state?.verdict,
         reviewed: usableSnapshot(dir, state) ? { round: state.reviewed.round } : undefined,
         awaitingUser: state?.awaitingUser,
@@ -2497,7 +2499,8 @@ try {
       if (full) rest.splice(rest.indexOf('--history'), 1);
       refuseUnused(cmd, rest);
       const { state } = requireState();
-      (full ? out : outState)({ ...state, reopened: openReopen(state) });
+      const lockedTests = state.lockedTests.map(({ sha256, ...lock }) => lock);
+      out({ ...state, ...(!full && { lockedTests, history: undefined }), reopened: openReopen(state) });
       break;
     }
     case 'done': {

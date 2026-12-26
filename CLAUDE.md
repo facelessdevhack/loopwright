@@ -16,6 +16,7 @@ npm test            # pretest builds first, then vitest run
 npx vitest run test/cli.test.ts   # single file (build first)
 npx vitest run -t "is idempotent" # single test by name
 npm run dev -- init --dry-run     # build and run CLI on cwd
+npm run check:cost  # compare the size and run time of instructions and command outputs with main, no model
 npm run check:pi -- --subagents <path>  # check the protections in the real pi (needs pi and the subagents extension)
 ```
 
@@ -49,6 +50,7 @@ Releases: `main` is PR-only. Release = merged PR bumping `package.json` `version
 
 ## Conventions
 
+- For every change under `content/`, run `npm run check:cost` before Review and explain any growth it shows in the pull request. For a wording change that may affect an agent's reasoning, also run the benchmark with a model (docs/benchmarking.md).
 - Content phrase assertions live in `test/content.test.ts` and `test/agents.test.ts`. Change them with any `content/` wording change.
 - Rules shared by the tester, implementer and reviewer live once in `content/prompts/standards.md`; agent files and skills point to it and never copy a rule. Its test phrases live in `test/standards-content.test.ts`. A rule there is followed only when the agent file has a step that applies it (when to look, what to compare): add the step to the agent file, not a copy of the rule.
 - Commits and PRs made in this repo follow `content/prompts/commit-and-pr.md`: short, plain, no task ids.

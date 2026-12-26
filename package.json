@@ -17,6 +17,7 @@
     "pretest": "npm run build",
     "test": "vitest run",
     "dev": "npm run build && node dist/cli.js",
+    "check:cost": "node scripts/check-cost.mjs",
     "check:pi": "npm run build && node scripts/check-pi.mjs",
     "prepublishOnly": "npm run build",
     "format": "prettier --write .",

@@ -4,6 +4,16 @@ How to measure what a loopwright task costs on the main thread, so two loopwrigh
 
 The benchmark runs one fixed task twice: once on the installed version you want as the baseline, once after installing the version you want to test. Both runs must use the same model, the same billing mode (a Claude subscription, or an API key with usage credits) and the same answers at every gate, which the answer sheet below fixes. One run is one sample, so treat a small difference as noise.
 
+## Check the cost without a model
+
+```bash
+npm run check:cost
+```
+
+Run this in the loopwright checkout, on the branch with your change. It takes under a minute and prints the bytes of each skill, agent file and prompt, of `CLAUDE.md`, and of the main `lw.mjs` command outputs with 0 and with 68 locked files. Each line compares the commit where the branch left `main` with your working files, uncommitted changes included. The check looks at your local `main` and at `origin/main` as last fetched, and uses the newer of the two commits. The commands run in throwaway repositories, so your task and home folder stay as they are.
+
+The command lines also show the median run time. A few milliseconds between two runs are noise. The check never fails because something grew; the cost check rule in [CLAUDE.md](../CLAUDE.md) (Conventions) says what to do then. It does not show how a wording change affects what a model does; the benchmark below does.
+
 ## Run the task
 
 1. From the loopwright checkout, copy the fixture to a temp folder named after the run, and make it a git repo. Use `baseline` for the first run and `after` for the second, so each run has its own folder and its own transcripts:
