@@ -104,6 +104,24 @@ What a command prints goes into the agent's conversation, so only `lw.mjs status
 
 `status` also has `reopened`: the target and reason of the last go-back while no Build or Review has followed it, else `null`.
 
+## Size of instruction files
+
+`lw.mjs instructions` reports how large the files are that tell agents how to work in your repository. It works without a task and without `.loopwright/`, changes nothing, takes no words or flags, and exits 0 when a limit is passed. It prints JSON:
+
+| Field | Holds |
+| --- | --- |
+| `tools` | for `claude`, `codex`, `junie` and `pi`: the `files` the tool loads when a session starts in the repository's top folder, each with its `bytes`, their `total`, and `limitsPassed` |
+| `linkedDocs` | the Markdown files that those files link or name in backticks, with their `bytes`; agents open them on demand, so they count toward no total |
+| `candidates` | entries worth a look, each with its `kind`, `file`, `line` and `text` |
+
+The limit is 16 KiB for every tool. For Codex the report also names 32 KiB, where Codex stops loading more by default. Files imported with `@path` count for Claude Code, up to four hops, and a file reached twice counts once. Personal files such as `~/.claude/CLAUDE.md` or `CLAUDE.local.md` never count, and neither do Claude Code rules for some paths only or anything outside the repository.
+
+A candidate is a hint, not an error. The report looks for three kinds, in the files a tool loads at the start and in the docs they link directly:
+
+- `missing path`: a link, import, or path in backticks or a shell block that does not exist. A link or import is looked up from the folder of its file. An import counts only with a file extension, because `@alice` or `@types/node` in plain text is a mention or a package. A path in backticks or a shell block exists when any folder of the repository holds it, so `hooks/start.mjs` also stands for `src/hooks/start.mjs`; a file that moved is therefore not listed when its old path still matches the end of the new one. Imports, and paths in backticks or a shell block, are left out when git ignores them, such as build output; links are listed even then.
+- `missing npm script`: `npm run <name>` for a script that the top folder's `package.json` does not have.
+- `repeated entry`: a list item or paragraph that occurs more than once word for word, listed at every place. Entries that repeat only because two files have identical content are left out.
+
 ## Questions that are interrupted
 
 `lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
