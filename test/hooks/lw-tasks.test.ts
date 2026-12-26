@@ -392,7 +392,11 @@ describe('adopt: copy an older-layout task and its state into this worktree', ()
     expect(runLw(wt, ['adopt', 'tasks/old-wt-task.md']).code).toBe(0);
     const s = runLw(wt, ['status']);
     expect(s.code, s.stderr).toBe(0);
-    expect(JSON.parse(s.stdout)).toMatchObject({ task: 'tasks/old-wt-task.md', stage: 'build', lockedTests });
+    expect(JSON.parse(s.stdout)).toMatchObject({
+      task: 'tasks/old-wt-task.md',
+      stage: 'build',
+      lockedTests: [{ path: 'test/a.test.ts' }],
+    });
   });
 
   it('fails with its own message naming the task, writing nothing, when the main checkout has no such task', () => {

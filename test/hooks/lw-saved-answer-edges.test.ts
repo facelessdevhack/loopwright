@@ -77,7 +77,7 @@ describe('the yes to an override, recorded as a decision', () => {
     interrupt(repo, OVERRIDE_WAIT);
     lw(repo, ['add', 'decision', '--tag', 'asked'], 'Edit the locked test.\n');
     lw(repo, ['resume']);
-    expect(lw(repo, ['approve-edit', 'a.txt', '--reason', REASON])).toContain(REASON);
+    expect(lw(repo, ['approve-edit', 'a.txt', '--reason', REASON])).toContain('a.txt');
   });
 });
 

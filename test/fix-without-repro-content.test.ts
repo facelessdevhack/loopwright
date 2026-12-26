@@ -29,7 +29,7 @@ describe('a fix the user insists on without a repro test', () => {
   });
 
   it('goes on in Build when that decision exists, at every tier', () => {
-    const sentBack = lines(readSkill('build'), 'no `lockedTests`', '/loopwright-test');
+    const sentBack = lines(readSkill('build'), '`lockedTestCount` 0', '/loopwright-test');
     expect(sentBack).not.toEqual([]);
     expect(sentBack.filter((l) => !/decision/i.test(l))).toEqual([]);
   });

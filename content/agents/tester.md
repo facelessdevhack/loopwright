@@ -57,7 +57,7 @@ Return plain text, short:
 
 ```
 Tests: path — ACs covered
-Locked: output of the lock command (paths)
+Locked: the files the lock command printed
 Run: command and a failure excerpt per AC (or one per file when the module is absent) showing the expected reason
 Uncovered: AC id — why it has no test
 Needs: anything that blocked you

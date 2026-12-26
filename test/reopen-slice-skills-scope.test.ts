@@ -11,7 +11,7 @@ describe('Build works on every slice of the scope', () => {
   });
 
   it('sends the scope to Test while any slice in it is still todo', () => {
-    expect(lines(body, /with no `lockedTests` \(or, large/)[0]).toContain('a slice in `slice` is still `[todo]`');
+    expect(lines(body, /with `lockedTestCount` 0 \(or, large/)[0]).toContain('a slice in `slice` is still `[todo]`');
   });
 
   it('builds only the slices of the scope', () => {

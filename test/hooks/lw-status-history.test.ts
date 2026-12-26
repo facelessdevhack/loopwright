@@ -41,7 +41,7 @@ describe('lw.mjs leaves the event history out of the state it prints', () => {
     expect(state).not.toHaveProperty('history');
   });
 
-  it('status --history prints the same state with every event in order', () => {
+  it('status --history adds the fingerprints and every event in order', () => {
     const repo = started();
     printed(repo, 'stage', 'test');
     printed(repo, 'lock', 'a.txt');
@@ -50,7 +50,7 @@ describe('lw.mjs leaves the event history out of the state it prints', () => {
     printed(repo, 'await-user', 'a question');
     printed(repo, 'resume');
     const { history, ...state } = printed(repo, 'status', '--history');
-    expect(state).toEqual(printed(repo, 'status'));
+    expect({ ...state, lockedTests: [{ path: 'a.txt' }] }).toEqual(printed(repo, 'status'));
     expect(history.map((e: { event: string; detail: string }) => `${e.event}:${e.detail}`)).toEqual([
       `start:${TASK}`,
       'stage:test',
