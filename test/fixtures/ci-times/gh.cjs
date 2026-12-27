@@ -80,6 +80,7 @@ function api(args) {
     field: strings('F'),
     header: strings('H'),
     paginate: { type: 'boolean' },
+    'allow-escape-sequences': { type: 'boolean' },
   });
   const fields = [...(values['raw-field'] ?? []), ...(values.field ?? [])];
   const method = values.method ?? (fields.length ? 'POST' : 'GET');
@@ -92,7 +93,12 @@ function api(args) {
   let found;
   if ((found = /^jobs\/(\d+)\/logs$/.exec(rest))) {
     const run = findRun(Math.floor(found[1] / 100));
-    return print(run.jobs[found[1] % 100].log);
+    const { log } = run.jobs[found[1] % 100];
+    // As gh 2.106.0 does, which GitHub's runners have; 2.46.0 prints the log and does not know the option.
+    if (log.includes('\x1b') && !values['allow-escape-sequences']) {
+      fail('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway');
+    }
+    return print(log);
   }
   if ((found = /^runs\/(\d+)\/(?:attempts\/\d+\/)?jobs$/.exec(rest))) {
     const run = findRun(found[1]);

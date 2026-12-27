@@ -13,6 +13,7 @@ const LIMIT_MINUTES = 8;
 const SLOW_RUNS = 3;
 const SLOWEST_FILES = 10;
 const PAGE = 'docs/ci-test-times.md';
+const ALLOW_COLORS = '--allow-escape-sequences';
 const TITLE = `CI is slow: the slowest job takes more than ${LIMIT_MINUTES} minutes`;
 // Finds the issue this script opened before, also after someone renamed it.
 const MARKER = '<!-- ci-times -->';
@@ -62,9 +63,22 @@ export function report({ url, jobs }) {
   ].join('\n');
 }
 
-const gh = (args, input) => execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 });
+// With stderr piped, the message of a failed call holds what gh printed there.
+const gh = (args, input) =>
+  execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, stdio: 'pipe' });
 // gh fills in {owner} and {repo} from the checkout.
 const actions = (path) => gh(['api', `repos/{owner}/{repo}/actions/${path}`]);
+
+/** The log of a job. Newer versions of gh refuse its color codes without an option that older ones do not know. */
+function logOf(jobId) {
+  const path = `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`;
+  try {
+    return gh(['api', path]);
+  } catch (e) {
+    if (!e.message.includes(ALLOW_COLORS)) throw e;
+    return gh(['api', ALLOW_COLORS, path]);
+  }
+}
 
 const jobsOf = (runId) =>
   JSON.parse(actions(`runs/${runId}/jobs?per_page=100`)).jobs.map((job) => ({
@@ -106,7 +120,7 @@ function main(runId) {
   // A cancelled or skipped job may have no log to fetch.
   const jobs = all.map((job) => ({
     ...job,
-    log: ['success', 'failure'].includes(job.conclusion) ? actions(`jobs/${job.id}/logs`) : '',
+    log: ['success', 'failure'].includes(job.conclusion) ? logOf(job.id) : '',
   }));
   const text = report({ url: run.html_url, jobs });
   process.stdout.write(text);
