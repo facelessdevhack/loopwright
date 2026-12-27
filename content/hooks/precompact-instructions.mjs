@@ -22,7 +22,7 @@ exitIfHooksOff();
 
 try {
   const input = await readStdinJson();
-  const cwd = input.project_path || input.cwd || process.cwd();
+  const cwd = input.cwd || process.cwd();
   const dir = loopwrightDir(cwd);
   if (!dir) allow();
   const state = readState(dir, worktreeId(cwd));

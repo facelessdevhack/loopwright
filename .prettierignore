@@ -3,7 +3,6 @@ dist/
 research/
 .claude/
 .codex/
-.junie/
 .pi/
 .agents/
 node_modules/

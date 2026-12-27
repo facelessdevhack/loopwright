@@ -7,7 +7,7 @@ import { itemsOf } from './skill-text.js';
 const PI_RULES = '{{LW_HOME}}/prompts/pi-sessions.md';
 const PI = /\bpi\b/;
 const SKILLS = readdirSync(resolve(__dirname, '../content/skills')).map((name) => name.replace('loopwright-', ''));
-const TOOL_BULLET = /^\s*- (?:on )?(?:Claude Code|Codex|Junie|pi)\b/;
+const TOOL_BULLET = /^\s*- (?:on )?(?:Claude Code|Codex|pi)\b/;
 
 /** The lines of a skill; neighboring bullets that each start with a tool are one step. */
 function stepsOf(skill: string): string[] {
@@ -27,7 +27,6 @@ const TOOL_STEPS: [what: string, step: RegExp][] = [
   ['offers or starts a fresh session', /`\/clear`/],
   ['prints a start command', /Start command, by tool/],
   ['mentions a skill to run', /\$loopwright-/],
-  ['treats Codex and Junie alike', /Codex and Junie/],
 ];
 
 describe('skill steps that depend on the tool', () => {

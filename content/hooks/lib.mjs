@@ -714,7 +714,7 @@ export function contextArgs(input) {
 
 // Claude Code blocks through JSON on stdout, which it shows without the hook's command path
 // (https://code.claude.com/docs/en/hooks.md: PreToolUse permissionDecision, Stop decision control).
-// Codex and Junie block via stderr reason + exit 2; Codex ignores exit 2 with empty stderr, so the reason is never empty.
+// Codex and pi block via stderr reason + exit 2; Codex ignores exit 2 with empty stderr, so the reason is never empty.
 export function deny(event, reason) {
   const text = String(reason ?? '').trim() || 'loopwright: blocked';
   if (onClaude()) {

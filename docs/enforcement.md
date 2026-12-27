@@ -14,7 +14,7 @@ Installing loopwright changes nothing in a session that uses none of it. A **wor
 
 In every other session the hooks stay silent and change nothing in the task. Such a session ends its turns freely, its questions are not checked, a compaction adds nothing about the task, and it can edit locked tests: the review still reports the change, because the fingerprint of the file no longer matches. Looking at the task list or status, parking, exploring and tidying do not make a session a working session. There `lw.mjs await-user --aside` and `resume` leave the task's wait as it is and say so, and `lw.mjs park` writes its stub without linking it to the task.
 
-The skills `loopwright-flow`, `loopwright-fix` and `loopwright-explore` start only when you name them, by the setting Claude Code, pi and Codex have for this. The other seven are also called by these, so their descriptions, like those of the four agents, ask the model to use them only then. Junie gets the descriptions only.
+The skills `loopwright-flow`, `loopwright-fix` and `loopwright-explore` start only when you name them, by the setting Claude Code, pi and Codex have for this. The other seven are also called by these, so their descriptions, like those of the four agents, ask the model to use them only then.
 
 When loopwright cannot tell the sessions apart, the hooks act in every session of the folder:
 
@@ -23,7 +23,6 @@ When loopwright cannot tell the sessions apart, the hooks act in every session o
 
 Limits:
 
-- Junie gives its shell commands no session id, so a task it works on holds every session of the folder.
 - A copied or cleared conversation has a new id: it is not a working session until it continues the task.
 - A tool started from another one's shell, such as Codex inside Claude Code, records both ids, so the outer session counts as a working session too.
 
@@ -31,11 +30,11 @@ Each verdict also records the reviewed code as a git object in the repo's object
 
 ## Plain words in messages to you
 
-Every skill tells the agent to read one shared rules file, `prompts/user-messages.md` in the installed loopwright directory, once per conversation and before its first message to you. After compaction, context restore and the compaction instructions point the agent back to it. This part works on Claude Code, Codex, Junie and pi.
+Every skill tells the agent to read one shared rules file, `prompts/user-messages.md` in the installed loopwright directory, once per conversation and before its first message to you. After compaction, context restore and the compaction instructions point the agent back to it. This part works on Claude Code, Codex and pi.
 
 On Claude Code only, the question check adds a hook on `AskUserQuestion`. In a working session, while a task is active, it reads each question, header, and option label and description. It sends the question back to the agent, before you see it, when the text holds a task id that the active task file defines, such as `AC3`, `D2`, `A1`, `S2`, `R1` or `U1`, with no plain description before it; `S3` in a question about Amazon S3 passes unless the task has a slice S3. Glossary terms such as stop gate or fix round always pass.
 
-Text in brackets, parentheses or backticks is not checked, so the label may follow the plain description. The denial quotes the text and names the rules file, and the agent asks again. Claude Code labels every blocked hook call "hook error"; the question check, the locked-test guard and the stop gate block with Claude Code's JSON answer, so that line no longer carries the hook's command path. Codex and Junie show the reason from stderr as before, and pi gives it to the agent as the answer to the blocked call. After 2 denials in a row the next attempt goes through, so a question is never stuck. The check allows silently when no task is active, in a session that is not a working session, under `LOOPWRIGHT_HOOKS=off`, on unreadable input, and for any other tool.
+Text in brackets, parentheses or backticks is not checked, so the label may follow the plain description. The denial quotes the text and names the rules file, and the agent asks again. Claude Code labels every blocked hook call "hook error"; the question check, the locked-test guard and the stop gate block with Claude Code's JSON answer, so that line no longer carries the hook's command path. Codex shows the reason from stderr as before, and pi gives it to the agent as the answer to the blocked call. After 2 denials in a row the next attempt goes through, so a question is never stuck. The check allows silently when no task is active, in a session that is not a working session, under `LOOPWRIGHT_HOOKS=off`, on unreadable input, and for any other tool.
 
 Limits:
 
@@ -81,7 +80,7 @@ Goal, Bug report, Root cause, Evidence and Notes for Done hold free text, saved 
 
 `lw.mjs park` writes its follow-up line through the same writer, so it follows the same layout rule. While a task is active, it refuses a title that starts with a typed label, before it writes the stub, because the title becomes the follow-up's text.
 
-The other `lw.mjs` commands refuse input they would ignore in the same way, with a message naming it, exit 1 and nothing written: a word after the ones a command takes (`stage`, `branch`, `verdict`, `brief`, `effort`, `model`, `adopt`, `keep-base`, `codex-review`, `commit`, `approve-edit`), any argument to a command that takes none (`dir`, `resume`, `done`, `config`, `fingerprint`, `check-locks`, `tasks`, `carry`), anything but `--history` after `status`, an unknown `--flag` in `accept-locks`. `park` and `worktree` take the title, and `await-user` (next to its `--aside`) and `reopen` the reason, as one quoted word and refuse a second word; `worktree --stub` refuses `--kind`; `review-diff` refuses a `--` word other than `--stat` and `--base`; `brief` refuses `--tool` unless the role is `reviewer` and the value `claude`; `model` takes only `--tool pi`. The installer refuses extra words after its command, and `uninstall` refuses `--profile`, `--experimental`, `--no-hook` and `--no-symlink`. `commit --check`, `commit --prepare`, `park` and `worktree --stub` never read stdin, so an open stdin does not hold them.
+The other `lw.mjs` commands refuse input they would ignore in the same way, with a message naming it, exit 1 and nothing written: a word after the ones a command takes (`stage`, `branch`, `verdict`, `brief`, `effort`, `model`, `adopt`, `keep-base`, `codex-review`, `commit`, `approve-edit`), any argument to a command that takes none (`dir`, `resume`, `done`, `config`, `fingerprint`, `check-locks`, `tasks`, `carry`), anything but `--history` after `status`, an unknown `--flag` in `accept-locks`. `park` and `worktree` take the title, and `await-user` (next to its `--aside`) and `reopen` the reason, as one quoted word and refuse a second word; `worktree --stub` refuses `--kind`; `review-diff` refuses a `--` word other than `--stat` and `--base`; `brief` refuses `--tool` unless the role is `reviewer` and the value `claude`; `model` takes only `--tool pi`. The installer refuses extra words after its command, and `uninstall` refuses `--profile`, `--no-hook` and `--no-symlink`. `commit --check`, `commit --prepare`, `park` and `worktree --stub` never read stdin, so an open stdin does not hold them.
 
 ## Task folder
 
@@ -129,7 +128,7 @@ What a command prints goes into the agent's conversation, so only `lw.mjs status
 
 | Field | Holds |
 | --- | --- |
-| `tools` | for `claude`, `codex`, `junie` and `pi`: the `files` the tool loads when a session starts in the repository's top folder, each with its `bytes`, their `total`, and `limitsPassed` |
+| `tools` | for `claude`, `codex` and `pi`: the `files` the tool loads when a session starts in the repository's top folder, each with its `bytes`, their `total`, and `limitsPassed` |
 | `linkedDocs` | the Markdown files that those files link or name in backticks, with their `bytes`; agents open them on demand, so they count toward no total |
 | `candidates` | entries worth a look, each with its `kind`, `file`, `line` and `text` |
 
@@ -147,7 +146,7 @@ The [fresh session offer](workflow.md#taking-a-fresh-session-at-a-safe-point) go
 
 - **Claude Code**: the size is what the request of the main thread's last reply held, read from the session file (`projects/*/<session id>.jsonl` under `CLAUDE_CONFIG_DIR` or `~/.claude`). The format of that file is not documented, so a change in it can make the size unknown. The limit is your compaction setting: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else `autoCompactWindow` from the local project, project or user settings (in each file a `modelSettings` entry of the model before the key for all models). Without one it is 400,000. It is never more than the window of the model, which is 200,000 for older models and with `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`. Managed settings and the `--autocompact` flag are not read.
 - **pi**: the extension hands each bash command of the main session how full pi says the conversation is, in `LOOPWRIGHT_PI_CONVERSATION`. The limit is the model window minus `compaction.reserveTokens` of pi's settings (16,384 unless set). The variable is there only while such a command starts, so a helper gets no numbers.
-- **Codex and Junie**: the size is unknown.
+- **Codex**: the size is unknown.
 
 It is also unknown when a command has the session ids of two tools, from a compaction until the next reply, and when a size or a limit is no number, such as a mistyped compaction window in your settings. An unknown size is never an error.
 

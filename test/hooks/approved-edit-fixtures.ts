@@ -33,7 +33,6 @@ export function approve(repo: string, path = 'a.txt'): void {
 /** Why the guard blocks `tool` from editing these files in one call, or null if it lets the edit through. */
 export function editBlock(repo: string, paths: string[] = ['a.txt'], tool = 'claude'): string | null {
   const patch = `*** Begin Patch\n${paths.map((p) => `*** Update File: ${p}\n@@\n-a\n+b\n`).join('')}*** End Patch\n`;
-  const input: Record<string, string> =
-    tool === 'claude' ? { file_path: join(repo, paths[0]!) } : { [tool === 'codex' ? 'command' : 'patch']: patch };
+  const input: Record<string, string> = tool === 'claude' ? { file_path: join(repo, paths[0]!) } : { command: patch };
   return blockReason(runGuard(repo, tool, input));
 }

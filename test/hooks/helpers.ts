@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { expect } from 'vitest';
 
 export const LW = resolve(__dirname, '../../content/hooks/lw.mjs');
-const GUARD = resolve(__dirname, '../../content/hooks/guard-locked-tests.mjs');
+const HOOKS = resolve(__dirname, '../../content/hooks');
 const lib = await import(pathToFileURL(resolve(__dirname, '../../content/hooks/lib.mjs')).href);
 
 /** Read a JSON fixture, replacing /REPO in every string (escaping-safe for Windows paths). */
@@ -84,20 +84,25 @@ export function expectNoSnapshot(repo: string, role?: string) {
   expect(r.stderr).toContain('loopwright: no reviewed snapshot; run a full review');
 }
 
-/** Runs the locked-test hook in `cwd` on `tool`'s PreToolUse payload, with `toolInput` set in its tool_input. */
-export function runGuard(cwd: string, tool: string, toolInput: Record<string, string>) {
-  const payload = loadFixture(resolve(__dirname, `../fixtures/hooks/${tool}-pretooluse.json`), cwd);
-  Object.assign(payload.tool_input, toolInput);
-  const r = spawnSync('node', [GUARD, '--tool', tool], {
+/** Runs the hook `script` in `cwd` with `input` on stdin. */
+export function runHook(script: string, tool: string, input: string, cwd: string, env?: Record<string, string>) {
+  const r = spawnSync('node', [join(HOOKS, script), '--tool', tool], {
     cwd,
-    input: JSON.stringify(payload),
+    input,
     encoding: 'utf8',
-    env: isolatedEnv(),
+    env: isolatedEnv(env),
   });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
-/** The reason a hook blocked with, or null if it allowed: Claude Code answers on stdout with exit 0, Codex and Junie on stderr with exit 2. */
+/** Runs the locked-test hook in `cwd` on `tool`'s PreToolUse payload, with `toolInput` set in its tool_input. */
+export function runGuard(cwd: string, tool: string, toolInput: Record<string, string>) {
+  const payload = loadFixture(resolve(__dirname, `../fixtures/hooks/${tool}-pretooluse.json`), cwd);
+  Object.assign(payload.tool_input, toolInput);
+  return runHook('guard-locked-tests.mjs', tool, JSON.stringify(payload), cwd);
+}
+
+/** The reason a hook blocked with, or null if it allowed: Claude Code answers on stdout with exit 0, Codex and pi on stderr with exit 2. */
 export function blockReason(r: { code: number | null; stdout?: string; stderr: string }): string | null {
   if (r.code === 2) return r.stderr;
   const out = r.stdout ? JSON.parse(r.stdout) : null;

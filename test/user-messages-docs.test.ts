@@ -48,7 +48,6 @@ describe('enforcement doc', () => {
     expect(body).toMatch(/task id/i);
     expect(body).toMatch(/(?:after|at most) (?:2|two)\b|twice/i);
     expect(body).toMatch(/Codex/);
-    expect(body).toMatch(/Junie/);
   });
 });
 

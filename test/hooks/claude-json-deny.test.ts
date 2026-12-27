@@ -119,11 +119,11 @@ describe('stop gate on Claude Code', () => {
   });
 });
 
-describe('Codex, Junie and no tool flag keep blocking through stderr and exit 2', () => {
-  const guardPayload = { codex: 'codex-pretooluse', junie: 'junie-pretooluse', none: 'claude-pretooluse' };
-  const stopPayload = { codex: 'codex-stop', junie: 'junie-stop', none: 'claude-stop' };
+describe('Codex and no tool flag keep blocking through stderr and exit 2', () => {
+  const guardPayload = { codex: 'codex-pretooluse', none: 'claude-pretooluse' };
+  const stopPayload = { codex: 'codex-stop', none: 'claude-stop' };
 
-  it.each(['codex', 'junie', 'none'] as const)('guard with --tool %s', (tool) => {
+  it.each(['codex', 'none'] as const)('guard with --tool %s', (tool) => {
     const repo = setup('build');
     const r = run('guard-locked-tests.mjs', tool === 'none' ? null : tool, fixture(guardPayload[tool], repo), repo);
     expect(r.code).toBe(2);
@@ -131,7 +131,7 @@ describe('Codex, Junie and no tool flag keep blocking through stderr and exit 2'
     expect(r.stderr).toContain('test/t.test.ts');
   });
 
-  it.each(['codex', 'junie', 'none'] as const)('stop gate with --tool %s', (tool) => {
+  it.each(['codex', 'none'] as const)('stop gate with --tool %s', (tool) => {
     const repo = setup('build');
     const r = run('stop-gate.mjs', tool === 'none' ? null : tool, fixture(stopPayload[tool], repo), repo);
     expect(r.code).toBe(2);

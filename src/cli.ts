@@ -3,13 +3,12 @@ import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import type { CommandOptions } from './core/options.js';
-import { EXPERIMENTAL_FEATURES, parseExperimental } from './core/experimental.js';
 import { PROFILE_NAMES } from './core/profiles.js';
 import { runInit } from './commands/init.js';
 import { runUpdate } from './commands/update.js';
 import { runUninstall } from './commands/uninstall.js';
 
-const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP), Junie (WIP) and pi (WIP)
+const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP) and pi (WIP)
 
 Usage:
   loopwright init        Install the workflow into the current repo (or globally)
@@ -21,14 +20,10 @@ Options:
   --global        Install into the user home instead of the current repo
   --no-hook       Skip hook wiring and the pi extension
   --no-symlink    Skip the .claude/skills symlink
-  --experimental <names>
-                  Enable unstable features (comma-separated, or 'all'): ${EXPERIMENTAL_FEATURES.join(', ')}.
-                  junie-hooks: wire Junie CLI hooks (Early Access; needs --config-location).
-                  update keeps the recorded list; --experimental '' turns all off
   --profile <name>
                   Effort profile for the subagents: ${PROFILE_NAMES.join(', ')} (default balanced).
                   Per-task profiles are chosen at Plan on Claude Code and pi; this is the install-time
-                  default (and the only setting for Junie). update keeps the recorded profile
+                  default. update keeps the recorded profile
   --dry-run       Show what would change without writing
   --force         Overwrite conflicting files without prompting
   -v, --version   Print version
@@ -53,7 +48,6 @@ export async function main(argv: string[]): Promise<number> {
         'no-symlink': { type: 'boolean', default: false },
         'dry-run': { type: 'boolean', default: false },
         force: { type: 'boolean', default: false },
-        experimental: { type: 'string' },
         profile: { type: 'string' },
         version: { type: 'boolean', short: 'v', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -83,7 +77,6 @@ export async function main(argv: string[]): Promise<number> {
   if (command === 'uninstall') {
     const given = [
       values.profile !== undefined && '--profile',
-      values.experimental !== undefined && '--experimental',
       values['no-hook'] && '--no-hook',
       values['no-symlink'] && '--no-symlink',
     ].filter(Boolean);
@@ -91,14 +84,6 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`Unused argument: ${given.join(' ')}`);
       return 1;
     }
-  }
-
-  let experimental: string[] = [];
-  try {
-    if (values.experimental !== undefined) experimental = parseExperimental(values.experimental);
-  } catch (err) {
-    console.error((err as Error).message);
-    return 1;
   }
 
   if (values.profile !== undefined && !PROFILE_NAMES.includes(values.profile)) {
@@ -114,12 +99,10 @@ export async function main(argv: string[]): Promise<number> {
     force: values.force,
     hook: !values['no-hook'],
     symlink: !values['no-symlink'],
-    experimental,
     profile: values.profile,
     explicit: {
       hook: values['no-hook'],
       symlink: values['no-symlink'],
-      experimental: values.experimental !== undefined,
       profile: values.profile !== undefined,
     },
   };

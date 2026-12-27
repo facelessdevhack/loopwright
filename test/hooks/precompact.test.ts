@@ -95,8 +95,7 @@ describe('compaction instructions hook wiring', () => {
     expect(hookSpecs('claude')).toContainEqual({ event: 'PreCompact', script: 'precompact-instructions.mjs' });
   });
 
-  it('does not wire PreCompact for codex or junie', () => {
+  it('does not wire PreCompact for codex', () => {
     expect(hookSpecs('codex').some((s) => s.event === 'PreCompact')).toBe(false);
-    expect(hookSpecs('junie').some((s) => s.event === 'PreCompact')).toBe(false);
   });
 });

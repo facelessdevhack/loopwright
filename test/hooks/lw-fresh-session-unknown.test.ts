@@ -27,7 +27,7 @@ const renamedUsage = () => {
 
 const UNKNOWN: [situation: string, env: () => NodeJS.ProcessEnv][] = [
   ['a Codex session', () => ({ ...NO_CONVERSATION, CODEX_SESSION_ID: 'codex-1' })],
-  ['a shell without a session id, as in Junie', () => NO_CONVERSATION],
+  ['a shell without a session id', () => NO_CONVERSATION],
   ['the ids of Claude Code and pi', () => ({ ...piShellAt(10_000), ...claudeSession().at(10_000) })],
   ['the ids of Claude Code and Codex', () => ({ ...claudeSession().at(10_000), CODEX_SESSION_ID: 'codex-1' })],
   ['no session file', () => claudeSession().env],

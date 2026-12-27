@@ -28,9 +28,9 @@ describe('stop gate with a headless loopwright role in the same folder', () => {
     expect(stopBlocks(repo)).toBe(1);
   });
 
-  it.each(['codex', 'junie'])('keeps the exception to Claude Code, so %s is still gated', (tool) => {
+  it('keeps the exception to Claude Code, so codex is still gated', () => {
     const repo = buildTask();
-    expect(blockReason(run('stop-gate.mjs', repo, 'stop', 'loopwright-implementer', tool))).not.toBeNull();
+    expect(blockReason(run('stop-gate.mjs', repo, 'stop', 'loopwright-implementer', 'codex'))).not.toBeNull();
     expect(stopBlocks(repo)).toBe(1);
   });
 

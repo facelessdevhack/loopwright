@@ -38,10 +38,9 @@ describe('profiles table', () => {
 });
 
 describe('readConfig(path, profile)', () => {
-  it.each(Object.keys(MATRIX))('profile %s applies to claude, junie, codex and cross-agent reviewer', (n) => {
+  it.each(Object.keys(MATRIX))('profile %s applies to claude, codex and cross-agent reviewer', (n) => {
     const c = readConfig(cfg({}), n) as any;
     expect(c.models.claude.effort).toEqual(MATRIX[n]);
-    expect(c.models.junie.effort).toEqual(MATRIX[n]);
     expect(c.models.codex.effort).toEqual(MATRIX[n]);
     expect(c.models.crossAgentReviewer.effort.claude).toBe(MATRIX[n]!.reviewer);
   });
@@ -49,7 +48,6 @@ describe('readConfig(path, profile)', () => {
     const file = {
       models: {
         claude: { effort: { scout: 'bogus' } },
-        junie: { effort: { reviewer: 'nonsense' } },
         codex: { effort: { scout: 'bogus', reviewer: 'nonsense' } },
         crossAgentReviewer: { effort: { claude: 'bogus' } },
       },
@@ -58,18 +56,16 @@ describe('readConfig(path, profile)', () => {
       const c = readConfig(cfg(file), prof) as any;
       const want = MATRIX[prof ?? 'balanced']!;
       expect(c.models.claude.effort).toEqual(want);
-      expect(c.models.junie.effort).toEqual(want);
       expect(c.models.codex.effort).toEqual(want);
       expect(c.models.crossAgentReviewer.effort).toEqual({ claude: want.reviewer });
     }
   });
   it('profile applies to a missing config file', () => {
-    expect((readConfig('/nonexistent/config.json', 'lean') as any).models.junie.effort.reviewer).toBe('medium');
+    expect((readConfig('/nonexistent/config.json', 'lean') as any).models.claude.effort.reviewer).toBe('medium');
   });
   it('no profile equals today defaults (balanced)', () => {
     const c = readConfig(cfg({})) as any;
     expect(c.models.claude.effort).toEqual(MATRIX.balanced);
-    expect(c.models.junie.effort).toEqual(MATRIX.balanced);
     expect(c.models.codex.effort).toEqual(MATRIX.balanced);
     expect(c.models.crossAgentReviewer.effort).toEqual({ claude: 'high' });
   });
@@ -95,14 +91,13 @@ describe('readConfig(path, profile)', () => {
   it('profile does not change models', () => {
     const c = readConfig(cfg({}), 'deep') as any;
     expect(c.models.claude.scout).toBe(DEFAULT_CONFIG.models.claude.scout);
-    expect(c.models.junie.reviewer).toBe(DEFAULT_CONFIG.models.junie.reviewer);
+    expect(c.models.codex.reviewer).toBe(DEFAULT_CONFIG.models.codex.reviewer);
   });
 });
 
 describe('defaults carry no efforts; config efforts are explicit', () => {
   const noEffort = (c: any) => {
     expect(c.models.claude.effort).toBeUndefined();
-    expect(c.models.junie.effort).toBeUndefined();
     expect(c.models.codex.effort).toBeUndefined();
     expect(c.models.crossAgentReviewer.effort).toBeUndefined();
   };
@@ -114,10 +109,9 @@ describe('defaults carry no efforts; config efforts are explicit', () => {
     noEffort(j);
     expect(j).toEqual(DEFAULT_CONFIG);
   });
-  it('readConfig with no profile yields balanced for claude, junie and cross-agent reviewer', () => {
+  it('readConfig with no profile yields balanced for claude, codex and cross-agent reviewer', () => {
     for (const c of [readConfig(cfg({})), readConfig('/nonexistent/config.json')] as any[]) {
       expect(c.models.claude.effort).toEqual(MATRIX.balanced);
-      expect(c.models.junie.effort).toEqual(MATRIX.balanced);
       expect(c.models.codex.effort).toEqual(MATRIX.balanced);
       expect(c.models.crossAgentReviewer.effort).toEqual({ claude: 'high' });
     }
@@ -127,7 +121,6 @@ describe('defaults carry no efforts; config efforts are explicit', () => {
       cfg({
         models: {
           claude: { effort: { scout: 'medium', reviewer: 'high' } },
-          junie: { effort: { tester: 'medium' } },
           codex: { effort: { tester: 'medium' } },
           crossAgentReviewer: { effort: { claude: 'high' } },
         },
@@ -135,7 +128,6 @@ describe('defaults carry no efforts; config efforts are explicit', () => {
       'deep',
     ) as any;
     expect(c.models.claude.effort).toEqual(MATRIX.deep);
-    expect(c.models.junie.effort).toEqual(MATRIX.deep);
     expect(c.models.codex.effort).toEqual(MATRIX.deep);
     expect(c.models.crossAgentReviewer.effort.claude).toBe('xhigh');
   });

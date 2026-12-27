@@ -74,8 +74,8 @@ describe('the workflow docs', () => {
     expect(fresh).toMatch(/grow(th|s)?\b[\s\S]*\b70%|\b70%[\s\S]*\bgrow(th|s)?\b/i);
   });
 
-  it('say that it asks when the size cannot be read, as in Codex and Junie', () => {
-    expect(lines(fresh, /Codex/, /Junie/, /unknown|cannot|can't/i)).not.toEqual([]);
+  it('say that it asks when the size cannot be read, as in Codex', () => {
+    expect(lines(fresh, /Codex/, /unknown|cannot|can't/i)).not.toEqual([]);
   });
 
   it('say that it no longer stops once only the minor fixes and Done are left', () => {

@@ -58,15 +58,9 @@ exitIfHooksOff();
 
 try {
   const input = await readStdinJson();
-  // Junie runs hooks from ~/.junie and reports the repo as project_path.
-  const cwd = input.project_path || input.cwd || process.cwd();
+  const cwd = input.cwd || process.cwd();
   const ti = input.tool_input ?? {};
-  const raw =
-    input.tool_name === 'apply_patch'
-      ? patchPaths(ti.patch ?? ti.command)
-      : ti.file_path && input.tool_name !== 'Read' // Junie fires PreToolUse for reads too; only edits are guarded
-        ? [ti.file_path]
-        : [];
+  const raw = input.tool_name === 'apply_patch' ? patchPaths(ti.command) : ti.file_path ? [ti.file_path] : [];
   // A file is locked by the session worktree's task or by its own worktree's, which need not match: check both.
   const lockedByTop = new Map();
   for (const p of raw) {

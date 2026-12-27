@@ -15,7 +15,6 @@ describe('installer refuses input it would ignore', () => {
 
   it.each([
     [['--profile', 'lean'], '--profile'],
-    [['--experimental', 'all'], '--experimental'],
     [['--no-hook'], '--no-hook'],
     [['--no-symlink'], '--no-symlink'],
   ])('uninstall %j names the flag and removes nothing', (flagArgs, name) => {

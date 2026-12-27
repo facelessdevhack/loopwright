@@ -104,11 +104,9 @@ describe.each(UNKNOWN)('a task %s keeps every hook on in every session', (_how, 
   });
 });
 
-it('a task started without a session id holds junie and codex sessions too', () => {
+it('a task started without a session id holds codex sessions too', () => {
   const repo = buildTaskAs({});
 
-  for (const tool of ['junie', 'codex']) {
-    expect(blockReason(stop(repo, 'two', tool)), tool).toContain(GATE);
-    expect(blockReason(edit(repo, 'two', { tool })), tool).toContain(REFUSED);
-  }
+  expect(blockReason(stop(repo, 'two', 'codex'))).toContain(GATE);
+  expect(blockReason(edit(repo, 'two', { tool: 'codex' }))).toContain(REFUSED);
 });

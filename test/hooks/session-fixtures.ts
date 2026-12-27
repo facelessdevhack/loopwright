@@ -59,7 +59,7 @@ const recorded = (repo: string, kind: string, session: string, tool: string, mor
 export const stop = (repo: string, session: string, tool = 'claude', env?: NodeJS.ProcessEnv, more: object = {}) =>
   hook('stop-gate.mjs', repo, recorded(repo, 'stop', session, tool, more), tool, env);
 
-/** The locked-test guard on `session`'s edit of `file`, which the codex and junie fixtures fix to LOCKED. */
+/** The locked-test guard on `session`'s edit of `file`, which the codex fixture fixes to LOCKED. */
 export function edit(
   repo: string,
   session: string,

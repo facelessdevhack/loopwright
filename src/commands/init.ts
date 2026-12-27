@@ -34,7 +34,6 @@ export function withRecordedOptions(opts: CommandOptions, recorded: Manifest['op
     ...opts,
     hook: opts.explicit?.hook ? opts.hook : recorded.hook,
     symlink: opts.explicit?.symlink ? opts.symlink : recorded.symlink,
-    experimental: opts.explicit?.experimental ? opts.experimental : (recorded.experimental ?? []),
     profile: opts.explicit?.profile ? opts.profile : recorded.profile,
   };
 }
@@ -90,7 +89,6 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
         options: {
           hook: opts.hook,
           symlink: opts.symlink,
-          ...(opts.experimental?.length ? { experimental: opts.experimental } : {}),
           ...(opts.profile ? { profile: opts.profile } : {}),
         },
       });
@@ -99,7 +97,6 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
     else if (!opts.dryRun) log.success(`loopwright ${doneVerb}.`);
     if (targets.mode === 'repo' && opts.hook)
       log.info('Codex: trust this project and approve loopwright hooks via /hooks.');
-    log.info('Junie (WIP/EAP): subagents installed to .junie/agents; skills are read from .agents/skills.');
     log.info(
       `pi (WIP): start the workflow with /skill:loopwright-flow. The helper agents need an extension that starts them, such as subagents from https://github.com/xuansontrinh/pi-extensions.${targets.mode === 'repo' ? " Start pi in the repo's top folder and trust the project." : ''}`,
     );
@@ -107,14 +104,6 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
       log.info(
         `Effort profile: ${opts.profile}. Claude Code and pi can also set it per task at Plan; run \`npx loopwright update\` after changing it.`,
       );
-    for (const f of opts.experimental ?? []) {
-      log.warn(`Experimental feature "${f}" is unstable and may change or break.`);
-      if (f === 'junie-hooks') {
-        log.info(
-          `Junie hooks are written to ${targets.junieConfigPath}. Junie ignores project hooks unless started with --config-location (e.g. junie --config-location .junie).`,
-        );
-      }
-    }
     return 0;
   } catch (e) {
     if (e instanceof SettingsParseError) {

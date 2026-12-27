@@ -31,10 +31,7 @@ describe('Windows CI and portable tests', () => {
     expect(before).toMatch(/win32/);
   });
 
-  it.each(['test/hooks/enforcement.test.ts', 'test/hooks/junie-enforcement.test.ts'])(
-    '%s escapes payload paths via JSON.stringify, not raw string replace',
-    (f) => {
-      expect(readRepoFile(f)).not.toContain(".split('/REPO').join(repo)");
-    },
-  );
+  it('the hook tests escape payload paths via JSON.stringify, not raw string replace', () => {
+    expect(readRepoFile('test/hooks/enforcement.test.ts')).not.toContain(".split('/REPO').join(repo)");
+  });
 });

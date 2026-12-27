@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blockReason } from './helpers.js';
 import { buildTask, expectRoleStopsPass, run, status } from './stop-gate-helpers.js';
 
-const TOOLS = ['codex', 'claude', 'junie'];
+const TOOLS = ['codex', 'claude'];
 
 const stop = (repo: string, tool: string, role?: string) =>
   run('stop-gate.mjs', repo, 'stop', undefined, tool, role === undefined ? undefined : { LOOPWRIGHT_ROLE: role });

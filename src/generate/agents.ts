@@ -1,5 +1,4 @@
 import { isPiModelName } from '../../content/hooks/lib.mjs';
-import { renderTemplate } from '../core/content.js';
 
 export interface AgentSource {
   role: string;
@@ -56,31 +55,6 @@ export function renderCodexAgent(src: AgentSource, model: string, effort?: strin
   if (model !== 'inherit') lines.push(`model = ${basicString(model)}`);
   if (effort) lines.push(`model_reasoning_effort = ${basicString(effort)}`);
   lines.push(`developer_instructions = ${instructions}`, '');
-  return lines.join('\n');
-}
-
-// Junie's built-in tool group labels: https://junie.jetbrains.com/docs/junie-cli-subagents.html (Supported tool groups)
-const JUNIE_TOOLS = new Set(['Read', 'Bash', 'Glob', 'Grep', 'Write', 'Edit', 'WebSearch', 'AskUserQuestion']);
-
-/** Junie takes the role source's tool labels as a YAML list, minus labels it does not document. */
-export function renderJunieAgent(
-  src: AgentSource,
-  model: string,
-  effort?: string,
-  lwHome = '.agents/loopwright',
-): string {
-  const lines = ['---', `name: ${src.name}`, `description: ${src.description}`];
-  if (src.tools) {
-    lines.push('tools:');
-    for (const t of src.tools
-      .split(',')
-      .map((x) => x.trim())
-      .filter((x) => JUNIE_TOOLS.has(x)))
-      lines.push(`  - ${t}`);
-  }
-  if (model !== 'inherit') lines.push(`model: ${model}`);
-  if (effort) lines.push(`reasoningLevel: ${effort}`);
-  lines.push('---', '', renderTemplate(src.body, { LW_HOME: lwHome }), '');
   return lines.join('\n');
 }
 

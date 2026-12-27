@@ -44,7 +44,7 @@ First step, before any question or message: if `node "{{LW_HOME}}/hooks/lw.mjs" 
   ```
   Add `--kind fix` for a fix. It prints `{worktree, branch, base, stub, installMissing}`. Planning happens in the new session, from the stub, not here.
 - `installMissing` true → the new worktree lacks the repo-mode install: say so and print `npx loopwright update` (run in that folder) before the start command.
-- Start command, by tool: Claude `cd <path> && claude "/loopwright-flow"`; Codex `cd <path> && codex '$loopwright-flow'`; Junie `cd <path>`, then start Junie and run `/loopwright-flow`; pi: see the pi rules. This session does not change directory; the user starts the new session.
+- Start command, by tool: Claude `cd <path> && claude "/loopwright-flow"`; Codex `cd <path> && codex '$loopwright-flow'`; pi: see the pi rules. This session does not change directory; the user starts the new session.
 - A question of this worktree's task was open before the intake, and `await-user --aside` did not say that this session does not work on the task → once the start command is printed, ask it again with the options `lw.mjs context main` prints (a running Codex review has no question, and a question with a saved answer is not asked again).
 
 ## Parked stubs
@@ -124,7 +124,7 @@ On explicit confirmation, run `node "{{LW_HOME}}/hooks/lw.mjs" set plan confirme
 On "confirm and continue in a fresh session", after the `plan: confirmed` step and the base-commit rerun above, in this order:
 1. Write the notes and any missing decision as step 1 of "Fresh session offer" in `loopwright-flow` says (`node "{{LW_HOME}}/hooks/lw.mjs" section "Notes for Done" --append`, then `add decision`).
 2. Run `node "{{LW_HOME}}/hooks/lw.mjs" stage test` (it updates the header), so the next session resumes at Test and not at this confirmation.
-3. Tell the user what to type, by tool: Claude Code "`/clear`, then `/loopwright-flow`" (`/compact` also works and keeps a summary). On Claude Code also say, in plain words following the rules file, that the remaining stages cost less on a cheaper model: instead of `/clear`, leave this session and run `claude --model sonnet "/loopwright-flow"` in the same folder; subagents keep their configured models, and a role whose model is `inherit` follows the session model, so it would run on the cheaper model too; Codex and Junie: start a new session and run the flow; pi: see the pi rules. End the turn. If the user's next message arrives in the same session, continue with `/loopwright-test` as usual.
+3. Tell the user what to type, by tool: Claude Code "`/clear`, then `/loopwright-flow`" (`/compact` also works and keeps a summary). On Claude Code also say, in plain words following the rules file, that the remaining stages cost less on a cheaper model: instead of `/clear`, leave this session and run `claude --model sonnet "/loopwright-flow"` in the same folder; subagents keep their configured models, and a role whose model is `inherit` follows the session model, so it would run on the cheaper model too; Codex: start a new session and run the flow; pi: see the pi rules. End the turn. If the user's next message arrives in the same session, continue with `/loopwright-test` as usual.
 
 ## Fix tasks
 

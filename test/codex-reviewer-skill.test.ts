@@ -7,9 +7,9 @@ const section = (heading: string) => skill.split(heading)[1]!.split('\n## ')[0]!
 const codexSection = section('## Codex as the reviewer');
 
 describe('review skill brief calls', () => {
-  it('gives Claude Code the --tool claude line and Codex and Junie the plain line', () => {
+  it('gives Claude Code the --tool claude line and Codex and pi the plain line', () => {
     expect(skill).toMatch(/Claude Code[^`\n]*`node "[^"]*\/hooks\/lw\.mjs" brief reviewer --tool claude`/);
-    expect(skill).toMatch(/Codex and Junie[^`\n]*`node "[^"]*\/hooks\/lw\.mjs" brief reviewer`/);
+    expect(skill).toMatch(/Codex and pi[^`\n]*`node "[^"]*\/hooks\/lw\.mjs" brief reviewer`/);
   });
 
   it('asks for --tool claude again at every rerun after a moved branch or pulled locks', () => {
@@ -94,11 +94,11 @@ describe('review skill with Codex as the reviewer', () => {
 });
 
 describe('review skill cross-agent pass', () => {
-  it('adds no pass for crossAgentReview codex on Junie, Codex or Claude Code', () => {
+  it('adds no pass for crossAgentReview codex on pi, Codex or Claude Code', () => {
     const step = lines.find((l) => /^3\. \*\*Cross-agent pass/.test(l))!;
     const condition = step.split('**')[2]!.split('. ')[0]!;
     expect(condition).toContain('codex');
-    expect(condition).toContain('Junie');
+    expect(condition).toContain('Codex and pi');
     expect(condition).toContain('Claude Code');
   });
 });

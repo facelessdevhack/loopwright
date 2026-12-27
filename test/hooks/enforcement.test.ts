@@ -1,12 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { copiedTask } from './copied-task.js';
-import { blockReason, git, isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
+import { blockReason, git, loadFixture, makeRepo, runHook as run, runLw } from './helpers.js';
 
-const HOOKS = resolve(__dirname, '../../content/hooks');
 const FIX = resolve(__dirname, '../fixtures/hooks');
 const TASK = 'tasks/2026-11-08-x.md';
 const TOOLS = ['claude', 'codex'] as const;
@@ -15,17 +13,6 @@ function payload(tool: string, kind: string, repo: string, edit?: (p: any) => vo
   const p = loadFixture(join(FIX, `${tool}-${kind}.json`), repo);
   edit?.(p);
   return JSON.stringify(p);
-}
-
-function run(script: string, tool: string, input: string, cwd: string, env?: Record<string, string>) {
-  const t0 = Date.now();
-  const r = spawnSync('node', [join(HOOKS, script), '--tool', tool], {
-    cwd,
-    input,
-    encoding: 'utf8',
-    env: isolatedEnv(env),
-  });
-  return { code: r.status, stdout: r.stdout, stderr: r.stderr, ms: Date.now() - t0 };
 }
 
 const setup = (stage: string, locked = true): string =>
@@ -72,9 +59,13 @@ describe.each(TOOLS)('guard-locked-tests (%s)', (tool) => {
   });
 });
 
-it('guard (codex) denies Delete File and Move to of locked path', () => {
+it('guard (codex) denies Delete File, Move to and a later file of the patch on a locked path', () => {
   const repo = setup('build');
-  for (const line of ['*** Delete File: test/t.test.ts', '*** Update File: x.ts\n*** Move to: test/t.test.ts']) {
+  for (const line of [
+    '*** Delete File: test/t.test.ts',
+    '*** Update File: x.ts\n*** Move to: test/t.test.ts',
+    '*** Add File: src/new.ts\n+a\n*** Update File: test/t.test.ts\n@@\n-x\n+y',
+  ]) {
     const input = payload('codex', 'pretooluse', repo, (p) => {
       p.tool_input.command = `*** Begin Patch\n${line}\n*** End Patch\n`;
     });
@@ -258,8 +249,9 @@ describe('no-op and timing', () => {
   it.each(cases)(`each hook exits within ${budgetMs} ms (%s)`, (script, kind) => {
     const repo = setup('build');
     git(repo, ['status']);
-    const r = run(script, 'claude', payload('claude', kind, repo), repo);
-    expect(r.ms).toBeLessThan(budgetMs);
+    const t0 = Date.now();
+    run(script, 'claude', payload('claude', kind, repo), repo);
+    expect(Date.now() - t0).toBeLessThan(budgetMs);
   });
 });
 
