@@ -9,7 +9,7 @@ export interface SizedFile {
 
 /** What `lw.mjs instructions` prints, as JSON; every path is relative to the repository root, with forward slashes. */
 export interface InstructionsReport {
-  tools: Record<'claude' | 'codex' | 'junie' | 'pi', { files: SizedFile[]; total: number; limitsPassed: string[] }>;
+  tools: Record<'claude' | 'codex' | 'pi', { files: SizedFile[]; total: number; limitsPassed: string[] }>;
   linkedDocs: SizedFile[];
   candidates: {
     kind: 'missing path' | 'missing npm script' | 'repeated entry';

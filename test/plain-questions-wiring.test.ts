@@ -25,10 +25,6 @@ describe('question check hook specs', () => {
       { event: 'SessionStart', matcher: 'compact', script: 'reinject-context.mjs' },
     ]);
   });
-
-  it('the Junie specs are the guard, the stop gate and the compaction restore only', () => {
-    expect(hookSpecs('junie')).toEqual(hookSpecs('codex'));
-  });
 });
 
 describe('question check install lifecycle', () => {
@@ -107,15 +103,11 @@ describe('question check install lifecycle', () => {
     expect(askEntries(readJson(path))).toEqual([mine]);
   });
 
-  it('Codex and Junie wiring does not mention it', () => {
-    expect(run(['init', '--experimental', 'junie-hooks']).exitCode).toBe(0);
+  it('Codex wiring does not mention it', () => {
+    expect(run(['init']).exitCode).toBe(0);
     const codex = readFileSync(join(repo, '.codex/config.toml'), 'utf8');
     expect(codex).toContain('guard-locked-tests.mjs');
     expect(codex).not.toContain(SCRIPT);
     expect(codex).not.toContain('AskUserQuestion');
-    const junie = readFileSync(join(repo, '.junie/config.json'), 'utf8');
-    expect(junie).toContain('guard-locked-tests.mjs');
-    expect(junie).not.toContain(SCRIPT);
-    expect(junie).not.toContain('AskUserQuestion');
   });
 });

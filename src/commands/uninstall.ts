@@ -6,7 +6,6 @@ import { keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../cor
 import { readManifest, sha256, type Manifest } from '../core/manifest.js';
 import { removeClaudeHooks, SettingsParseError } from '../install/claude-settings.js';
 import { removeCodexBlock } from '../install/codex-config.js';
-import { removeJunieHooks } from '../install/junie-config.js';
 import { confirm } from '../utils/prompt.js';
 import { log } from '../utils/log.js';
 
@@ -53,17 +52,18 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
   // Manifest entries plus the target's default paths: hint-based removal is safe on any file,
   // and covers wiring whose manifest record was lost.
   const configs = new Map<string, Manifest['config'][number]['kind']>();
-  for (const c of manifest.config) configs.set(resolve(abs(c.file)), c.kind);
+  for (const c of manifest.config) {
+    // An earlier version's manifest can record a wiring kind this one has no cleanup for.
+    if (c.kind === 'claude-hooks' || c.kind === 'codex-block') configs.set(resolve(abs(c.file)), c.kind);
+  }
   configs.set(resolve(targets.claudeSettingsPath), 'claude-hooks');
   configs.set(resolve(targets.codexConfigPath), 'codex-block');
-  configs.set(resolve(targets.junieConfigPath), 'junie-hooks');
   for (const [file, kind] of configs) {
     if (!existsSync(file)) continue;
     const cur = readFileSync(file, 'utf-8');
     let out: string;
     try {
       if (kind === 'claude-hooks') out = removeClaudeHooks(cur, 'loopwright/hooks/', file);
-      else if (kind === 'junie-hooks') out = removeJunieHooks(cur, 'loopwright/hooks/', file);
       else out = removeCodexBlock(cur);
     } catch (e) {
       if (e instanceof SettingsParseError) {

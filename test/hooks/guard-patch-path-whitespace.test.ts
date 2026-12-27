@@ -3,8 +3,6 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { blockReason, makeRepo, runGuard, runLw } from './helpers.js';
 
-// The key of tool_input that carries the patch in each tool's payload.
-const PATCH_KEY = { codex: 'command', junie: 'patch' } as const;
 const INDENTS = [
   ['spaces', '  '],
   ['a tab', '\t'],
@@ -33,9 +31,9 @@ beforeAll(() => {
   }
 });
 
-describe.each(['codex', 'junie'] as const)('guard-locked-tests apply_patch paths (%s)', (tool) => {
+describe('guard-locked-tests apply_patch paths (codex)', () => {
   const guard = (lines: string[]) =>
-    runGuard(repo, tool, { [PATCH_KEY[tool]]: ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n') });
+    runGuard(repo, 'codex', { command: ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n') });
 
   const denial = (path: string) => `loopwright: ${path} is a locked acceptance test.`;
 

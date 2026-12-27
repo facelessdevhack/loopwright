@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { approve, buildingRepo, editBlock } from './approved-edit-fixtures.js';
 import { runLw } from './helpers.js';
 
-describe.each(['claude', 'codex', 'junie'])('guard-locked-tests after an approved edit (%s)', (tool) => {
+describe.each(['claude', 'codex'])('guard-locked-tests after an approved edit (%s)', (tool) => {
   it('lets edits of the approved file through and still blocks another locked test', () => {
     const repo = buildingRepo();
     approve(repo);

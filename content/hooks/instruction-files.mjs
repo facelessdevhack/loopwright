@@ -5,7 +5,7 @@ import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:
 import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { MAX_BUFFER, realpathResolve } from './lib.mjs';
 
-const LIMITS_KIB = { claude: [16], codex: [16, 32], junie: [16], pi: [16] };
+const LIMITS_KIB = { claude: [16], codex: [16, 32], pi: [16] };
 const IMPORT_HOPS = 4;
 /** An entry longer than 60 characters: it is listed at every place, so its text is cut. */
 const LONG_ENTRY = /^(.{60}).+$/u;
@@ -39,9 +39,9 @@ function fileAt(root, path) {
 
 const present = (root, paths) => paths.map((path) => fileAt(root, join(root, path))).filter(Boolean);
 
-function markdownIn(root, folder, recursive = false) {
+function markdownIn(root, folder) {
   if (!existsSync(join(root, folder))) return [];
-  const names = readdirSync(join(root, folder), { recursive }).filter((name) => name.endsWith('.md'));
+  const names = readdirSync(join(root, folder), { recursive: true }).filter((name) => name.endsWith('.md'));
   return present(
     root,
     names.sort().map((name) => join(folder, name)),
@@ -75,7 +75,7 @@ const isIgnored = (root, path) => spawnSync('git', ['check-ignore', '-q', '--', 
 // https://code.claude.com/docs/en/memory (Import additional files, Organize rules, When Claude Code reads AGENTS.md)
 function claudeFiles(root) {
   const main = present(root, ['CLAUDE.md', '.claude/CLAUDE.md']);
-  const rules = markdownIn(root, '.claude/rules', true).filter(
+  const rules = markdownIn(root, '.claude/rules').filter(
     ({ text }) => !/^paths:/m.test(FRONTMATTER.exec(text)?.[1] ?? ''),
   );
   const files = new Map();
@@ -99,16 +99,6 @@ function claudeFiles(root) {
     found = imported.filter(Boolean);
   }
   return { files: [...files.values()], missing };
-}
-
-// https://junie.jetbrains.com/docs/guidelines-and-memory.html (How Junie CLI discovers guidelines)
-function junieFiles(root) {
-  const own = present(root, ['.junie/AGENTS.md']);
-  if (own.length) return own;
-  const shared = present(root, ['AGENTS.md']);
-  if (shared.length) return [...shared, ...present(root, ['.junie/playbook.md']), ...markdownIn(root, '.junie/rules')];
-  const older = present(root, ['.junie/guidelines.md']);
-  return older.length ? older : markdownIn(root, '.junie/guidelines');
 }
 
 /** The arguments of the commands in `code`, without quoted text, comments, redirect targets and packages to install. */
@@ -255,7 +245,6 @@ export function instructionsReport(root) {
     claude,
     // https://developers.openai.com/codex/guides/agents-md (How Codex discovers guidance)
     codex: present(root, ['AGENTS.override.md', 'AGENTS.md']).slice(0, 1),
-    junie: junieFiles(root),
     // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md (Agent directory, Context files)
     pi: present(root, ['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD']).slice(0, 1),
   };

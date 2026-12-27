@@ -8,7 +8,7 @@ import { instructions, repoWith, type InstructionsReport, type SizedFile } from 
 import { EXTRA, refusesWith, taskRepo } from './refusal-helpers.js';
 
 type Tool = keyof InstructionsReport['tools'];
-const TOOLS: Tool[] = ['claude', 'codex', 'junie', 'pi'];
+const TOOLS: Tool[] = ['claude', 'codex', 'pi'];
 
 const paths = (files: SizedFile[]) => files.map((f) => f.path).sort();
 const loadedBy = (files: Record<string, string>, tool: Tool) => paths(instructions(repoWith(files)).tools[tool].files);
@@ -40,7 +40,7 @@ describe('files each tool loads at the start', () => {
       ]),
     );
     expect(tools.claude.total).toBe(imports.length + 131);
-    for (const tool of ['codex', 'junie', 'pi'] as const)
+    for (const tool of ['codex', 'pi'] as const)
       expect(tools[tool], tool).toEqual({ files: [{ path: 'AGENTS.md', bytes: 100 }], total: 100, limitsPassed: [] });
   });
 
@@ -51,7 +51,6 @@ describe('files each tool loads at the start', () => {
 
   // https://code.claude.com/docs/en/memory (Choose where to put CLAUDE.md files, Set up rules, AGENTS.md)
   // https://developers.openai.com/codex/guides/agents-md (How Codex discovers guidance)
-  // https://junie.jetbrains.com/docs/guidelines-and-memory.html (How Junie CLI discovers guidelines)
   // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md
   it.each<[Tool, string, string[], string[]]>([
     ['claude', 'AGENTS.md without a CLAUDE.md', ['AGENTS.md'], ['AGENTS.md']],
@@ -59,20 +58,6 @@ describe('files each tool loads at the start', () => {
     ['claude', '.claude/CLAUDE.md', ['.claude/CLAUDE.md'], ['.claude/CLAUDE.md']],
     ['codex', 'AGENTS.override.md in place of AGENTS.md', ['AGENTS.md', 'AGENTS.override.md'], ['AGENTS.override.md']],
     ['codex', 'no CLAUDE.md', ['CLAUDE.md'], []],
-    ['junie', '.junie/AGENTS.md in place of AGENTS.md', ['AGENTS.md', '.junie/AGENTS.md'], ['.junie/AGENTS.md']],
-    [
-      'junie',
-      'AGENTS.md with the playbook and every rule, and not the older guidelines',
-      ['AGENTS.md', '.junie/playbook.md', '.junie/rules/api.md', '.junie/rules/style.md', '.junie/guidelines.md'],
-      ['.junie/playbook.md', '.junie/rules/api.md', '.junie/rules/style.md', 'AGENTS.md'],
-    ],
-    ['junie', 'the older guidelines file without an AGENTS.md', ['.junie/guidelines.md'], ['.junie/guidelines.md']],
-    [
-      'junie',
-      'the older guidelines folder without an AGENTS.md',
-      ['.junie/guidelines/api.md', '.junie/guidelines/style.md'],
-      ['.junie/guidelines/api.md', '.junie/guidelines/style.md'],
-    ],
     ['pi', 'CLAUDE.md without an AGENTS.md', ['CLAUDE.md'], ['CLAUDE.md']],
     ['pi', 'AGENTS.override.md in place of AGENTS.md', ['AGENTS.md', 'AGENTS.override.md'], ['AGENTS.override.md']],
   ])('%s loads %s', (tool, _what, present, loaded) => {
@@ -142,7 +127,7 @@ describe('size limits', () => {
   ])('%s', (_name, bytes, codex, others) => {
     const { tools } = instructions(repoWith({ 'AGENTS.md': textOf(bytes), 'CLAUDE.md': textOf(bytes) }));
     expect(tools.codex.limitsPassed).toEqual(codex);
-    for (const tool of ['claude', 'junie', 'pi'] as const) expect(tools[tool].limitsPassed, tool).toEqual(others);
+    for (const tool of ['claude', 'pi'] as const) expect(tools[tool].limitsPassed, tool).toEqual(others);
   });
 
   it('are compared with the total of all files a tool loads', () => {

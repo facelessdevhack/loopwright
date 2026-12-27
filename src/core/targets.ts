@@ -17,7 +17,6 @@ export interface Targets {
   claudeSkillsMode: 'symlink' | 'copy' | 'none';
   claudeAgentsDir: string;
   codexAgentsDir: string;
-  junieAgentsDir: string;
   /** https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents: repo and global) */
   piAgentsDir: string;
   /** https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md (Extension Locations: repo and global) */
@@ -25,7 +24,6 @@ export interface Targets {
   lwHome: string;
   lwHomeRef: string;
   claudeSettingsPath: string;
-  junieConfigPath: string;
   codexConfigPath: string;
   manifestPath: string;
   configPath: string;
@@ -49,13 +47,11 @@ export function resolveTargets(opts: CommandOptions): Targets {
       claudeSkillsMode: 'copy',
       claudeAgentsDir: join(h, '.claude/agents'),
       codexAgentsDir: join(h, '.codex/agents'),
-      junieAgentsDir: join(h, '.junie/agents'),
       piAgentsDir: join(h, '.pi/agent/agents'),
       piExtensionDir: join(h, '.pi/agent/extensions/loopwright'),
       lwHome: lw,
       lwHomeRef: lw,
       claudeSettingsPath: join(h, '.claude/settings.json'),
-      junieConfigPath: join(h, '.junie/config.json'),
       codexConfigPath: join(h, '.codex/config.toml'),
       manifestPath: join(lw, 'manifest.json'),
       configPath: join(lw, 'config.json'),
@@ -79,13 +75,11 @@ export function resolveTargets(opts: CommandOptions): Targets {
     claudeSkillsMode: opts.symlink ? 'symlink' : 'none',
     claudeAgentsDir: join(root, '.claude/agents'),
     codexAgentsDir: join(root, '.codex/agents'),
-    junieAgentsDir: join(root, '.junie/agents'),
     piAgentsDir: join(root, '.pi/agents'),
     piExtensionDir: join(root, '.pi/extensions/loopwright'),
     lwHome: join(root, '.agents/loopwright'),
     lwHomeRef: '.agents/loopwright',
     claudeSettingsPath: join(root, '.claude/settings.json'),
-    junieConfigPath: join(root, '.junie/config.json'),
     codexConfigPath: join(root, '.codex/config.toml'),
     manifestPath: join(stateDir, 'manifest.json'),
     configPath: join(stateDir, 'config.json'),

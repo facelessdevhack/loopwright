@@ -16,12 +16,6 @@
       "implementer": "inherit",
       "reviewer": "astra"
     },
-    "junie": {
-      "scout": "opus",
-      "tester": "sonnet",
-      "implementer": "sonnet",
-      "reviewer": "gpt"
-    },
     "pi": {
       "scout": "sol",
       "tester": "sol",

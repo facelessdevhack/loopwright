@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) in this repo.
 
 ## What this is
 
-`loopwright`: npm CLI (`npx loopwright init|update|uninstall`). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Claude Code is the primary, tested target; Codex, Junie and pi are WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
+`loopwright`: npm CLI (`npx loopwright init|update|uninstall`). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Claude Code is the primary, tested target; Codex and pi are WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
 
 ## Commands
 
@@ -28,7 +28,7 @@ ESLint is dropped until typescript-eslint supports TypeScript 7 (typescript-esli
 
 - `content/` — **the product.** Copied verbatim (`{{LW_HOME}}` templated) at install; shipped in package `files`.
   - `skills/loopwright-{flow,plan,fix,test,build,review,done,park,explore,tidy}/SKILL.md` — stage behavior; `flow` and `fix` run the stages, `park`, `explore` and `tidy` stand beside them.
-  - `agents/<role>.md` — one Claude-format source per role; `src/generate/agents.ts` renders `.claude/agents/*.md`, `.codex/agents/*.toml`, `.junie/agents/*.md` and `.pi/agents/*.md` with models from config.
+  - `agents/<role>.md` — one Claude-format source per role; `src/generate/agents.ts` renders `.claude/agents/*.md`, `.codex/agents/*.toml` and `.pi/agents/*.md` with models from config.
   - `pi/` — the pi extension: `index.js` for a main session, `<role>.js` for a helper, both through `protections.mjs`, which connects pi's events to the hook scripts, hands bash the size pi reports for the conversation and decides nothing itself. `changed-file.mjs` finds the file pi's `edit` and `write` change, as pi does; `helper-files.mjs` finds the agent files its helpers start from, as the `subagents` extension does.
   - `hooks/*.mjs` — plain Node, no build: `guard-locked-tests`, `stop-gate`, `reinject-context`, `precompact-instructions` (Claude Code only: tells compaction what to keep while a task is active), `plain-questions` (Claude Code only: sends an `AskUserQuestion` question back for a rewrite when it holds a task id the task file defines outside brackets or backticks; lets it through after 2 denials in a row), `lib.mjs`, `probe.mjs` (starts one child process and prints what comes back: the proof that a sandbox blocks a check), `task-file.mjs` (pure text edits behind the writer commands), `task-folder.mjs` (reads and writes the main file and the task folder as one text), `context.mjs` (the starting context `lw.mjs context <role>` prints), `conversation.mjs` (how full the conversation is, for `lw.mjs stage` and `conversation`), `instruction-files.mjs` (the size report `lw.mjs instructions` prints) and `lw.mjs` (state tool the skills call; each stage's Setup reads it in one `lw.mjs brief <role>` call; `start`, `set`, `add`, `mark`, `edit` and `section` write the task file, and `stage`/`reopen` its header). The hooks act only in working sessions and helpers (`hooksAct`). Fail open; exit 0 silently under `LOOPWRIGHT_HOOKS=off`. `lw.mjs start` creates a missing `.loopwright/` (global installs, fresh clones) from `hooks/default-config.json`; a test pins it equal to `DEFAULT_CONFIG` in `src/core/config.ts`.
   - `prompts/blocked-branch.md` — what to do when a commit is refused on the current branch.
@@ -44,7 +44,7 @@ ESLint is dropped until typescript-eslint supports TypeScript 7 (typescript-esli
   - `prompts/reviewer.md`, `schemas/verdict.json` — reviewer procedure and verdict schema; both also serve headless cross-agent review.
 - `src/cli.ts` — `node:util` `parseArgs` dispatch to `src/commands/{init,update,uninstall}.ts`.
 - `src/core/` — `targets.ts` (repo vs global paths; each worktree has its own `.loopwright/` for tasks and state, `config.json` and `manifest.json` live in the main checkout's), `config.ts` (`DEFAULT_CONFIG`), `manifest.ts` + `writer.ts` (hash manifest; writes idempotent, honor `dryRun`, keep user-edited files).
-- `src/install/` — `install.ts` orchestrates; `claude-settings.ts` merges hooks into JSON; `hook-wiring.ts` lists the hooks each tool gets; `junie-config.ts` merges them into Junie's config; `codex-models.ts` resolves Codex model names; `codex-config.ts` upserts the `# BEGIN/END loopwright` TOML block; `symlink.ts` handles `.claude/skills`; `loopwright-dir.ts` scaffolds `.loopwright/`.
+- `src/install/` — `install.ts` orchestrates; `claude-settings.ts` merges hooks into JSON; `hook-wiring.ts` lists the hooks each tool gets; `codex-models.ts` resolves Codex model names; `codex-config.ts` upserts the `# BEGIN/END loopwright` TOML block; `symlink.ts` handles `.claude/skills`; `loopwright-dir.ts` scaffolds `.loopwright/`.
 
 ## Topic pages
 
@@ -55,7 +55,7 @@ Each page holds the rules for one topic. Read every page that matches your chang
 - Read `docs/agents/state-tool-and-hooks.md` when you change `content/hooks/` or `content/schemas/`, add a command or flag to the installer, write an `lw.mjs` call into a skill, or write code or tests that handle paths, git output, stdin or Windows.
 - Read `docs/agents/tests.md` when you add or change a test, refactor code, or `tsc` is missing after an install.
 - Read `docs/agents/codex-review-and-models.md` when you change the Codex review, `content/prompts/reviewer.md`, model or effort settings or a command a role runs, or measure token cost or a permission rule.
-- Read `docs/agents/pi-and-junie.md` when you change `content/pi/`, how pi or Junie files are installed, or a hook script they run.
+- Read `docs/agents/pi.md` when you change `content/pi/`, how pi files are installed, or a hook script they run.
 - Read `docs/agents/wording-and-docs.md` when you change wording in `content/`, `README.md` or `docs/`, a CLI flag, or code or tests that rely on external documentation.
 - Read `docs/agents/installer-and-worktrees.md` when you change `src/`, remove a file from `content/`, run `update` or `init` in this checkout, make sample files for the user, or run a task in a separate worktree (always start a new session in the worktree).
 - Read `docs/agents/ci-and-releases.md` when you change `.github/`, need a CI run before a pull request, or release; and `docs/ci-test-times.md` before you change how CI runs the tests or how they build repositories.

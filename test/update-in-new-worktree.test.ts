@@ -10,7 +10,7 @@ const git = (cwd: string, args: string[]) =>
 describe('update in a new linked worktree', () => {
   it('installs the files there with the recorded options and leaves the main install settings alone', () => {
     const repo = createTempGitRepo();
-    expect(runCli(repo, ['init', '--no-hook', '--profile', 'deep', '--experimental', 'junie-hooks']).exitCode).toBe(0);
+    expect(runCli(repo, ['init', '--no-hook', '--profile', 'deep']).exitCode).toBe(0);
     git(repo, ['commit', '--allow-empty', '-q', '-m', 'init']);
     const wt = join(dirname(repo), `${basename(repo)}-new`);
     git(repo, ['worktree', 'add', '-q', wt, '-b', 'new']);
@@ -30,7 +30,6 @@ describe('update in a new linked worktree', () => {
     expect(readJson(manifestPath).options).toEqual({
       hook: false,
       symlink: true,
-      experimental: ['junie-hooks'],
       profile: 'deep',
     });
     expect(readFileSync(join(repo, '.claude/agents/loopwright-implementer.md'), 'utf8')).toMatch(effortLine);

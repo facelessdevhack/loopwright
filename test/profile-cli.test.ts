@@ -5,7 +5,6 @@ import { createTempGitRepo, runCli } from './helpers.js';
 
 const fm = (p: string) => /^---\n([\s\S]*?)\n---/.exec(readFileSync(p, 'utf8'))![1]!;
 const claude = (repo: string, r: string) => fm(join(repo, `.claude/agents/loopwright-${r}.md`));
-const junie = (repo: string, r: string) => fm(join(repo, `.junie/agents/loopwright-${r}.md`));
 const codex = (repo: string, r: string) => readFileSync(join(repo, `.codex/agents/loopwright-${r}.toml`), 'utf8');
 const manifest = (repo: string) => readFileSync(join(repo, '.loopwright/manifest.json'), 'utf8');
 
@@ -53,7 +52,7 @@ describe('--profile never writes config.json', () => {
     const p = join(repo, '.loopwright/config.json');
     const c = JSON.parse(readFileSync(p, 'utf8'));
     c.models.claude.effort = { scout: 'low', tester: 'bogus' };
-    c.models.junie.effort = { reviewer: 'nonsense' };
+    c.models.codex.effort = { reviewer: 'nonsense' };
     c.models.crossAgentReviewer.effort = { claude: 'bogus' };
     writeFileSync(p, JSON.stringify(c));
     expect(runCli(repo, ['update', '--profile', 'deep']).exitCode).toBe(0);
@@ -66,15 +65,12 @@ describe('--profile never writes config.json', () => {
 });
 
 describe('rendered agents', () => {
-  it('thorough renders claude frontmatter and junie reasoningLevel', () => {
+  it('thorough renders claude frontmatter', () => {
     const repo = createTempGitRepo();
-    expect(runCli(repo, ['init', '--profile', 'thorough', '--experimental', 'junie-hooks']).exitCode).toBe(0);
-    for (const r of ['scout', 'tester', 'implementer']) {
+    expect(runCli(repo, ['init', '--profile', 'thorough']).exitCode).toBe(0);
+    for (const r of ['scout', 'tester', 'implementer', 'reviewer']) {
       expect(claude(repo, r)).toMatch(/^effort: high$/m);
-      expect(junie(repo, r)).toMatch(/^reasoningLevel: high$/m);
     }
-    expect(claude(repo, 'reviewer')).toMatch(/^effort: high$/m);
-    expect(junie(repo, 'reviewer')).toMatch(/^reasoningLevel: high$/m);
   });
   it.each([
     ['lean', ['low', 'low', 'low', 'medium']],

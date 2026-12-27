@@ -84,6 +84,20 @@ describe('update/uninstall', () => {
     expect(lstatSync(join(repo, '.claude/skills'), { throwIfNoEntry: false })).toBeUndefined();
   });
 
+  it('uninstall leaves a config file alone whose recorded wiring this version does not know', () => {
+    const file = join(repo, '.junie/config.json');
+    // The Codex cleanup would remove these lines if the entry reached it.
+    const text = '# BEGIN loopwright\n# END loopwright\n';
+    mkdirSync(join(repo, '.junie'));
+    writeFileSync(file, text);
+    const mp = join(repo, '.loopwright/manifest.json');
+    const m = readJson(mp);
+    m.config.push({ file: '.junie/config.json', kind: 'junie-hooks' });
+    writeFileSync(mp, JSON.stringify(m));
+    expect(run(['uninstall']).exitCode).toBe(0);
+    expect(readFileSync(file, 'utf8')).toBe(text);
+  });
+
   it('keeps modified files and tasks', () => {
     writeFileSync(join(repo, SKILL), 'edited\n');
     mkdirSync(join(repo, '.loopwright/tasks'), { recursive: true });

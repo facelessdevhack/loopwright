@@ -11,7 +11,6 @@ export interface LoopwrightConfig {
   models: {
     claude: Record<Role, string> & { effort?: Partial<Record<Role, string>> };
     codex: Record<Role, string> & { effort?: Partial<Record<Role, string>> };
-    junie: Record<Role, string> & { effort?: Partial<Record<Role, string>> };
     pi: Record<Role, string> & { effort?: Partial<Record<Role, string>> };
     crossAgentReviewer: { claude: string; codex: string; effort?: { claude?: string } };
   };
@@ -30,12 +29,6 @@ export const DEFAULT_CONFIG: LoopwrightConfig = {
       reviewer: 'opus',
     },
     codex: { scout: 'inherit', tester: 'inherit', implementer: 'inherit', reviewer: 'astra' },
-    junie: {
-      scout: 'opus',
-      tester: 'sonnet',
-      implementer: 'sonnet',
-      reviewer: 'gpt',
-    },
     pi: { scout: 'sol', tester: 'sol', implementer: 'sol', reviewer: 'astra' },
     crossAgentReviewer: { claude: 'opus', codex: 'astra' },
   },
@@ -71,7 +64,6 @@ export function readConfig(path: string, profile?: string): LoopwrightConfig {
   const efforts = resolveProfile(profile);
   const m = (config as LoopwrightConfig).models;
   m.claude.effort = { ...efforts };
-  m.junie.effort = { ...efforts };
   m.codex.effort = { ...efforts };
   m.pi.effort = { ...efforts };
   m.crossAgentReviewer.effort = { claude: efforts.reviewer };

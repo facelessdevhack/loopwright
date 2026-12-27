@@ -53,12 +53,12 @@ describe('lw.mjs effort', () => {
   });
   it('default-config.json has no effort maps', () => {
     const j = JSON.parse(readContent('hooks/default-config.json'));
-    for (const t of ['claude', 'codex', 'junie', 'crossAgentReviewer']) expect(j.models[t].effort).toBeUndefined();
+    for (const t of ['claude', 'codex', 'crossAgentReviewer']) expect(j.models[t].effort).toBeUndefined();
   });
   it('scaffolded config.json (lw start) carries no effort maps and effort still resolves to balanced', () => {
     const repo = setup({});
     const j = JSON.parse(readFileSync(join(repo, '.loopwright/config.json'), 'utf8'));
-    for (const t of ['claude', 'junie', 'crossAgentReviewer']) expect(j.models?.[t]?.effort).toBeUndefined();
+    for (const t of ['claude', 'codex', 'crossAgentReviewer']) expect(j.models?.[t]?.effort).toBeUndefined();
     expect(runLw(repo, ['effort', 'scout']).stdout.trim()).toBe('medium');
   });
   it('default-config.json equals DEFAULT_CONFIG', () => {

@@ -2,7 +2,7 @@
   "name": "loopwright",
   "author": "Xuan Son Trinh",
   "version": "0.1.17",
-  "description": "Agent workflow installer for Claude Code, Codex, Junie and pi",
+  "description": "Agent workflow installer for Claude Code, Codex and pi",
   "type": "module",
   "bin": {
     "loopwright": "./dist/cli.js"

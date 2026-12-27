@@ -6,7 +6,7 @@ export interface HookSpec {
   script: string;
 }
 
-export type HookTool = 'claude' | 'codex' | 'junie';
+export type HookTool = 'claude' | 'codex';
 
 /** Substring identifying commands managed by loopwright. */
 export const MANAGED_HOOK_HINT = 'loopwright/hooks/';
@@ -15,7 +15,7 @@ export function hookSpecs(tool: HookTool): HookSpec[] {
   return [
     {
       event: 'PreToolUse',
-      matcher: tool === 'claude' ? 'Edit|Write|MultiEdit' : '^apply_patch$', // junie edits also arrive as apply_patch
+      matcher: tool === 'claude' ? 'Edit|Write|MultiEdit' : '^apply_patch$',
       script: 'guard-locked-tests.mjs',
     },
     { event: 'Stop', script: 'stop-gate.mjs' },
@@ -31,8 +31,7 @@ export function hookSpecs(tool: HookTool): HookSpec[] {
 }
 
 export function hookCommand(tool: HookTool, targets: Targets, script: string): string {
-  // Junie runs hooks from ~/.junie, so it needs an absolute path in repo mode too.
-  if (targets.mode === 'global' || tool === 'junie') {
+  if (targets.mode === 'global') {
     return `node "${targets.lwHome}/hooks/${script}" --tool ${tool}`;
   }
   // `--show-cdup` never names the checkout folder, whose trailing line breaks `$(…)` would drop.

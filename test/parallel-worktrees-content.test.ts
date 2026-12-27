@@ -25,7 +25,6 @@ describe('goal intake in flow, plan and fix', () => {
         expect(body).toContain('cd <path> && claude "/loopwright-flow"');
         expect(body).toContain("cd <path> && codex '$loopwright-flow'");
         expect(body).not.toContain('codex "$loopwright-flow"');
-        expect(body).toMatch(/Junie[^\n]*cd <path>[^\n]*\/loopwright-flow/);
       });
 
       it('sends a related task in another worktree to its start command', () => {

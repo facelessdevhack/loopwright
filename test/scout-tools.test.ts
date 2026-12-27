@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseAgentSource, renderClaudeAgent, renderJunieAgent } from '../src/generate/agents.js';
+import { parseAgentSource, renderClaudeAgent } from '../src/generate/agents.js';
 import { readContent } from './helpers.js';
-
-// Junie's documented tool labels: https://junie.jetbrains.com/docs/junie-cli-subagents.html (Supported tool groups)
 
 const scout = () => parseAgentSource('scout', readContent('agents/scout.md'));
 const toolList = (s: string | undefined) =>
@@ -10,16 +8,6 @@ const toolList = (s: string | undefined) =>
     .split(',')
     .map((t) => t.trim())
     .filter(Boolean);
-const junieTools = (md: string) => {
-  const fm = /^---\n([\s\S]*?)\n---/.exec(md)![1]!;
-  const block = /^tools:\n((?:  - .*\n?)+)/m.exec(fm + '\n');
-  return block
-    ? block[1]!
-        .split('\n')
-        .filter(Boolean)
-        .map((l) => l.replace(/^  - /, ''))
-    : [];
-};
 
 describe('scout tools', () => {
   it('lists Bash, WebSearch and WebFetch next to the read tools', () => {
@@ -44,7 +32,7 @@ describe('scout tools', () => {
   });
 });
 
-describe('agent tool rendering per target', () => {
+describe('agent tool rendering for Claude Code', () => {
   const src = () =>
     parseAgentSource(
       'scout',
@@ -54,24 +42,5 @@ describe('agent tool rendering per target', () => {
   it('Claude keeps every tool label', () => {
     const out = renderClaudeAgent(src(), 'inherit');
     expect(out).toContain('tools: Read, Grep, Glob, Bash, WebSearch, WebFetch');
-  });
-
-  it('Junie drops WebFetch and keeps the other labels in order', () => {
-    const out = renderJunieAgent(src(), 'inherit');
-    expect(junieTools(out)).toEqual(['Read', 'Grep', 'Glob', 'Bash', 'WebSearch']);
-    expect(out).not.toContain('WebFetch');
-  });
-
-  it('Junie keeps the tool list unchanged when every label is documented', () => {
-    const s = parseAgentSource('r', '---\nname: n\ndescription: d\ntools: Read, Grep, Glob\n---\nbody\n');
-    expect(junieTools(renderJunieAgent(s, 'inherit'))).toEqual(['Read', 'Grep', 'Glob']);
-  });
-
-  it('the shipped scout renders for Claude with all tools and for Junie without WebFetch', () => {
-    expect(renderClaudeAgent(scout(), 'inherit')).toContain('WebFetch');
-    const j = renderJunieAgent(scout(), 'inherit');
-    expect(junieTools(j)).toContain('Bash');
-    expect(junieTools(j)).toContain('WebSearch');
-    expect(junieTools(j)).not.toContain('WebFetch');
   });
 });
