@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEADLESS, sorted } from './headless-rules.js';
 import { lines, readContent, readSkill } from './helpers.js';
 
-const OTHERS_TEXTS = [
-  'saved report',
-  'saved findings',
-  'saved note',
-  'context main',
-  'context implementer',
-  'context reviewer --pass second',
-];
+const OTHERS_TEXTS = ['saved report', 'saved findings', 'saved note', 'context main', 'context implementer'];
 
 const REVIEWER_NEEDS = ['context reviewer --pass blind', 'context reviewer --pass change', 'show R1 U1'];
 

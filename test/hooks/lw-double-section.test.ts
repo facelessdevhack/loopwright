@@ -40,7 +40,6 @@ describe('a task file that holds a section twice', () => {
     ['implementer', 'build', []],
     ['reviewer', 'review', []],
     ['reviewer', 'review', ['--pass', 'change']],
-    ['reviewer', 'review', ['--pass', 'second']],
   ] as const)('is reported to %s in %s %j', (role, stage, pass) => {
     expect(warnings(context(doubled(stage, 'Decisions'), role, ...pass), 'Decisions')).not.toEqual([]);
   });

@@ -66,18 +66,13 @@ function expectThrough(r: { code: number | null; stdout: string; stderr: string 
 }
 
 describe('question check: glossary terms', () => {
-  it.each([
-    'acceptance criterion',
-    'acceptance criteria',
-    'fix round',
-    'fix rounds',
-    'stop gate',
-    're-lock',
-    'two-pass',
-  ])('a question using "%s" outside brackets reaches the user', (term) => {
-    const q = { ...plain, question: `Do you want to change the ${term} for this task?` };
-    expectThrough(ask(activeRepo(), q));
-  });
+  it.each(['acceptance criterion', 'acceptance criteria', 'fix round', 'fix rounds', 'stop gate', 're-lock'])(
+    'a question using "%s" outside brackets reaches the user',
+    (term) => {
+      const q = { ...plain, question: `Do you want to change the ${term} for this task?` };
+      expectThrough(ask(activeRepo(), q));
+    },
+  );
 
   it('a glossary term inside double quotes reaches the user', () => {
     const q = { ...plain, question: 'Should the "fix round" cap stay at 3, or the "acceptance criteria" be cut?' };
@@ -94,10 +89,7 @@ describe('question check: glossary terms', () => {
       'option description',
       {
         ...plain,
-        options: [
-          plain.options[0]!,
-          { label: 'Warn and go on', description: 'Skips the re-lock and the two-pass review.' },
-        ],
+        options: [plain.options[0]!, { label: 'Warn and go on', description: 'Skips the re-lock and the fix round.' }],
       },
     ],
   ])('a glossary term in the %s reaches the user', (_field, q) => {

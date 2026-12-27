@@ -158,7 +158,7 @@ if (call) process.stdout.write(call.slice(1, -1).join("\n"))' < "$OUT/run.json" 
 
 ### reviewer
 
-Judges the change and returns its verdict in the JSON of `schemas/verdict.json`. It does not save it: Claude Code refuses `save findings` with that JSON in a headless session, so you save it after the run. Every file edit tool is denied. `review-diff` takes arguments (`--base`, `--stat`, paths), so its rule is a prefix rule. The reviewer runs `probe.mjs` too. It reads the starting context of a blind pass or a change review; those rules name the pass, because a shorter prefix rule would also allow `--pass second`, which prints the implementer's report.
+Judges the change and returns its verdict in the JSON of `schemas/verdict.json`. It does not save it: Claude Code refuses `save findings` with that JSON in a headless session, so you save it after the run. Every file edit tool is denied. `review-diff` takes arguments (`--base`, `--stat`, paths), so its rule is a prefix rule. The reviewer runs `probe.mjs` too. It reads the starting context of a blind pass or a change review; those rules name the pass, because a rule for any `context` call would also allow another role's starting context.
 
 Its prompt opens with what it may not read and holds no task file path:
 

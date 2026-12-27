@@ -31,7 +31,7 @@ describe('plan template icons', () => {
 
   it('every settings key has the icon from the table', () => {
     const keyed = lines.filter((l) =>
-      /^\S+ (?:kind|status|stage|plan|tier|profile|two-pass|fix-round cap|checks|worktree|base commit):/.test(l),
+      /^\S+ (?:kind|status|stage|plan|tier|profile|fix-round cap|checks|worktree|base commit):/.test(l),
     );
     expect(keyed.length).toBeGreaterThanOrEqual(10);
     for (const l of keyed) {

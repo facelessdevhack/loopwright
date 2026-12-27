@@ -18,7 +18,6 @@ const ROLES: [string, 'test' | 'build' | 'review', string[]][] = [
   ['implementer', 'build', ['implementer']],
   ['blind reviewer', 'review', ['reviewer', '--pass', 'blind']],
   ['change reviewer', 'review', ['reviewer', '--pass', 'change']],
-  ['second-pass reviewer', 'review', ['reviewer', '--pass', 'second']],
 ];
 
 const longTask = (stage: 'test' | 'build' | 'review') =>

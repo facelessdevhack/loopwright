@@ -171,14 +171,7 @@ export function pickMinor(run: Run, text: string): void {
 const comparable = (repo: string, text: string) =>
   text.replaceAll(repo, 'REPO').replace('status: stopped', 'status: active');
 
-const ROLES = [
-  ['main'],
-  ['tester'],
-  ['implementer'],
-  ['reviewer'],
-  ['reviewer', '--pass', 'change'],
-  ['reviewer', '--pass', 'second'],
-];
+const ROLES = [['main'], ['tester'], ['implementer'], ['reviewer'], ['reviewer', '--pass', 'change']];
 
 /** The line that warns about the length of the main file, with the line break or blank line that sets it off. */
 const LENGTH_WARNING = /\s*\n.*\b250\b.*/;

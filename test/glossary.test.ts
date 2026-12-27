@@ -19,7 +19,6 @@ const TERMS = [
   'stop gate',
   'fix round',
   'review round',
-  'two-pass review',
   'undecided finding',
   'deviation',
   'worktree',

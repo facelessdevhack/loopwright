@@ -189,7 +189,6 @@ describe('content', () => {
         'small',
         'standard',
         'large',
-        'two-pass',
         'maxFixRounds',
         'AskUserQuestion',
         '/plan',
@@ -235,7 +234,6 @@ describe('content', () => {
         'whole-branch',
         'lw.mjs" await-user',
         'lw.mjs" resume',
-        'Second pass.',
         '--allowedTools',
         '--disallowedTools',
         ' -- "$PROMPT"',
@@ -253,23 +251,18 @@ describe('content', () => {
       expect(readContent('prompts/reviewer.md')).toContain('Use only `status`, `check-locks`, `fingerprint`');
     });
 
-    it('review second pass is not labelled blind and the slice-lock workaround is gone', () => {
-      const b = readSkill('review');
-      const second = b.split('\n').find((l) => l.includes('**Second pass**'))!;
-      expect(second).toContain('Second pass.');
-      expect(second).not.toContain('Blind pass');
-      expect(b).not.toContain("later slice's Test stage");
+    it('review has no slice-lock workaround', () => {
+      expect(readSkill('review')).not.toContain("later slice's Test stage");
     });
 
-    it('review skips both extra passes from an answer that picked a minor finding until the next passing round', () => {
+    it('review skips the extra pass from an answer that picked a minor finding until the next passing round', () => {
       const [rule] = lines(readSkill('review'), '**Picked minor findings.**');
       expect(rule).toMatch(
         /at least one picked finding and no `pass` round after the answer → [^.]*change review and in the full review after/,
       );
-      expect(rule).toMatch(/whatever the settings, skip steps 3 and 4/);
+      expect(rule).toMatch(/whatever the settings, skip step 3/);
       expect(rule).toMatch(/After the next `pass` round, or when the user picked none, the steps run as usual/);
-      expect(lines(readSkill('review'), /^3\. \*\*Second pass/)).toHaveLength(1);
-      expect(lines(readSkill('review'), /^4\. \*\*Cross-agent pass/)).toHaveLength(1);
+      expect(lines(readSkill('review'), /^3\. \*\*Cross-agent pass/)).toHaveLength(1);
     });
 
     it('review gives the reviewer every picked minor finding word for word, as recorded with the answer', () => {

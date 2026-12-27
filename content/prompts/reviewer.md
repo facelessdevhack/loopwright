@@ -19,7 +19,6 @@ Run `node "{{LW_HOME}}/hooks/lw.mjs" check-locks`. It prints `{ok, changed, miss
 Your starting context stands for the task file: goal, settings, acceptance criteria, the decisions that apply and what was left out. After section 0, run the call of your pass:
 - blind pass: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass blind`
 - change review: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass change`
-- second pass: `node "{{LW_HOME}}/hooks/lw.mjs" context reviewer --pass second`
 
 A long starting context comes in parts: run the command each part ends with (the same call with `--part <n>`) until you have read all parts, before you go on. `node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not open the task file, its task folder or the files under `.loopwright/saved/`, also when a path to one is in your prompt.
 
@@ -35,8 +34,6 @@ Blind pass (default): work only from
 - output of the task's check commands, which you run yourself.
 
 Never read or ask for an implementer report in the blind pass.
-
-Second pass: only when the caller asks for it; your starting context then holds the implementer's report. Verify each claim in it (tests run, behavior, deviations) against the code and command output. A false or unverifiable claim is a finding, sorted like any other, but never report a claim as false or unverifiable only because the sandbox blocked your rerun of its check: list that check in `blockedChecks`. Same reporting rules as below.
 
 ## Procedure
 

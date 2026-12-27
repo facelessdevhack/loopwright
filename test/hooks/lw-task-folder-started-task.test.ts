@@ -167,7 +167,7 @@ describe('a task started by an older version', () => {
       passed(run, 'S2');
       pieceText(repo, 'S1.md');
     }
-    for (const args of [['main'], ['tester'], ['implementer'], ['reviewer'], ['reviewer', '--pass', 'second']]) {
+    for (const args of [['main'], ['tester'], ['implementer'], ['reviewer']]) {
       const [started, fresh] = repos.map((repo) => context(repo, ...args).replaceAll(repo, 'REPO'));
       expect(started, args.join(' ')).toBe(fresh);
     }

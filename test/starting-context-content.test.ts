@@ -22,7 +22,7 @@ describe('helper agents start from the starting context', () => {
     expect(agent('implementer')).toMatch(SHORT_LINE_REPLY);
   });
 
-  it.each(['blind', 'change', 'second'])('the reviewer starts the %s pass from its starting context', (pass) => {
+  it.each(['blind', 'change'])('the reviewer starts the %s pass from its starting context', (pass) => {
     expect(procedure).toContain(`lw.mjs" context reviewer --pass ${pass}`);
   });
 

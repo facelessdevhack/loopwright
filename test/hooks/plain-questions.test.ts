@@ -149,7 +149,7 @@ describe('question check: bare loopwright labels', () => {
     'Should the check that blocks finishing early (the stop gate) stay as it is?',
     'Should the check that blocks finishing early (stop gate, fix round) stay as it is?',
     'Should the tests be frozen again after a change [re-lock]?',
-    'Should the `two-pass` setting stay on?',
+    'Should the `tier` setting stay as it is?',
   ])('a label in brackets after a plain description is allowed: %s', (text) => {
     expect(ask(activeRepo(), withQuestion(text)).code).toBe(0);
   });

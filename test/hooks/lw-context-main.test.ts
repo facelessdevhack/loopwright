@@ -22,8 +22,7 @@ describe('context main', () => {
   it('prints the settings', () => {
     const { repo } = contextTask('build');
     const out = context(repo, 'main');
-    for (const setting of [/tier: large/, /profile: thorough/, /two-pass: off/, /fix-round cap: 3/])
-      expect(out).toMatch(setting);
+    for (const setting of [/tier: large/, /profile: thorough/, /fix-round cap: 3/]) expect(out).toMatch(setting);
     expectParts(out, ['npm run verify-all', git(repo, ['rev-parse', 'HEAD']).trim().slice(0, 7)]);
   });
 

@@ -40,7 +40,6 @@ try {
     '- unresolved review findings, verbatim;',
     '- blocked checks not yet run on the host, with their commands;',
     "- the last review round's findings sent to Build, its approach advice and reason, and its undecided findings not yet asked, word for word until the next verdict;",
-    '- the implementer report, if a second review pass is still due;',
     '- any user decision that is not yet written in the task file;',
     `- that every message to the user follows ${USER_MESSAGES_RULES}, which is read again after compaction.`,
   );

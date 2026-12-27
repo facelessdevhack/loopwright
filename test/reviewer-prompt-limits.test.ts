@@ -20,8 +20,7 @@ function expectNamesLimits(text: string | undefined) {
 describe('prompts the review skill gives a reviewer', () => {
   it.each([
     ['blind pass and change review', step('Passes', /^2\. /)],
-    ['second pass', step('Passes', /^3\. /)],
-    ['cross-agent pass', step('Passes', /^4\. /)],
+    ['cross-agent pass', step('Passes', /^3\. /)],
     ['Codex run', step('Codex as the reviewer', /^2\. /)],
   ])('open with the reading limits and hold no task file path: %s', (_name, text) => {
     expect(text).not.toMatch(GIVES_TASK_FILE);

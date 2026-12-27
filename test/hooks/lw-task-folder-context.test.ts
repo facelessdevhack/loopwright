@@ -7,7 +7,7 @@ import { bothLayouts, decide, newTask, show } from './task-folder-fixtures.js';
 
 const STAGES = ['plan', 'test', 'build', 'review'] as const;
 
-const REVIEWER = [['reviewer'], ['reviewer', '--pass', 'change'], ['reviewer', '--pass', 'second']];
+const REVIEWER = [['reviewer'], ['reviewer', '--pass', 'change']];
 
 describe('the starting context from a folder is the one from a single file, without the reasons', () => {
   it.each([

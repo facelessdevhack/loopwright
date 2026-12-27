@@ -788,7 +788,6 @@ export function fillTask(t, { profile, worktree, base }) {
     ['plan', 'draft'],
     ['tier', 'pending'],
     ['profile', profile ?? 'pending', profile !== undefined],
-    ['two-pass', 'pending'],
     ['fix-round cap', 'pending'],
     ['checks', 'pending'],
     ['worktree', worktree, true],

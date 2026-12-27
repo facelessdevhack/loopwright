@@ -85,7 +85,6 @@ const SETTINGS: Record<string, string> = {
   kind: 'feature',
   tier: 'standard',
   profile: 'thorough',
-  'two-pass': 'off',
   'fix-round cap': '3',
   checks: '`npm test`',
   'base commit': 'abc123',

@@ -44,7 +44,6 @@ export const TASK_FILE_ICONS = {
     plan: '📋',
     tier: '📐',
     profile: '🎚️',
-    'two-pass': '👀',
     'fix-round cap': '🔧',
     checks: '🔬',
     worktree: '🌿',

@@ -6,13 +6,7 @@ import { decide, show } from './task-folder-fixtures.js';
 
 const STEP = 'one-time-choice';
 
-const HELPERS = [
-  ['tester'],
-  ['implementer'],
-  ['reviewer', '--pass', 'blind'],
-  ['reviewer', '--pass', 'change'],
-  ['reviewer', '--pass', 'second'],
-];
+const HELPERS = [['tester'], ['implementer'], ['reviewer', '--pass', 'blind'], ['reviewer', '--pass', 'change']];
 
 const decideOnce = (repo: string) => decide(repo, `${STEP}\nrejected: other-step, because it is slow\n`, '--once');
 

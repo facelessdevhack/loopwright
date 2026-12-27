@@ -44,7 +44,6 @@ describe('every role', () => {
     ['reviewer', 'review', []],
     ['reviewer', 'review', ['--pass', 'blind']],
     ['reviewer', 'review', ['--pass', 'change']],
-    ['reviewer', 'review', ['--pass', 'second']],
   ] as const)('gives %s in %s %j the whole bug report and root cause of a fix task', (role, stage, pass) => {
     const { repo } = contextTask(stage, { fix: true });
     saveEach(repo);
@@ -83,14 +82,6 @@ describe('what each role may see', () => {
       [dismissed.proof, 'marker-report', 'marker-note'],
     );
   });
-
-  it('gives a second pass the implementer report word for word, and no note', () => {
-    const { repo } = contextTask('review');
-    const report = 'Changes: src/two.ts\n\n  tests run: `npm test`, 4 passed\nDeviations: none';
-    lw(repo, ['save', 'report'], `${report}\n`);
-    lw(repo, ['save', 'note'], 'Half done: marker-note\n');
-    expectParts(context(repo, 'reviewer', '--pass', 'second'), [report], ['marker-note']);
-  });
 });
 
 describe('context refuses what it would not use', () => {
@@ -98,9 +89,9 @@ describe('context refuses what it would not use', () => {
     [['context'], /context/],
     [['context', 'nobody'], /nobody/],
     [['context', 'main', 'zzextra'], /zzextra/],
-    [['context', 'main', '--pass', 'second'], /--pass/],
-    [['context', 'tester', '--pass', 'second'], /--pass/],
-    [['context', 'implementer', '--pass', 'second'], /--pass/],
+    [['context', 'main', '--pass', 'blind'], /--pass/],
+    [['context', 'tester', '--pass', 'blind'], /--pass/],
+    [['context', 'implementer', '--pass', 'blind'], /--pass/],
     [['context', 'reviewer', '--pass', 'later'], /later/],
     [['context', 'reviewer', '--pass'], /--pass/],
   ])('%j says why and changes nothing', (args, message) => {

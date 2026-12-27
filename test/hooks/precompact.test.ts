@@ -1,24 +1,14 @@
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hookSpecs } from '../../src/install/hook-wiring.js';
 import { LW, makeBareRepo, makeRepo, runLw } from './helpers.js';
-import { activeTask, precompact } from './precompact-helpers.js';
-
-const RULES = resolve(__dirname, '../../content/prompts/user-messages.md');
+import { KEPT_AT_COMPACTION, activeTask, precompact } from './precompact-helpers.js';
 
 const instructions = (taskLine: string, wait?: string) =>
   [
     taskLine,
     ...(wait ? [`Waiting on the user: ${wait}`] : []),
     'Keep in the summary, word for word where it is a quote:',
-    '- the task file path and the stage;',
-    '- any question the user has not answered yet, with its options;',
-    '- unresolved review findings, verbatim;',
-    '- blocked checks not yet run on the host, with their commands;',
-    "- the last review round's findings sent to Build, its approach advice and reason, and its undecided findings not yet asked, word for word until the next verdict;",
-    '- the implementer report, if a second review pass is still due;',
-    '- any user decision that is not yet written in the task file;',
-    `- that every message to the user follows ${RULES}, which is read again after compaction.`,
+    ...KEPT_AT_COMPACTION,
     `After compaction, the starting context is restored; if it is missing or cut, run node "${LW}" context main instead of reading the whole task file.`,
   ].join('\n');
 
