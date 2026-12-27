@@ -171,7 +171,7 @@ describe('add to the review log', () => {
 
   it('minor goes under the latest round line, not under a later answer', () => {
     const { repo } = writerTask();
-    write(repo, ['add', 'minor-answer'], 'fix none\n');
+    write(repo, ['add', 'minor-answer', '--none'], 'fix none\n');
     const text = write(repo, ['add', 'minor'], 'src/d.ts:4 — same pattern\n');
     expect(sectionOf(text, 'Review log')!.split('\n').slice(-2)).toEqual([
       '  - Minor src/d.ts:4 — same pattern',
@@ -193,7 +193,7 @@ describe('add to the review log', () => {
 
   it('a second minor-answer is refused, also when the first is the only line of the log', () => {
     const { repo } = writerTask('## 🔁 Review log\n');
-    write(repo, ['add', 'minor-answer'], 'fix none\n');
+    write(repo, ['add', 'minor-answer', '--none'], 'fix none\n');
     refused(repo, ['add', 'minor-answer'], /add minor-answer: the task file already holds one/, 'fix all\n');
   });
 

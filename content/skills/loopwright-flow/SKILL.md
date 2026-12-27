@@ -64,7 +64,7 @@ Cleaning up the instruction files is not a stage either: run `loopwright-tidy` (
 
 Work found along the way that does not belong in the task goes to `loopwright-park` (`/loopwright-park`), which leaves the current task unchanged.
 
-When a stage says to spawn the `loopwright-<role>` subagent, spawn the subagent and wait for its result; never do its work in this thread. After each stage, tell the user one line in plain words, following the rules file: what finished and what the next stage does for the user.
+When a stage says to spawn the `loopwright-<role>` subagent, spawn the subagent and wait for its result; never do its work in this thread. After each stage, tell the user one line in plain words, following the rules file: what finished and what the next stage does for the user. A decision tagged `agent-decided` that was recorded in a stage after Plan also gets one line in the message that ends the stage, without a stop, so the user can object early.
 
 ## Fresh session offer
 

@@ -100,13 +100,13 @@ describe('park', () => {
     const repo = unreviewedTask();
     const tasks = () => readdirSync(join(repo, '.loopwright/tasks'));
     const before = tasks();
-    refused(repo, ['park', 'R5 cache the thing'], /park: the text starts with the typed label 'R5'/);
+    refused(repo, ['park', 'R5: cache the thing'], /park: the text starts with the typed label 'R5'/);
     expect(tasks()).toEqual(before);
   });
 
   it('keeps such a title when no task is active', () => {
     const repo = unreviewedTask();
     lw(repo, ['done']);
-    expect(runLw(repo, ['park', 'R5 cache the thing']).code).toBe(0);
+    expect(runLw(repo, ['park', 'R5: cache the thing']).code).toBe(0);
   });
 });

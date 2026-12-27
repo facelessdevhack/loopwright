@@ -9,6 +9,8 @@ export const ONE_PICKED = '1 to fix\nsrc/widget.ts:3 — an empty name is shown 
 
 export const NONE_PICKED = 'none to fix\n';
 
+export const minorAnswer = (answer: string) => ['add', 'minor-answer', ...(answer === NONE_PICKED ? ['--none'] : [])];
+
 /** One review as the Review stage records it: its round line in the Review log, then the verdict. */
 export function reviewRound(s: Session, result: 'pass' | 'fail', round: number, scope?: 'whole') {
   s.lw('stage', 'review');
@@ -19,7 +21,7 @@ export function reviewRound(s: Session, result: 'pass' | 'fail', round: number, 
 export function answerMinor(s: Session, answer: string) {
   s.lw('await-user', 'minor findings');
   s.lw('resume');
-  return progressOf(write(s.repo, ['add', 'minor-answer'], answer));
+  return progressOf(write(s.repo, minorAnswer(answer), answer));
 }
 
 /** A large task with every slice passed, before the whole-branch review. */

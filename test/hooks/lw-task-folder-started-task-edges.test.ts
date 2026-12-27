@@ -6,7 +6,7 @@ import { lw } from './lw-save-helpers.js';
 import { HEADING_ICONS, TASK, headingsOf, sectionOf, taskText } from './lw-write-helpers.js';
 import { mainFile, olderTask } from './started-task-fixtures.js';
 import { progressOf } from './task-file-fixtures.js';
-import { folderOf } from './task-folder-fixtures.js';
+import { folderOf, stopBeforeMain } from './task-folder-fixtures.js';
 
 const SCOPE_CHANGE = '- Scope change: the approach is wrong';
 
@@ -53,15 +53,15 @@ describe('review log entries with the same text or label', () => {
 
   it('keep their own findings when the command that moves them back stops halfway', () => {
     const repo = switched();
-    const main = readFileSync(mainFile(repo));
-    lw(repo, ['reopen', 'test', 'one more case', '--slice', 'S2']);
-    const reopened = readFileSync(mainFile(repo));
-    built(runIn(repo), 'S2');
-    passed(runIn(repo), 'S2');
     const log = [...REPEATED_LOG, NEW_ROUND, '- Back to Test after S2 R2: one more case', '- S2 R3: pass — reviewed'];
-    writeFileSync(mainFile(repo), reopened);
-    expect(logOf(repo)).toEqual(log);
-    writeFileSync(mainFile(repo), main);
+    stopBeforeMain(repo, () => {
+      lw(repo, ['reopen', 'test', 'one more case', '--slice', 'S2']);
+      stopBeforeMain(repo, () => {
+        built(runIn(repo), 'S2');
+        passed(runIn(repo), 'S2');
+      });
+      expect(logOf(repo)).toEqual(log);
+    });
     expect(logOf(repo)).toEqual(log);
   });
 });

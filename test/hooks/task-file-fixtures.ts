@@ -38,6 +38,7 @@ export const TAG_ICONS: Record<string, string> = {
   asked: '🙋',
   'batch-confirmed': '☑️',
   overridden: '✏️',
+  'agent-decided': '🤖',
   confirmed: '☑️',
   todo: '⬜',
   tested: '🧪',

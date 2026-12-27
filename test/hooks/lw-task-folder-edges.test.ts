@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lines } from '../helpers.js';
@@ -8,14 +8,7 @@ import { makeRepo, runLw } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 import { TASK, sectionOf, taskText } from './lw-write-helpers.js';
 import { mainFile } from './started-task-fixtures.js';
-import { DETAILS, PLANNED, decide, folderOf, listed, newTask, show } from './task-folder-fixtures.js';
-
-/** Leaves the files as a `command` that stopped before the main file was written. */
-function stopBeforeMain(repo: string, command: () => void): void {
-  const main = readFileSync(mainFile(repo));
-  command();
-  writeFileSync(mainFile(repo), main);
-}
+import { DETAILS, PLANNED, decide, folderOf, listed, newTask, show, stopBeforeMain } from './task-folder-fixtures.js';
 
 describe('a new decision whose command stopped before the main file was written', () => {
   function stoppedAdd(): string {

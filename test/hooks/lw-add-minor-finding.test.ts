@@ -4,7 +4,8 @@ import { runLw } from './helpers.js';
 import { refused, sectionOf, taskText, write, writerTask } from './lw-write-helpers.js';
 
 const FINDING = 'src/b.ts:5 — an empty name is shown twice';
-const ANSWER = 'fix the empty name, leave the rest';
+const ANSWER = 'none to fix, leave the rest';
+const NONE = ['add', 'minor-answer', '--none'];
 
 const reviewLog = (text: string) => sectionOf(text, 'Review log')!.split('\n');
 
@@ -30,13 +31,13 @@ describe('add minor', () => {
 describe('add minor-answer', () => {
   it('records in the review log that the user answered the list', () => {
     const { repo } = writerTask();
-    const log = sectionOf(write(repo, ['add', 'minor-answer'], `${ANSWER}\n`), 'Review log')!;
+    const log = sectionOf(write(repo, NONE, `${ANSWER}\n`), 'Review log')!;
     expect(lines(log, /minor/i, /answer/i, ANSWER)).toHaveLength(1);
   });
 
   it('keeps the first answer when it is called again', () => {
     const { repo } = writerTask();
-    const before = write(repo, ['add', 'minor-answer'], `${ANSWER}\n`);
+    const before = write(repo, NONE, `${ANSWER}\n`);
     runLw(repo, ['add', 'minor-answer'], 'fix nothing\n');
     expect(taskText(repo)).toBe(before);
   });
@@ -56,6 +57,6 @@ describe.each(['minor', 'minor-answer'])('add %s refuses', (type) => {
   it('an extra word, naming it', () => {
     const { repo } = writerTask();
     refused(repo, ['add', type, 'zzextra'], /zzextra/, 'x\n');
-    write(repo, ['add', type], 'x\n');
+    write(repo, type === 'minor' ? ['add', type] : NONE, 'x\n');
   });
 });

@@ -53,7 +53,7 @@ Never read or ask for an implementer report in the blind pass.
    - violations of the other named rules in `standards.md` (comment rule included);
    - deviations from the standards docs or established codebase patterns.
    Exclude lint/format-level nits; mechanical checks own them. Exception: a lint or format check failing on a changed file that is not locked is Blocking; failing on a locked test file is Undecided (the user decides, Build cannot touch it). A failing test assertion stays Blocking, unless it comes from a blocked check.
-   Do not report a candidate that a task decision explicitly keeps.
+   Do not report a candidate that a task decision explicitly keeps, unless the decision is tagged `agent-decided`: the user was not asked about it.
    A proven violation of a named rule in `standards.md` is a minor finding, also inside a locked test file. Without that proof (smaller version, both locations, mechanism `path:line`, or the hunk) it is dropped.
 5. **Investigate each candidate.** Self-verify first: re-read the code, run a repro or a test. Then assign confidence (high/mid/low) and decide whether it starts a fix round, by the list under Blocking.
 6. **Report.**
