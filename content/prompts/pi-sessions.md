@@ -33,6 +33,10 @@ When `resume` prints an `awaitingUser`, the interrupted question is open again: 
 - Effort: the one the step passes on Claude Code. An extension may call it thinking level.
 - Pass model and effort with each start, but only when the tool takes them. When it rejects one, start the helper again without it.
 
+## How full the conversation is
+
+The protections hand the size of the conversation to bash commands, so `stage` and `conversation` of the state tool know it; without them it is unknown.
+
 ## Talk to the user
 
 - A question: numbered plain-text options, your recommendation first, then end the turn.

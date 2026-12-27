@@ -67,7 +67,7 @@ describe('progress list write errors', () => {
       const r = runLw(repo, ['stage', 'test']);
       chmodSync(dirname(file), 0o755);
       expect(r.code).toBe(0);
-      expect(Object.keys(JSON.parse(r.stdout)).sort()).toEqual(['header', 'stage']);
+      expect(Object.keys(JSON.parse(r.stdout)).sort()).toEqual(['freshSession', 'header', 'stage']);
       expect(JSON.parse(r.stdout).stage).toBe('test');
       expect(r.stderr).toMatch(/progress/i);
     },

@@ -53,6 +53,7 @@ import {
   setAsideWaits,
   settingValue,
   sha256File,
+  shellSessions,
   statePath,
   worksOn,
   worktreeId,
@@ -111,6 +112,7 @@ import {
   startingContext,
 } from './context.mjs';
 import { instructionsReport } from './instruction-files.mjs';
+import { readConversation } from './conversation.mjs';
 
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
@@ -127,15 +129,6 @@ function fail(msg) {
   process.stderr.write(msg + '\n');
   process.exit(1);
 }
-
-/**
- * The ids Claude Code, Codex and pi give their shell commands; a tool started from another one has both.
- * https://code.claude.com/docs/en/env-vars (CLAUDE_CODE_SESSION_ID)
- * https://github.com/openai/codex/blob/main/codex-rs/core/src/exec_env.rs (CODEX_SESSION_ID)
- * https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (PI_SESSION_ID)
- */
-const shellSessions = () =>
-  ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'].flatMap((name) => process.env[name] || []);
 
 /**
  * Records this command's session as one that works on the task. A command without an id drops the record for good, so
@@ -661,6 +654,12 @@ function trailSteps(history, state, finished) {
 
 const MINOR_FIXES = 'minor fixes';
 
+/** Picks the passing verdicts of the last review of the task: the whole-branch one when it has slices. */
+function finalPass(text) {
+  const scope = sliceEntries(text).length ? WHOLE_BRANCH : undefined;
+  return (e) => e.event === 'verdict' && e.detail.startsWith('pass') && e.slice === scope;
+}
+
 /**
  * The events that fix the picked minor findings: from the final pass they were asked at to the first go-back after the
  * pass of their review. Undefined when none was picked, or when one of these events is a go-back that named slices,
@@ -671,15 +670,58 @@ function minorFixesEvents(history, text) {
   const picked = pickedMinors(text);
   if (!picked) return undefined;
   const { closing } = picked;
-  const sliced = sliceEntries(text).length > 0;
-  const finalPass = (e) =>
-    e.event === 'verdict' && e.detail.startsWith('pass') && e.slice === (sliced ? WHOLE_BRANCH : undefined);
-  const closed = closing ? history.findIndex((e) => finalPass(e) && e.detail === `pass round ${closing.n}`) : -1;
-  const from = history.findLastIndex((e, i) => finalPass(e) && (closed === -1 || i < closed));
+  const isFinal = finalPass(text);
+  const closed = closing ? history.findIndex((e) => isFinal(e) && e.detail === `pass round ${closing.n}`) : -1;
+  const from = history.findLastIndex((e, i) => isFinal(e) && (closed === -1 || i < closed));
   if (from === -1) return undefined;
   const back = closed === -1 ? -1 : history.findIndex((e, i) => i > closed && e.event === 'reopen');
   const events = history.slice(from, back === -1 ? history.length : back);
   return events.some((e) => e.event === 'reopen' && e.slice) ? undefined : new Set(events);
+}
+
+// A large task asks about a fresh session from this share of the limit, the expected growth counted.
+const ASK_PERCENT = 70;
+const GROWTH_PER_STAGE = 20_000;
+// From the stage that begins to the Review of its slice; Plan and Test have all three before them.
+const STAGES_LEFT = { build: 2, review: 1, done: 1 };
+
+/**
+ * The tokens each stage of the task added, where the size was read at both of its ends, in one session, with no
+ * compaction between.
+ */
+function stageGrowths(history) {
+  const growths = [];
+  let open;
+  for (const e of history) {
+    // A go-back cuts its stage short, and a review ends with its verdict even when a review comes next.
+    if (e.event === 'reopen') open = undefined;
+    else if (e.event === 'verdict' && open) open.reviewed = true;
+    else if (e.event === 'stage' && (open?.name !== e.detail || open.reviewed)) {
+      const [from, to] = [open?.size, e.size];
+      const comparable = from && to && from.session === to.session && from.compactions === to.compactions;
+      // A size also goes down without a compaction, such as after going back to an earlier point of the conversation.
+      if (comparable && to.tokens >= from.tokens) growths.push(to.tokens - from.tokens);
+      open = { name: e.detail, size: e.size };
+    }
+  }
+  return growths;
+}
+
+const percentOf = (tokens, limit) => Math.floor((tokens * 100) / limit);
+
+/** What `stage` tells the skills about a fresh session: whether to ask, and what that goes by. */
+function freshSession(state, stage, text, { tokens, limit, unknown }) {
+  const history = taskHistory(state);
+  const measured = stageGrowths(history);
+  const perStage = measured.length < 3 ? GROWTH_PER_STAGE : measured.reduce((a, b) => a + b) / measured.length;
+  const growth = Math.round((STAGES_LEFT[stage] ?? 3) * perStage);
+  const long = unknown ? null : (tokens + growth) * 100 >= limit * ASK_PERCENT;
+  // Once the last review has passed, only picked minor findings and Done are left, until a go-back to Plan.
+  const late =
+    history.findLastIndex(finalPass(text)) > history.findLastIndex((e) => e.event === 'reopen' && e.detail === 'plan');
+  const ask = settingValue(header(text), 'tier') === 'large' && !late && long !== false;
+  const percent = unknown ? undefined : percentOf(tokens + growth, limit);
+  return { ask, long, tokens, growth, limit, percent, reason: unknown };
 }
 
 /**
@@ -1652,13 +1694,17 @@ try {
       clearWaits(state);
       if (name === 'build') delete state.newEntries;
       joinSession(state);
-      note(state, 'stage', name, { slice: sliceFor(dir, state, name) });
+      const conversation = readConversation(cwd);
+      const size = conversation.unknown ? undefined : conversation;
+      note(state, 'stage', name, { slice: sliceFor(dir, state, name), size });
       writeState(dir, id, state);
       if (moves) dropAnswers(dir, state);
       else dropRemoteYes(dir, state);
-      const header = headerResult([setHeader(join(dir, state.task), 'stage', name)]);
-      refreshTaskFile(join(dir, state.task), state);
-      out({ stage: name, header });
+      const file = join(dir, state.task);
+      const header = headerResult([setHeader(file, 'stage', name)]);
+      refreshTaskFile(file, state);
+      const text = existsSync(file) ? readTaskText(file) : '';
+      out({ stage: name, header, freshSession: freshSession(state, name, text, conversation) });
       break;
     }
     case 'reopen': {
@@ -1828,6 +1874,12 @@ try {
       state.history.at(-1).reason = reason;
       writeState(dir, id, state);
       out({ answeredHead: state.answeredHead });
+      break;
+    }
+    case 'conversation': {
+      refuseUnused(cmd, rest);
+      const { tokens, limit, unknown } = readConversation(cwd);
+      out(unknown ? { unknown } : { tokens, limit, percent: percentOf(tokens, limit) });
       break;
     }
     case 'fingerprint': {
@@ -2576,7 +2628,7 @@ try {
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');

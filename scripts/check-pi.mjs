@@ -39,23 +39,25 @@ function node(cwd, env, args, input) {
 
 /**
  * A model whose replies are set for each run: `replies.main` for the main session, `replies.helper` for a helper. A reply
- * holds a tool `call` or nothing, and may claim to have used a number of `tokens`. After the last one it says "Done.".
+ * holds tool `calls` or nothing, and may claim to have used a number of `tokens`. After the last one it says "Done.".
  */
 async function scriptedModel() {
   let run;
   const server = createServer(async (request, response) => {
     const { model, messages } = await json(request);
     run.requests[model].push(messages.map(({ content }) => textOf(content)).join('\n'));
-    const { call, tokens = 100 } = run.replies[model]?.shift() ?? {};
-    const [name, input] = call ?? [];
-    const delta = call
-      ? { tool_calls: [{ index: 0, id: 'call', function: { name, arguments: JSON.stringify(input) } }] }
-      : { content: 'Done.' };
+    const { call, calls = call && [call], tokens = 100 } = run.replies[model]?.shift() ?? {};
+    const toolCall = ([name, input], index) => ({
+      index,
+      id: `call-${index}`,
+      function: { name, arguments: JSON.stringify(input) },
+    });
+    const delta = calls ? { tool_calls: calls.map(toolCall) } : { content: 'Done.' };
     const usage = { prompt_tokens: tokens, completion_tokens: 1, total_tokens: tokens + 1 };
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     for (const chunk of [
       { choices: [{ index: 0, delta: { role: 'assistant', ...delta }, finish_reason: null }] },
-      { choices: [{ index: 0, delta: {}, finish_reason: call ? 'tool_calls' : 'stop' }], usage },
+      { choices: [{ index: 0, delta: {}, finish_reason: calls ? 'tool_calls' : 'stop' }], usage },
     ])
       response.write(`data: ${JSON.stringify({ id: 'scripted', ...chunk })}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -201,6 +203,39 @@ const CHECKS = {
     writeFileSync(file, '---\nname: loopwright-tester\ndescription: Mine\ntools: read\n---\n');
     const main = await askProtections(setup, repo);
     assert.ok(main[1]?.includes(`helpers-unprotected: ${file}\n`), 'the extension did not name the file, and only it');
+  },
+
+  async 'tells bash how full the conversation is'(setup) {
+    const repo = setup.taskRepo('size', 'test');
+    const command = `node "${join(setup.home, '.config/loopwright/hooks/lw.mjs')}" conversation`;
+    const { main } = await setup.pi(repo, ['Start.'], { main: [{ tokens: 5000, call: ['bash', { command }] }] });
+    // pi compacts 16,384 tokens below the window unless its settings say otherwise.
+    assert.match(main[1] ?? '', /"tokens": 5\d{3},\s+"limit": 83616,/, 'bash did not see the size and the limit');
+  },
+
+  async 'tells no helper how full the main conversation is'(setup) {
+    const echo = ['bash', { command: 'echo "<$LOOPWRIGHT_PI_CONVERSATION>"' }];
+    const scout = ['subagent', { agent: 'loopwright-scout', task: 'Look.', model: 'scripted/helper' }];
+    // The scout loads no protection that could take the value away. pi starts the calls of one reply together.
+    for (const [i, calls] of [
+      [scout, echo, echo],
+      [echo, scout, echo],
+      [echo, echo, scout],
+    ].entries()) {
+      const repo = setup.taskRepo(`scout-${i}`, 'test');
+      const { main, helper } = await setup.pi(repo, ['Start.'], { main: [{ calls }], helper: [{ call: echo }] });
+      const seen = occurrences(main[1], '<{"tokens"');
+      assert.ok(seen === 2, `${seen} of the 2 bash commands of one reply saw the size`);
+      assert.match(helper[1] ?? '', /<>/, 'the scout saw the size of the main conversation');
+    }
+  },
+
+  async 'tells bash how often the conversation was compacted'(setup) {
+    const [prompts, { main: full }] = COMPACTED;
+    // The second reply is the summary pi asks for.
+    const replies = { main: [...full, {}, { call: ['bash', { command: 'echo "$LOOPWRIGHT_PI_CONVERSATION"' }] }] };
+    const { main } = await setup.pi(setup.taskRepo('compactions', 'test'), prompts, replies);
+    assert.match(main.at(-1), /"compactions":1\}/, 'bash did not see that the conversation was compacted once');
   },
 
   async 'blocks edits of a locked test in the main session'(setup) {

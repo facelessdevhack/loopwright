@@ -55,6 +55,12 @@ export class PiSession {
   readonly continuedWith: string[] = [];
   /** How many model calls came before the last compaction. */
   callsBeforeCompaction = 0;
+  /** What `ctx.getContextUsage()` answers, `ctx.model` and `ctx.isProjectTrusted()`; a test sets them. */
+  usage?: { tokens: number | null; contextWindow: number; percent: number | null };
+  model?: { provider: string; id: string; contextWindow: number };
+  trusted = true;
+  /** What `ctx.sessionManager.getBranch()` answers. */
+  branch: { type: string }[] = [];
 
   private factories: Factory[] = [];
   private runtime!: Runtime;
@@ -96,11 +102,21 @@ export class PiSession {
     await this.load(reason);
   }
 
+  shutdown(reason = 'reload'): Promise<void> {
+    return this.emit(this.sessionEvent('session_shutdown', reason));
+  }
+
   /** Why the extensions block this tool call, or null when it goes through. */
-  async toolCall(toolName: string, path: string): Promise<string | null> {
+  async toolCall(toolName: string, path: string, toolCallId?: string): Promise<string | null> {
     const event = structuredClone(RECORDED.toolCalls.find((e: any) => e.toolName === toolName));
     event.input.path = path;
+    event.toolCallId = toolCallId ?? event.toolCallId;
     return this.emitToolCall(event);
+  }
+
+  /** What pi tells the extensions about a tool call that passed `tool_call`: it runs, or it ended. */
+  toolExecution(phase: 'update' | 'end', toolName: string, toolCallId: string): Promise<void> {
+    return this.emit({ type: `tool_execution_${phase}`, toolName, toolCallId });
   }
 
   prompt(): Promise<void> {
@@ -200,13 +216,15 @@ export class PiSession {
         setWidget: () => {},
       },
       isIdle: () => !this.running,
-      isProjectTrusted: () => true,
+      isProjectTrusted: () => this.trusted,
+      getContextUsage: () => this.usage,
+      model: this.model,
       hasPendingMessages: () => this.steering.length + this.followUps.length > 0,
       sessionManager: {
         getSessionId: () => this.sessionId,
         getSessionFile: () => undefined,
         getEntries: () => [],
-        getBranch: () => [],
+        getBranch: () => this.branch,
       },
       signal: undefined,
     };

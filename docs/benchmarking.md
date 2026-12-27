@@ -51,7 +51,7 @@ Give the same answer at the same gate in both runs.
 | Low-impact batch | `ok` |
 | Tier and settings proposal | Tier `standard`, profile `balanced`, two-pass off, defaults for the rest |
 | Plan confirmation | Confirm. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
-| Fresh session offer after a stage (large tier only) | Continue here |
+| Fresh session offer after a stage (large tier only, and only when loopwright asks) | Continue here |
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
 | Implementer report (`Deviations`) | Accept as written |
 | Blocked check that cannot run on the host either | Go on without it |

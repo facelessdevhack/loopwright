@@ -22,7 +22,7 @@ describe('task header writes at the edges', () => {
     rmSync(file);
     const r = runLw(repo, ['stage', 'review']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'review', header: false });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'review', header: false });
     expect(JSON.parse(runLw(repo, ['status']).stdout).stage).toBe('review');
   });
 

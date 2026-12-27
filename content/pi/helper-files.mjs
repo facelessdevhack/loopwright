@@ -51,11 +51,13 @@ function protects(source, path, role) {
   return basename(file) === `${role}.js` && basename(dirname(file)) === 'loopwright' && existsSync(file);
 }
 
+/** pi's folder for the user's own files, as pi finds it when it runs in `cwd`. */
+// https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Pi Process Configuration)
+export const agentDir = (cwd) => place(process.env.PI_CODING_AGENT_DIR || join(homedir(), '.pi/agent'), cwd);
+
 /** The agent files of helpers that load no protection when pi runs in `cwd`; a helper without a file is named itself. */
 export function unprotectedHelpers(cwd) {
-  // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Pi Process Configuration)
-  const agentDir = place(process.env.PI_CODING_AGENT_DIR || join(homedir(), '.pi/agent'), cwd);
-  const agents = [join(cwd, '.pi/agents'), join(agentDir, 'agents')].flatMap(agentsIn);
+  const agents = [join(cwd, '.pi/agents'), join(agentDir(cwd), 'agents')].flatMap(agentsIn);
   return GUARDED_ROLES.flatMap((role) => {
     const name = `loopwright-${role}`;
     const used = agents.find((agent) => agent.name === name);

@@ -25,7 +25,7 @@ describe('task header write errors', () => {
     const r = runLw(repo, ['stage', 'test']);
     chmodSync(dirname(file), 0o755);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'test', header: false });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'test', header: false });
     expect(r.stderr).toContain('task file header not updated');
     expect(stageOf(repo)).toBe('test');
     expect(readFileSync(file, 'utf8')).toContain('stage: plan');

@@ -10,7 +10,7 @@ const section = (text: string, heading: RegExp) =>
 const workflow = readRepoFile('docs/workflow.md');
 
 describe('fresh session offer on a large task', () => {
-  it('stops after every stage and asks whether to continue here or in a fresh session', () => {
+  it('asks after a stage whether to continue here or in a fresh session when the conversation is long or its size unknown', () => {
     expect(offer).toMatch(/\blarge\b/i);
     expect(offer).toMatch(EVERY_STAGE);
     expect(offer).toMatch(/continue here/i);
