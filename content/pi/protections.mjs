@@ -1,9 +1,11 @@
 // loopwright's protections in a pi session. The hook scripts make every decision; this only connects them to pi's events:
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changedFile } from './changed-file.mjs';
-import { unprotectedHelpers } from './helper-files.mjs';
+import { agentDir, unprotectedHelpers } from './helper-files.mjs';
 
 const CLAIM = 'loopwright:active-copy';
 // An install puts the place of its own hooks here.
@@ -26,6 +28,27 @@ function runHook(script, input, role) {
   });
 }
 
+/** The `compaction` settings in `file`; pi itself reports a file it cannot read and goes on without it. */
+function compactionIn(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).compaction;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The tokens left free in the window of `model` when pi compacts.
+ * https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/compaction.md
+ */
+function reservedTokens({ provider, id }, cwd, trusted) {
+  const files = [join(agentDir(cwd), 'settings.json'), ...(trusted ? [join(cwd, '.pi/settings.json')] : [])];
+  // pi merges the files before it looks up, so a model's own value of either file beats both values for all models.
+  const [user, project] = files.map(compactionIn);
+  const own = (compaction) => compaction?.modelOverrides?.[`${provider}/${id}`]?.reserveTokens;
+  return own(project) ?? own(user) ?? project?.reserveTokens ?? user?.reserveTokens ?? 16_384;
+}
+
 /** Connects the protections to a pi session; `role` is the helper's role, none in a main session. */
 export default function protect(pi, role) {
   let active = false;
@@ -33,6 +56,8 @@ export default function protect(pi, role) {
   // pi may load a global and a repo copy. They settle it at the start of the session, not while loading: pi can load a
   // copy that never gets a session.
   pi.on('session_start', (_event, { cwd }) => {
+    // The numbers of another session's conversation, which a helper or a pi started from bash inherits.
+    delete process.env.LOOPWRIGHT_PI_CONVERSATION;
     // A pi started from another pi's bash inherits what that one reported.
     if (process.env.LOOPWRIGHT_HOOKS === 'off') return void delete process.env.LOOPWRIGHT_PI;
     if (active) return;
@@ -56,7 +81,10 @@ export default function protect(pi, role) {
   });
 
   // A reload may no longer find loopwright, while pi's environment stays.
-  pi.on('session_shutdown', () => void delete process.env.LOOPWRIGHT_PI);
+  pi.on('session_shutdown', () => {
+    delete process.env.LOOPWRIGHT_PI;
+    delete process.env.LOOPWRIGHT_PI_CONVERSATION;
+  });
 
   /** Answers `event` with `answer`. A failure becomes a warning: pi would block an edit whose handler throws. */
   function connect(event, protection, answer) {
@@ -72,7 +100,7 @@ export default function protect(pi, role) {
         return result;
       };
       try {
-        return await answer(data, run, cwd);
+        return await answer(data, run, cwd, ctx);
       } catch (error) {
         warn(`loopwright: ${protection} failed and was skipped. ${error.message}`);
       }
@@ -89,6 +117,28 @@ export default function protect(pi, role) {
     });
     if (blocked) return { block: true, reason: stderr };
   });
+
+  // The bash commands that have yet to copy pi's environment. pi prepares every call of a reply before it runs any.
+  const waiting = new Set();
+
+  // The state tool cannot ask pi how full the conversation is, so bash inherits what pi reports.
+  connect('tool_call', 'the report of the conversation size', ({ toolName, toolCallId }, _run, cwd, ctx) => {
+    if (role || toolName !== 'bash') return;
+    const usage = ctx.getContextUsage();
+    if (!usage) return;
+    const limit = usage.contextWindow - reservedTokens(ctx.model, cwd, ctx.isProjectTrusted());
+    const compactions = ctx.sessionManager.getBranch().filter((entry) => entry.type === 'compaction').length;
+    const report = { tokens: usage.tokens, limit, compactions: compactions || undefined };
+    process.env.LOOPWRIGHT_PI_CONVERSATION = JSON.stringify(report);
+    waiting.add(toolCallId);
+  });
+
+  // Only those commands may see it, not a helper pi starts, one without protections included. pi's bash tool copies the
+  // environment before its first update; the end covers a call that never ran.
+  for (const event of ['tool_execution_update', 'tool_execution_end'])
+    pi.on(event, ({ toolCallId }) => {
+      if (waiting.delete(toolCallId) && !waiting.size) delete process.env.LOOPWRIGHT_PI_CONVERSATION;
+    });
 
   connect('agent_before_settle', 'the stop gate', async (event, run) => {
     // Another extension already keeps the run going, or it failed, and going on would only repeat the error.

@@ -141,6 +141,16 @@ A candidate is a hint, not an error. The report looks for three kinds, in the fi
 - `missing npm script`: `npm run <name>` for a script that the top folder's `package.json` does not have. When that file is damaged, a warning names it and the rest of the report is still printed.
 - `repeated entry`: a list item or paragraph that occurs more than once word for word, listed at every place, with a text over 60 characters cut to its start. Entries that repeat only because two files have identical content are left out.
 
+## How full the conversation is
+
+The [fresh session offer](workflow.md#taking-a-fresh-session-at-a-safe-point) goes by the size of the conversation, which the state tool reads. `lw.mjs stage` prints `freshSession`: `ask`, `long`, `tokens`, `growth`, `limit`, `percent` (the share of the limit that the size and the growth make together) and, when the size is unknown, `reason`. `lw.mjs conversation` prints how full the conversation is now, as `tokens`, `limit` and `percent`, or `{ "unknown": <why> }`; it works without a task and changes nothing. `stage` also records the size in the task's state, which is what the growth is measured from: a stage that crossed a session change or a compaction is not measured.
+
+- **Claude Code**: the size is what the request of the main thread's last reply held, read from the session file (`projects/*/<session id>.jsonl` under `CLAUDE_CONFIG_DIR` or `~/.claude`). The format of that file is not documented, so a change in it can make the size unknown. The limit is your compaction setting: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else `autoCompactWindow` from the local project, project or user settings (in each file a `modelSettings` entry of the model before the key for all models). Without one it is 400,000. It is never more than the window of the model, which is 200,000 for older models and with `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`. Managed settings and the `--autocompact` flag are not read.
+- **pi**: the extension hands each bash command of the main session how full pi says the conversation is, in `LOOPWRIGHT_PI_CONVERSATION`. The limit is the model window minus `compaction.reserveTokens` of pi's settings (16,384 unless set). The variable is there only while such a command starts, so a helper gets no numbers.
+- **Codex and Junie**: the size is unknown.
+
+It is also unknown when a command has the session ids of two tools, from a compaction until the next reply, and when a size or a limit is no number, such as a mistyped compaction window in your settings. An unknown size is never an error.
+
 ## Questions that are interrupted
 
 `lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. In a session that does not work on the task, `--aside` and `resume` change nothing and say so. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.

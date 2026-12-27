@@ -86,6 +86,15 @@ export const ICON_PREFIX = '(?:[^\\x00-\\x7F]\\S*[ \\t]+)?';
 /** The first word after `key:` on a settings line, with or without a leading icon; undefined when there is no such line. */
 export const settingValue = (text, key) => new RegExp(`^${ICON_PREFIX}${key}:[ \\t]*(\\S+)`, 'm').exec(text)?.[1];
 
+/**
+ * The ids Claude Code, Codex and pi give their shell commands; a tool started from another one has both.
+ * https://code.claude.com/docs/en/env-vars (CLAUDE_CODE_SESSION_ID)
+ * https://github.com/openai/codex/blob/main/codex-rs/core/src/exec_env.rs (CODEX_SESSION_ID)
+ * https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (PI_SESSION_ID)
+ */
+export const shellSessions = () =>
+  ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'].flatMap((name) => process.env[name] || []);
+
 /** Hooks sit in `<loopwright home>/hooks`, the prompts beside them. */
 export const promptFile = (name) => fileURLToPath(new URL(`../prompts/${name}.md`, import.meta.url));
 export const USER_MESSAGES_RULES = promptFile('user-messages');

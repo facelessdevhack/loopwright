@@ -19,7 +19,7 @@ describe.each(Object.entries(layouts))('lw.mjs on a task file in the %s', (name,
     const { repo, file } = startedTask(make());
     const r = runLw(repo, ['stage', 'test']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'test', header: true });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'test', header: true });
     const text = readFileSync(file, 'utf8');
     expect(text).toContain(`\n${stageKey}test\n`);
     expect(text).not.toContain(`${stageKey}plan`);

@@ -23,7 +23,7 @@ describe('lw.mjs stage writes the task header', () => {
     const { repo, file } = started(HEADER);
     const r = runLw(repo, ['stage', 'test']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'test', header: true });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'test', header: true });
     expect(readFileSync(file, 'utf8')).toMatch(/^stage: test$/m);
     expect(status(repo).stage).toBe('test');
   });
@@ -38,7 +38,7 @@ describe('lw.mjs stage writes the task header', () => {
 
   it('keeps CRLF line endings', () => {
     const { repo, file } = started(HEADER.replace(/\n/g, '\r\n'));
-    expect(JSON.parse(runLw(repo, ['stage', 'test']).stdout)).toEqual({ stage: 'test', header: true });
+    expect(JSON.parse(runLw(repo, ['stage', 'test']).stdout)).toMatchObject({ stage: 'test', header: true });
     const text = readFileSync(file, 'utf8');
     expect(text).toContain('stage: test\r\n');
     expect(text).not.toMatch(/[^\r]\n/);
@@ -48,7 +48,7 @@ describe('lw.mjs stage writes the task header', () => {
     const { repo, file } = started('# T\n\nstatus: active\n\n## Goal\n\nx\n');
     const r = runLw(repo, ['stage', 'build']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'build', header: false });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'build', header: false });
     expect(r.stderr).toContain('task file header not updated');
     expect(status(repo).stage).toBe('build');
     expect(withoutProgress(readFileSync(file, 'utf8'))).toBe('# T\n\nstatus: active\n\n## Goal\n\nx\n');
@@ -58,7 +58,7 @@ describe('lw.mjs stage writes the task header', () => {
     const { repo, file } = started('# T\n\nstatus: active\n\n## Notes\n\nstage: plan\n');
     const r = runLw(repo, ['stage', 'test']);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ stage: 'test', header: false });
+    expect(JSON.parse(r.stdout)).toMatchObject({ stage: 'test', header: false });
     expect(r.stderr).toContain('task file header not updated');
     expect(readFileSync(file, 'utf8')).toContain('stage: plan\n');
   });
