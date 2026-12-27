@@ -116,7 +116,7 @@ import { readConversation } from './conversation.mjs';
 
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
-const REVIEW_PASSES = ['blind', 'change', 'second'];
+const REVIEW_PASSES = ['blind', 'change'];
 const SAVED_KINDS = ['report', 'findings', 'note', 'answers'];
 /** The words `save` takes, in the order of `SAVED_KINDS`: it adds one answer at a time. */
 const SAVE_WORDS = ['report', 'findings', 'note', 'answer'];

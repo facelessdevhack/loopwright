@@ -24,7 +24,7 @@ it.each(LOADERS)('%s reads every part of its starting context before it goes on'
 describe('headless command rules for the parts of a starting context', () => {
   const partsOf = (command: string) => [2, 3, 12].map((n) => `${command} --part ${n}`);
   const REVIEWER = ['context reviewer --pass blind', 'context reviewer --pass change'].flatMap(partsOf);
-  const NOT_REVIEWER = ['context reviewer --pass second', 'context implementer', 'context main'].flatMap(partsOf);
+  const NOT_REVIEWER = ['context implementer', 'context main'].flatMap(partsOf);
 
   it.each<[keyof typeof HEADLESS, string[], string[]]>([
     ['tester', partsOf('context tester'), NOT_REVIEWER],

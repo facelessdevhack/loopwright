@@ -103,7 +103,7 @@ flowchart TD
     hi -- "answer written to task file" --> more{"More high-impact<br/>items?"}
     more -- "yes, or a new one<br/>raised by an answer" --> hi
     more -- "no" --> lo{{"Low-impact batch<br/>reply ok, or override by number"}}
-    lo --> prop{{"Proposal: tier, profile, two-pass review,<br/>fix-round cap, check commands, acceptance criteria"}}
+    lo --> prop{{"Proposal: tier, profile,<br/>fix-round cap, check commands, acceptance criteria"}}
     prop -- "you edit" --> prop
     prop --> conf{{"Final confirmation"}}
     conf -- "not yet" --> prop
@@ -121,11 +121,8 @@ flowchart TD
     start(["Review"]) --> blind["A full review (blind pass over the whole diff): round 1, or the first<br/>round after going back to Plan or Test. Other rounds: the changes since the last review,<br/>plus a check that the earlier findings are fixed.<br/>Runs checks, re-hashes locked tests"]
     blind --> picked{"Checking minor findings<br/>you picked?"}
     picked -- "yes" --> merge
-    picked -- "no" --> two{"two-pass on?"}
+    picked -- "no" --> cross{"Headless cross-agent<br/>review set?"}
     blind -.-> codex["On Claude Code with Codex ready, Codex runs each<br/>verdict pass instead of the Claude reviewer;<br/>on any Codex failure the Claude reviewer runs it"]
-    two -- "yes" --> second["Second pass: reviewer verifies the<br/>implementer's claims"]
-    two -- "no" --> cross
-    second --> cross{"Headless cross-agent<br/>review set?"}
     cross -- "yes" --> xa["Headless review by the other CLI.<br/>A missing or failing CLI is skipped, never blocks"]
     cross -- "no" --> merge
     xa --> merge["Merge verdicts: union of blocking,<br/>union of undecided, sum of dropped,<br/>advice: replan wins over patch"]
@@ -163,7 +160,7 @@ The reviewer sorts each finding it can prove by whether it starts a fix round:
 - A fix round starts for a problem someone following normal, documented use would run into, when the reviewer can name the steps that lead there, the harm and the fix. A broken requirement or decision counts only when its ordinary case fails, not when its wording happens to cover a rare one. These start one without such steps: an acceptance criterion with no test at all, a security hole or lost data (even when unlikely), a changed locked test, or a failing check. A finding of this kind that the reviewer cannot confirm comes to you to fix or dismiss.
 - Minor findings start none: unlikely cases (even real bugs, and even when a requirement's wording covers them), cleanup such as repeated code, and weak tests. They are noted in the review log, and you see them all once, after the last review passes and before the commit question.
 
-The minor findings you pick go through Build and then a review of the changed lines. One inside a locked test takes the task back to Test first, which makes that review a full one; the list says so next to it. At every task size, fixing them shows on its own "minor fixes" line of the progress list, every return to Test included; the line above ends at its passed review, and in a large task the slices stay passed. The reviewer gets the findings you picked and checks each against the code. One that is missing or only partly fixed is a blocking finding, so it goes back to Build under the usual fix-round cap. If you pick at least one, the main reviewer works alone from your answer until the next review that passes, even with two-pass or the headless cross-agent review on; after that your settings apply again. The ones you leave become follow-ups in the task file and in the PR draft. You are asked once per task: minor findings that a later review reports go straight to the follow-ups. On a fix where you also include siblings, the ones you pick are ordinary work of the new plan instead, without a "minor fixes" line or a review of their own (see [Fixing a bug](#fixing-a-bug)).
+The minor findings you pick go through Build and then a review of the changed lines. One inside a locked test takes the task back to Test first, which makes that review a full one; the list says so next to it. At every task size, fixing them shows on its own "minor fixes" line of the progress list, every return to Test included; the line above ends at its passed review, and in a large task the slices stay passed. The reviewer gets the findings you picked and checks each against the code. One that is missing or only partly fixed is a blocking finding, so it goes back to Build under the usual fix-round cap. If you pick at least one, the main reviewer works alone from your answer until the next review that passes, even with the headless cross-agent review on; after that your settings apply again. The ones you leave become follow-ups in the task file and in the PR draft. You are asked once per task: minor findings that a later review reports go straight to the follow-ups. On a fix where you also include siblings, the ones you pick are ordinary work of the new plan instead, without a "minor fixes" line or a review of their own (see [Fixing a bug](#fixing-a-bug)).
 
 Each verdict carries one piece of advice from the reviewer: patch the findings, or go back to Plan because they cannot be fixed without reworking the plan's approach, with a reason. In a later round the reviewer leans toward going back to Plan when a blocking finding repeats the place or kind of an earlier one. Before a fix round starts, loopwright checks each blocking finding itself against the code it cites, its proof and any decision it names, without running the tests. A finding it doubts is real comes to you first, as fix or dismiss, one at a time, and a dismissal is logged with your reason. For the findings left, when the advice is to go back to Plan, or the check says the approach is wrong, you choose between going back to Plan, which reopens only the decisions those findings question, and patching; when both say patch, the fix round starts and the update states the advice. Round labels such as R3 are never reused; going back with a scope change only starts the fix-round limit again, and the fix round count in the Now line starts again there.
 

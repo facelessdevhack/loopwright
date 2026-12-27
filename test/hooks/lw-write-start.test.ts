@@ -45,7 +45,6 @@ describe('start on a task file that does not exist', () => {
       line('plan', 'draft'),
       line('tier', 'pending'),
       line('profile', 'thorough'),
-      line('two-pass', 'pending'),
       line('fix-round cap', 'pending'),
       line('checks', 'pending'),
       line('worktree', `${repo} (branch main)`),

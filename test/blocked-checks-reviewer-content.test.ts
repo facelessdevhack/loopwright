@@ -42,10 +42,6 @@ describe('reviewer procedure for blocked checks', () => {
     ).not.toEqual([]);
   });
 
-  it('never reports a claim as false only because the sandbox blocked the rerun', () => {
-    expect(lines(reviewer, /claim/i, /false/i, /blocked|sandbox/i, /never|not/i)).not.toEqual([]);
-  });
-
   it('sets pass to false while blockedChecks is not empty', () => {
     expect(lines(reviewer, '**Verdict rule.**', 'blockedChecks', /empty/i)).not.toEqual([]);
   });

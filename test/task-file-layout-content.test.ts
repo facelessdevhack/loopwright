@@ -43,7 +43,7 @@ describe('plan skill task file template', () => {
     const settings = lines.slice(open + 1, close);
     for (const l of settings) expect(l, 'icon before the key').toMatch(new RegExp(`^${ICON} [a-z]`, 'u'));
     const keys = settings.map((l) => /^\S+ ([a-z][a-z -]*):/.exec(l)?.[1]);
-    expect(keys).toEqual(expect.arrayContaining(['kind', 'status', 'stage', 'plan', 'tier', 'profile', 'two-pass']));
+    expect(keys).toEqual(expect.arrayContaining(['kind', 'status', 'stage', 'plan', 'tier', 'profile']));
     expect(lines.slice(0, open).some((l) => l.startsWith('## '))).toBe(false);
   });
 

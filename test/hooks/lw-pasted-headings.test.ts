@@ -67,7 +67,6 @@ describe('text pasted with the headings and entries of a task file', () => {
     ['implementer', 'build', []],
     ['reviewer', 'review', []],
     ['reviewer', 'review', ['--pass', 'change']],
-    ['reviewer', 'review', ['--pass', 'second']],
   ] as const)('is printed whole for %s in %s %j and changes no entry', (role, stage, pass) => {
     const out = context(pastedTask(stage).repo, role, ...pass);
     for (const name of PRINTED) expect(quotedPart(out)).toContain(pastedInto(name));

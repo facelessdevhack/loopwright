@@ -27,5 +27,5 @@ The reader knows neither loopwright nor this code, and every "what do you mean?"
 **Before:** Deviation: D4 conflicts with locked test/login.test.ts ("Invalid password" vs "Wrong password"); implemented to the test, test untouched.
 **After:** Your choice of error text and a locked test disagree. You chose "Wrong password" for a failed sign-in, but the test expects "Invalid password" (test/login.test.ts). The implementer cannot change the test, so it wrote the code to show "Invalid password". Do you want to keep "Invalid password", or go back to the Test stage so the test is corrected and the code then shows "Wrong password"? I recommend going back: the test, not your choice, is what looks wrong.
 
-**Before:** Tier: large, two slices, two-pass review on, fix-round cap 3.
-**After:** This is a big change, so I will build it in two slices and review each slice, then the whole. The reviewer checks twice because the speed claim cannot be shown by tests. A review that finds problems gets up to 3 fix rounds. Is that right?
+**Before:** Tier: large, two slices, fix-round cap 3.
+**After:** This is a big change, so I will build it in two slices and review each slice, then the whole. A review that finds problems gets up to 3 fix rounds. Is that right?

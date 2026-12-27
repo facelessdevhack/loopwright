@@ -240,11 +240,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
         );
     texts.push(...part(savedTitle('findings', findings), body));
   }
-  const report = (main || pass === 'second') && saved('report');
-  if (report && pass === 'second' && report.slice === slice)
-    texts.push(...part(savedTitle('report', report), report.text));
-  if (pass === 'blind' || pass === 'change')
-    texts.push('The implementer report is withheld from this pass: do not read it or ask for it.');
+  if (pass) texts.push('The implementer report is withheld from this pass: do not read it or ask for it.');
 
   const left = [
     ['decisions replaced or for other slices', decisions.all.filter((d) => !decisions.shown.includes(d))],
@@ -263,7 +259,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   ]
     .filter(([, list]) => list.length)
     .map(([name, list]) => `- ${name}: ${[...new Set(list.map((e) => e.id))].join(', ')}`);
-  if (main && report) left.push(`- the implementer report: ${LW_COMMAND} saved report`);
+  if (main && saved('report')) left.push(`- the implementer report: ${LW_COMMAND} saved report`);
 
   const fix = settingValue(header(text), 'kind') === 'fix';
   return [

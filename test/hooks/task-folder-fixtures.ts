@@ -25,7 +25,7 @@ export function newTask(): string {
 
 /** The same task as `newTask`, all in one file as older versions wrote it. */
 function oneFileTask(): string {
-  const pending = { tier: 'pending', profile: 'pending', 'two-pass': 'pending', 'fix-round cap': 'pending' };
+  const pending = { tier: 'pending', profile: 'pending', 'fix-round cap': 'pending' };
   const sections = ['Goal', 'Decisions', 'Assumptions', 'Acceptance criteria', 'Review log', 'Open questions'];
   const { repo } = startedTask(
     layoutTask({

@@ -26,7 +26,7 @@ describe('saved texts in the starting context', () => {
     lw(repo, ['mark', 'S3', 'tested']);
     expectParts(context(repo, 'implementer'), [], ['proof-alpha']);
     expectParts(context(repo, 'reviewer', '--pass', 'change'), [], ['proof-alpha']);
-    expectParts(context(repo, 'reviewer', '--pass', 'second'), [], ['marker-report']);
+    expectParts(context(repo, 'reviewer'), [], ['marker-report']);
     expectParts(context(repo, 'main'), ['proof-alpha', 'saved report']);
   });
 });

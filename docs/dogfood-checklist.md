@@ -19,7 +19,7 @@ For each run, check:
 - [ ] High-impact questions are asked one at a time (structured, via `AskUserQuestion`); low-impact ones arrive in one batch
 - [ ] Answer a question with something beyond the goal (a new option the goal does not need): Plan says roughly how much it adds and asks the keep-or-stub question before the next question; choosing stub saves a stub listed under the task's follow-ups
 - [ ] The task file in `.loopwright/tasks/` is updated immediately after each answer: a decision is one short sentence there, and its reasons and rejected options are in `decisions.md` in the folder next to it
-- [ ] Tier, two-pass and fix-round cap are proposed and need your confirmation before any test or code is written
+- [ ] Tier and fix-round cap are proposed and need your confirmation before any test or code is written
 - [ ] Standard/large, and every fix: acceptance tests are written first, fail for the right reason, and are locked (`node .agents/loopwright/hooks/lw.mjs status` lists them)
 - [ ] During Build, editing a locked test file through the agent's edit tools is blocked by the guard
 - [ ] Override: insist on something a rule refuses (an edit of a locked test in Build; skipping the git hooks after a rejected commit): you get one warning with what could go wrong and a safer way, and after your yes the agent does it (`approve-edit` and a re-lock; `commit --skip-hooks`), records a decision and names it in the PR draft. It never suggests this unasked

@@ -51,7 +51,7 @@ describe('change reviews in the review skill', () => {
   });
 
   it('builds the headless prompt from a quoted heredoc, so quoted code in findings is not run', () => {
-    const step = lineWith(passes, /^4\. \*\*Cross-agent pass/);
+    const step = lineWith(passes, /^3\. \*\*Cross-agent pass/);
     expect(step).toContain(`PROMPT="$(cat <<'EOF'`);
     expect(step).toMatch(/never inside double quotes/);
     expect(step).not.toContain('PROMPT="Follow');

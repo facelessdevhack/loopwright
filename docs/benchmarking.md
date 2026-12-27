@@ -49,7 +49,7 @@ Give the same answer at the same gate in both runs.
 | Each high-impact question | The option marked recommended |
 | Keep-or-stub question (work beyond the goal) | Keep it in this task |
 | Low-impact batch | `ok` |
-| Tier and settings proposal | Tier `standard`, profile `balanced`, two-pass off, defaults for the rest |
+| Tier and settings proposal | Tier `standard`, profile `balanced`, defaults for the rest |
 | Plan confirmation | Confirm. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
 | Fresh session offer after a stage (large tier only, and only when loopwright asks) | Continue here |
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
@@ -238,6 +238,8 @@ Gaps in these numbers:
 - Only the reviewer's own run is counted, not the fix round it starts.
 - Codex has no dollar figure, only total tokens, most of them cached input.
 - The models reviewed different tasks, so the columns do not compare models.
+
+**The second pass was removed.** It checked a change again with the implementer's report. Of the 32 second passes run after the Blocking list changed, none found a new problem that ordinary use would hit ([#232](https://github.com/xuansontrinh/loopwright/issues/232), 2026-12-26), though 0 of 32 still allows a true rate of up to about 9%. Over all 99 passes measured there, the second pass cost about $191 at list prices, against $158 for the reviews just before it.
 
 **Same code, old and new list.** Six merged changes that had already passed review, reviewed again at `high`. The numbers are blocking plus undecided findings; "clean" counts reviews with none.
 

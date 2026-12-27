@@ -10,7 +10,6 @@ export const SETTING_ICONS: Record<string, string> = {
   plan: '📋',
   tier: '📐',
   profile: '🎚️',
-  'two-pass': '👀',
   'fix-round cap': '🔧',
   checks: '🔬',
   worktree: '🌿',
@@ -76,7 +75,6 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   plan: 'confirmed',
   tier: 'standard',
   profile: 'thorough',
-  'two-pass': 'off',
   'fix-round cap': '3',
   checks: '`npm test`',
 };

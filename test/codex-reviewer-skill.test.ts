@@ -56,12 +56,11 @@ describe('review skill with Codex as the reviewer', () => {
     expect(codexSection).not.toContain('`changed`');
   });
 
-  it('runs Codex for the blind pass, the change review and the second pass', () => {
+  it('runs Codex for the blind pass and the change review', () => {
     const codexLines = lines.filter((l) => /reviewer\.cli/.test(l) || /codex-review/.test(l));
     const text = codexLines.join('\n');
     expect(text).toMatch(/blind/i);
     expect(text).toMatch(/change review/i);
-    expect(text).toMatch(/second pass/i);
   });
 
   it('falls back to the loopwright-reviewer subagent on error, timeout, invalid output or changed files', () => {
@@ -96,7 +95,7 @@ describe('review skill with Codex as the reviewer', () => {
 
 describe('review skill cross-agent pass', () => {
   it('adds no pass for crossAgentReview codex on Junie, Codex or Claude Code', () => {
-    const step = lines.find((l) => /^4\. \*\*Cross-agent pass/.test(l))!;
+    const step = lines.find((l) => /^3\. \*\*Cross-agent pass/.test(l))!;
     const condition = step.split('**')[2]!.split('. ')[0]!;
     expect(condition).toContain('codex');
     expect(condition).toContain('Junie');
