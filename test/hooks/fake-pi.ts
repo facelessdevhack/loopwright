@@ -73,6 +73,7 @@ export class PiSession {
     private readonly files: string[],
     private readonly others: Factory[],
     private readonly hasUI: boolean,
+    private readonly sessionId = 'pi-session-1',
   ) {}
 
   async start(): Promise<void> {
@@ -201,7 +202,12 @@ export class PiSession {
       isIdle: () => !this.running,
       isProjectTrusted: () => true,
       hasPendingMessages: () => this.steering.length + this.followUps.length > 0,
-      sessionManager: { getSessionFile: () => undefined, getEntries: () => [], getBranch: () => [] },
+      sessionManager: {
+        getSessionId: () => this.sessionId,
+        getSessionFile: () => undefined,
+        getEntries: () => [],
+        getBranch: () => [],
+      },
       signal: undefined,
     };
     return new Proxy(ctx, {
@@ -327,19 +333,20 @@ interface SessionOptions {
   /** False for print mode (`pi -p`). */
   hasUI?: boolean;
   home?: string;
+  sessionId?: string;
 }
 
 /** Starts a pi session in `cwd` with loopwright's extension; its process environment is undone after the test. */
 export async function startPi(
   cwd: string,
-  { copies = [contentCopy()], entry = 'index', others = [], hasUI = true, home }: SessionOptions = {},
+  { copies = [contentCopy()], entry = 'index', others = [], hasUI = true, home, sessionId }: SessionOptions = {},
 ): Promise<PiSession> {
   const env = isolatedEnv(home === undefined ? {} : { HOME: home, USERPROFILE: home });
   for (const name of ['HOME', 'USERPROFILE', 'CODEX_HOME']) vi.stubEnv(name, env[name]);
   vi.stubEnv('LOOPWRIGHT_ROLE', undefined);
   onTestFinished(() => void vi.unstubAllEnvs());
   const files = copies.map((copy) => join(copy, 'pi', `${entry}.js`));
-  const session = new PiSession(cwd, files, others, hasUI);
+  const session = new PiSession(cwd, files, others, hasUI, sessionId);
   if (!hasUI) {
     const seen = (...args: unknown[]) => void session.warnings.push(args.join(' '));
     const spies = [

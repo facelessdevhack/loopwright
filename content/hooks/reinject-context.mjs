@@ -10,6 +10,7 @@ import {
   contextArgs,
   exitIfHooksOff,
   failOpen,
+  hooksAct,
   loopwrightDir,
   readState,
   readStdinJson,
@@ -44,13 +45,14 @@ try {
   const cwd = input.project_path || input.cwd || process.cwd();
   const dir = loopwrightDir(cwd);
   if (!dir) allow();
-  if (!readState(dir, worktreeId(cwd))) allow();
+  const state = readState(dir, worktreeId(cwd));
+  if (!state || !hooksAct(state, input)) allow();
   const args = contextArgs(input);
   if (!args) allow();
 
   // Run through the state tool, which alone picks the slice.
   const inPi = tool === 'pi';
-  const command = [LW_PATH, ...args, ...(inPi ? ['--whole'] : [])];
+  const command = [LW_PATH, ...args, '--restore', ...(inPi ? ['--whole'] : [])];
   const r = spawnSync(process.execPath, command, { cwd, encoding: 'utf8', maxBuffer: MAX_BUFFER });
   if (r.status !== 0) throw new Error(r.error?.message ?? r.stderr);
   const context = r.stdout.trimEnd();

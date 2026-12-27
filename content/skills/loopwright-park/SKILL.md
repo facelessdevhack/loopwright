@@ -1,6 +1,6 @@
 ---
 name: loopwright-park
-description: Use when work turns up while doing a task that does not belong in it. Captures it as a startable local task stub so the current task stays unchanged and the new one is planned later in a fresh session.
+description: Use only when the user names this skill or another loopwright skill calls it. For work that turns up while doing a task and does not belong in it. Captures it as a startable local task stub so the current task stays unchanged and the new one is planned later in a fresh session.
 ---
 # loopwright park
 
@@ -16,7 +16,7 @@ In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you alr
 
 1. Run every loopwright command from the worktree root: `cd -P "./$(git rev-parse --show-cdup)"`.
 2. `node "{{LW_HOME}}/hooks/lw.mjs" dir` → `<lw>`. `null` inside a git repo → no task has started here yet; `lw.mjs park` creates `.loopwright/`, so continue. Not a git repo → tell the user loopwright must run inside a git repo, stop.
-3. `node "{{LW_HOME}}/hooks/lw.mjs" status`. It prints a task → that is A. If A's `stage` is `build` or `review`, or in any stage when it shows an `awaitingUser` (a question still open, or a running Codex review), run `node "{{LW_HOME}}/hooks/lw.mjs" await-user --aside "parking follow-up work"` before asking anything, and `node "{{LW_HOME}}/hooks/lw.mjs" resume` after the answers: the stop gate does not push you past the questions, and what A was waiting for is kept. Otherwise run neither. "no active task" → park without a link.
+3. `node "{{LW_HOME}}/hooks/lw.mjs" status`. It prints a task → that is A. If A's `stage` is `build` or `review`, or in any stage when it shows an `awaitingUser` (a question still open, or a running Codex review), run `node "{{LW_HOME}}/hooks/lw.mjs" await-user --aside "parking follow-up work"` before asking anything, and `node "{{LW_HOME}}/hooks/lw.mjs" resume` after the answers: the stop gate does not push you past the questions, and what A was waiting for is kept. Otherwise run neither. When `await-user` says that this session does not work on the task, leave A alone: skip the question whether B blocks it. "no active task" → park without a link.
 
 ## Steps
 
@@ -33,7 +33,7 @@ In a pi session, read `{{LW_HOME}}/prompts/pi-sessions.md` first, unless you alr
    LW_TEXT
    ```
 5. Blocking → suggest running B first in a new worktree (`node "{{LW_HOME}}/hooks/lw.mjs" worktree "<title>" --stub <stub>` moves the stub there; print the start command as `loopwright-flow` describes under "Goal intake"), and leave A as it is.
-6. Tell the user the stub path (it lives in this worktree's `.loopwright/`) and that it is listed under A's `## Follow-ups`. Resume A where it was. When `resume` prints an `awaitingUser`, the interrupted question is open again: ask it again with the options `context main` prints (a running Codex review has no question).
+6. Tell the user the stub path (it lives in this worktree's `.loopwright/`) and, when `foundWhile` is not null, that it is listed under A's `## Follow-ups`; null although A is open → this session does not work on A, so nothing was added to it: end here, and neither resume A nor load it (no `context main`). Otherwise resume A where it was. When `resume` prints an `awaitingUser`, the interrupted question is open again: ask it again with the options `context main` prints (a running Codex review has no question).
 
 ## Rules
 

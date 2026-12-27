@@ -98,7 +98,9 @@ function setUp(root, model, extension) {
   };
   // They point to folders of the user, or switch the protections off.
   const inherited = ['PI_CODING_AGENT_DIR', 'PI_CODING_AGENT_SESSION_DIR', 'CODEX_HOME'];
-  for (const name of [...inherited, 'LOOPWRIGHT_HOOKS', 'LOOPWRIGHT_ROLE', 'LOOPWRIGHT_PI']) delete env[name];
+  const session = ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'];
+  for (const name of [...inherited, ...session, 'LOOPWRIGHT_HOOKS', 'LOOPWRIGHT_ROLE', 'LOOPWRIGHT_PI'])
+    delete env[name];
 
   // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md
   const provider = {

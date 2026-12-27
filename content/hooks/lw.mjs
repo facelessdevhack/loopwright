@@ -54,6 +54,7 @@ import {
   settingValue,
   sha256File,
   statePath,
+  worksOn,
   worktreeId,
   writeFileAtomic,
   writeState,
@@ -126,6 +127,33 @@ function fail(msg) {
   process.stderr.write(msg + '\n');
   process.exit(1);
 }
+
+/**
+ * The ids Claude Code, Codex and pi give their shell commands; a tool started from another one has both.
+ * https://code.claude.com/docs/en/env-vars (CLAUDE_CODE_SESSION_ID)
+ * https://github.com/openai/codex/blob/main/codex-rs/core/src/exec_env.rs (CODEX_SESSION_ID)
+ * https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (PI_SESSION_ID)
+ */
+const shellSessions = () =>
+  ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'].flatMap((name) => process.env[name] || []);
+
+/**
+ * Records this command's session as one that works on the task. A command without an id drops the record for good, so
+ * the hooks act in every session.
+ */
+function joinSession(state) {
+  const ids = shellSessions();
+  if (!ids.length) delete state.sessions;
+  else if (state.sessions) state.sessions = [...new Set([...state.sessions, ...ids])];
+}
+
+/** Whether this command leaves the task's wait alone because its session does not work on the task, which it then says. */
+function leavesWait(state) {
+  if (worksOn(state, shellSessions())) return false;
+  process.stdout.write('loopwright: this session does not work on the task, so its wait is left as it is\n');
+  return true;
+}
+
 const note = (state, event, detail, extra) => {
   (state.history ??= []).push({ event, detail, ...extra, at: new Date().toISOString() });
 };
@@ -1497,8 +1525,10 @@ try {
         verdict: null,
         stopBlocks: 0,
         newEntries: prior?.task === task ? prior.newEntries : undefined,
+        sessions: prior?.task === task ? prior.sessions : [],
         history: Array.isArray(prior?.history) ? prior.history : [],
       };
+      joinSession(state);
       note(state, 'start', force ? '--force' : task, { task });
       // A file that is missing (the title comes on stdin) or a proposed stub becomes a task file at Plan; any other
       // file is left alone except for the base commit line of a forced restart.
@@ -1621,6 +1651,7 @@ try {
       state.stopBlocks = 0;
       clearWaits(state);
       if (name === 'build') delete state.newEntries;
+      joinSession(state);
       note(state, 'stage', name, { slice: sliceFor(dir, state, name) });
       writeState(dir, id, state);
       if (moves) dropAnswers(dir, state);
@@ -1652,6 +1683,7 @@ try {
       state.stopBlocks = 0;
       clearWaits(state);
       delete state.reviewed;
+      joinSession(state);
       note(state, 'reopen', target, { slice: back });
       state.history.at(-1).reason = reason;
       writeState(dir, id, state);
@@ -1960,9 +1992,11 @@ try {
       const reason = (rest[0] ?? '').trim();
       if (!reason) fail('loopwright: usage: await-user [--aside] "<reason>"');
       const { dir, id, state } = requireState();
+      const interrupts = aside || reason === GOAL_INTAKE_WAIT;
+      if (interrupts && leavesWait(state)) break;
       const { awaitingUser: open, question, answered } = state;
       const waits = setAsideWaits(state);
-      if (aside || reason === GOAL_INTAKE_WAIT) {
+      if (interrupts) {
         // An intake may start again before this task's question is answered.
         if (open && !(open === GOAL_INTAKE_WAIT && reason === open))
           waits.push({ awaitingUser: open, question, answered });
@@ -1980,6 +2014,7 @@ try {
     case 'resume': {
       refuseUnused(cmd, rest);
       const { dir, id, state } = requireState();
+      if (leavesWait(state)) break;
       const ended = state.awaitingUser;
       note(state, 'resume', ended ?? '');
       const waits = setAsideWaits(state);
@@ -2265,6 +2300,9 @@ try {
     case 'context': {
       const passGiven = flag(rest, '--pass');
       const part = flag(rest, '--part');
+      // Context restore runs this for a session that already works on the task, with or without its id.
+      const restore = rest.includes('--restore');
+      if (restore) rest.splice(rest.indexOf('--restore'), 1);
       // For context restore in pi, which has no limit on what it adds to the conversation.
       const whole = rest.includes('--whole');
       if (whole) rest.splice(rest.indexOf('--whole'), 1);
@@ -2277,7 +2315,11 @@ try {
         fail(`loopwright: context: unknown pass '${passGiven}' (one of ${REVIEW_PASSES.join(', ')})`);
       if (whole && part !== undefined) refuseUnused(cmd, ['--part']);
       const pass = role === 'reviewer' ? (passGiven ?? 'blind') : undefined;
-      const { dir, state } = requireState();
+      const { dir, id, state } = requireState();
+      if (role === 'main' && !restore) {
+        joinSession(state);
+        writeState(dir, id, state);
+      }
       const file = join(dir, state.task);
       const text = existsSync(file) ? readTaskText(file) : '';
       const next = role === 'main' ? nextStage(dir, state, text) : undefined;
@@ -2395,8 +2437,11 @@ try {
       const title = (rest[0] ?? '').trim();
       if (!title) fail(usage);
       const existing = loopwrightDir(cwd);
-      const active = existing ? (readState(existing, worktreeId(cwd))?.task ?? null) : null;
-      if (blocks && !active) fail('loopwright: park --blocks needs an active task');
+      const state = existing && readState(existing, worktreeId(cwd));
+      if (blocks && !state?.task) fail('loopwright: park --blocks needs an active task');
+      const outside = state?.task && !worksOn(state, shellSessions());
+      if (outside) warn('loopwright: this session does not work on the task, so the stub is not linked to it');
+      const active = outside ? null : (state?.task ?? null);
       const { dir } = ctx(true);
       const foundWhile = active && existsSync(join(dir, active)) ? active : null;
       if (active && !foundWhile)
@@ -2508,7 +2553,11 @@ try {
       refuseUnused(cmd, rest);
       const { state } = requireState();
       const lockedTests = state.lockedTests.map(({ sha256, ...lock }) => lock);
-      out({ ...state, ...(!full && { lockedTests, history: undefined }), reopened: openReopen(state) });
+      out({
+        ...state,
+        ...(!full && { lockedTests, history: undefined, sessions: undefined }),
+        reopened: openReopen(state),
+      });
       break;
     }
     case 'done': {

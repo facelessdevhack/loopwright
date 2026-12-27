@@ -1,6 +1,6 @@
 ---
 name: loopwright-build
-description: Use when a loopwright task is ready to implement, after Plan (small tier) or Test (standard and large), or when Review sends blocking findings back for a fix round or minor findings the user picked.
+description: Use only when the user names this skill or another loopwright skill calls it. For a loopwright task that is ready to implement, after Plan (small tier) or Test (standard and large), or when Review sends blocking findings back for a fix round or minor findings the user picked.
 ---
 # loopwright build
 

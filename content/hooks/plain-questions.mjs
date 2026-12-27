@@ -9,6 +9,7 @@ import {
   deny,
   exitIfHooksOff,
   failOpen,
+  hooksAct,
   loopwrightDir,
   readState,
   readStdinJson,
@@ -34,7 +35,7 @@ try {
   if (!dir) allow();
   const id = worktreeId(cwd);
   const state = readState(dir, id);
-  if (!state?.task) allow();
+  if (!state?.task || !hooksAct(state, input)) allow();
 
   // Only ids this task defines, so `S3` in a question about Amazon S3 passes.
   const defined = [

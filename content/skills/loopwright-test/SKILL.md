@@ -1,6 +1,6 @@
 ---
 name: loopwright-test
-description: Use after a standard or large loopwright task, or any fix, is planned and confirmed, to have a separate tester write and lock the acceptance tests before any implementation exists.
+description: Use only when the user names this skill or another loopwright skill calls it. For a planned and confirmed standard or large loopwright task, or any fix. Has a separate tester write and lock the acceptance tests before any implementation exists.
 ---
 # loopwright test
 

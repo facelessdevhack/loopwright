@@ -15,7 +15,7 @@ loopwright counters each of these:
 
 - **Assumption ledger**: every assumption is stated; high-impact ones are asked one at a time.
 - **Isolated contexts**: the tester never sees the implementation; the reviewer starts blind.
-- **Enforced gates**: hooks block edits to locked tests and block finishing without a passing review.
+- **Enforced gates**: hooks block edits to locked tests and block finishing without a passing review. A session that uses no loopwright skill is left alone.
 - **You have the final say**: insist on something a rule refuses and you get one warning (what could go wrong, a safer way); after your yes the agent does it.
 - **No document sprawl**: one short task file per task, with a folder next to it for details and finished work, kept locally. Durable lessons go to your `AGENTS.md` only with your approval.
 
@@ -69,7 +69,7 @@ Each task's goal, decisions, criteria and review log live in `.loopwright/tasks/
 
 ### Commands
 
-Run a single stage, or the whole loop with `flow`. In Codex, use `$` instead of `/`; in pi, write `/skill:loopwright-flow`, and the other skills the same way.
+Run a single stage, or the whole loop with `flow`. `flow`, `fix` and `explore` start only when you type them (on Junie their descriptions ask for this). In Codex, use `$` instead of `/`; in pi, write `/skill:loopwright-flow`, and the other skills the same way.
 
 | Command | Does |
 |---|---|

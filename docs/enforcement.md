@@ -1,6 +1,6 @@
 # Enforcement and its limits
 
-Five hooks (plain Node scripts, no dependencies) are wired by default on Claude Code, three elsewhere (in pi as [an extension](#pi-protections-wip)):
+Five hooks (plain Node scripts, no dependencies) are wired by default on Claude Code, three elsewhere (in pi as [an extension](#pi-protections-wip)). They act only in [working sessions and helpers](#which-sessions-the-hooks-act-in):
 
 - **Locked-test guard** (PreToolUse): during Build, blocks edit tools on locked test files, except one whose [edit you approved](#going-back-after-build-began).
 - **Stop gate** (Stop): in Build or Review, blocks finishing unless a passing verdict matches the current working-tree fingerprint, a hash of the changed files' contents that also covers files inside submodules and nested git repos. It blocks at most 3 times per stage, then lets the stop through with a warning, so it cannot deadlock a session. It stands down while the agent is waiting for your decision. On Claude Code it also stands down in a session started with `--agent` as one of loopwright's four agents: `loopwright-implementer`, `loopwright-tester`, `loopwright-reviewer` or `loopwright-scout`. Such a session is usually a headless run that another session started in the same folder (see [Start a role from another tool](headless-launch.md)). None of these agents records the passing verdict, so the run returns its report without spending the main session's 3 blocks. A session started as any other agent is still gated. On every tool it also stands down in a session whose environment sets `LOOPWRIGHT_ROLE` to `scout`, `tester`, `implementer` or `reviewer`, as a launch that cannot use `--agent` does (see [Codex launches (WIP)](headless-launch.md#codex-launches-wip)). The locked-test guard applies in all of them.
@@ -8,15 +8,34 @@ Five hooks (plain Node scripts, no dependencies) are wired by default on Claude 
 - **Compaction instructions** (PreCompact, Claude Code only): while a task is active, tells compaction to keep the task file path, the stage, any open question, unresolved review findings and decisions not yet in the task file, and not to read the whole task file afterwards.
 - **Question check** (PreToolUse on `AskUserQuestion`, Claude Code only): while a task is active, sends a question back for a rewrite when it names a task id with no plain description before it. See [Plain words in messages to you](#plain-words-in-messages-to-you).
 
+## Which sessions the hooks act in
+
+Installing loopwright changes nothing in a session that uses none of it. A **working session** is one whose loopwright command started the task, loaded its starting context to continue it (`lw.mjs context main`) or moved it on (`stage`, `reopen`). The state tool records its id, which Claude Code, Codex and pi give their shell commands (`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, `PI_SESSION_ID`). Several sessions can work on one task, also after `start --force`. Helpers are covered whatever their id: subagents, and sessions started as one of loopwright's four agents or with `LOOPWRIGHT_ROLE`.
+
+In every other session the hooks stay silent and change nothing in the task. Such a session ends its turns freely, its questions are not checked, a compaction adds nothing about the task, and it can edit locked tests: the review still reports the change, because the fingerprint of the file no longer matches. Looking at the task list or status, parking, exploring and tidying do not make a session a working session. There `lw.mjs await-user --aside` and `resume` leave the task's wait as it is and say so, and `lw.mjs park` writes its stub without linking it to the task.
+
+The skills `loopwright-flow`, `loopwright-fix` and `loopwright-explore` start only when you name them, by the setting Claude Code, pi and Codex have for this. The other seven are also called by these, so their descriptions, like those of the four agents, ask the model to use them only then. Junie gets the descriptions only.
+
+When loopwright cannot tell the sessions apart, the hooks act in every session of the folder:
+
+- A command without a session id started, continued or moved on the task, or the task's state was written by a version that recorded no sessions. This holds until the task is closed.
+- A hook gets no session id from the tool.
+
+Limits:
+
+- Junie gives its shell commands no session id, so a task it works on holds every session of the folder.
+- A copied or cleared conversation has a new id: it is not a working session until it continues the task.
+- A tool started from another one's shell, such as Codex inside Claude Code, records both ids, so the outer session counts as a working session too.
+
 Each verdict also records the reviewed code as a git object in the repo's object store, so the next review round can see what changed; files inside submodules and nested git repos are recorded as ordinary files under their path, and `lw.mjs review-diff --base` shows the whole change since the base commit the same way. Nothing in your working tree, index or branches changes, and if git has cleaned the object up, or the last verdict was for another scope (another slice, or the whole branch), the next round is a full review.
 
 ## Plain words in messages to you
 
 Every skill tells the agent to read one shared rules file, `prompts/user-messages.md` in the installed loopwright directory, once per conversation and before its first message to you. After compaction, context restore and the compaction instructions point the agent back to it. This part works on Claude Code, Codex, Junie and pi.
 
-On Claude Code only, the question check adds a hook on `AskUserQuestion`. While a task is active it reads each question, header, and option label and description. It sends the question back to the agent, before you see it, when the text holds a task id that the active task file defines, such as `AC3`, `D2`, `A1`, `S2`, `R1` or `U1`, with no plain description before it; `S3` in a question about Amazon S3 passes unless the task has a slice S3. Glossary terms such as stop gate or fix round always pass.
+On Claude Code only, the question check adds a hook on `AskUserQuestion`. In a working session, while a task is active, it reads each question, header, and option label and description. It sends the question back to the agent, before you see it, when the text holds a task id that the active task file defines, such as `AC3`, `D2`, `A1`, `S2`, `R1` or `U1`, with no plain description before it; `S3` in a question about Amazon S3 passes unless the task has a slice S3. Glossary terms such as stop gate or fix round always pass.
 
-Text in brackets, parentheses or backticks is not checked, so the label may follow the plain description. The denial quotes the text and names the rules file, and the agent asks again. Claude Code labels every blocked hook call "hook error"; the question check, the locked-test guard and the stop gate block with Claude Code's JSON answer, so that line no longer carries the hook's command path. Codex and Junie show the reason from stderr as before, and pi gives it to the agent as the answer to the blocked call. After 2 denials in a row the next attempt goes through, so a question is never stuck. The check allows silently when no task is active, under `LOOPWRIGHT_HOOKS=off`, on unreadable input, and for any other tool.
+Text in brackets, parentheses or backticks is not checked, so the label may follow the plain description. The denial quotes the text and names the rules file, and the agent asks again. Claude Code labels every blocked hook call "hook error"; the question check, the locked-test guard and the stop gate block with Claude Code's JSON answer, so that line no longer carries the hook's command path. Codex and Junie show the reason from stderr as before, and pi gives it to the agent as the answer to the blocked call. After 2 denials in a row the next attempt goes through, so a question is never stuck. The check allows silently when no task is active, in a session that is not a working session, under `LOOPWRIGHT_HOOKS=off`, on unreadable input, and for any other tool.
 
 Limits:
 
@@ -124,7 +143,7 @@ A candidate is a hint, not an error. The report looks for three kinds, in the fi
 
 ## Questions that are interrupted
 
-`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
+`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. In a session that does not work on the task, `--aside` and `resume` change nothing and say so. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
 
 Handing a new goal to another worktree always sets the open wait aside. Skills never end that wait with `resume`: a `resume` during it is the answer to the original question, and ends both.
 
@@ -173,7 +192,7 @@ To have one locked test edited in Build or Review without going back, ask for it
 
 When an approved pull changes a locked test, `brief` lists it under `pulledLocks`: the file no longer matches its lock and a commit on the upstream branch changed it. It is recorded when the task's base commit moves to the pulled commits, and when the base is kept after a pull. The task goes back to the tester for those files only, who checks each still tests its acceptance criteria, edits only what the pull broke, and re-locks it; the re-lock is accepted under the pull decision, so it is not reported as blocking. A locked test edited by hand, or only in the task's own or local-only commits, is never listed there and stays in `changed`.
 
-`lw.mjs park` (the `/loopwright-park` command) writes a task stub and a follow-up line only; it never changes worktree state or the history, so locks and the stop gate are unaffected.
+`lw.mjs park` (the `/loopwright-park` command) writes a task stub and, in a working session, a follow-up line only; it never changes worktree state or the history, so locks and the stop gate are unaffected.
 
 `lw.mjs explore` (the `/loopwright-explore` command) writes only a run folder under `.loopwright/explore/`; it never touches worktree state or the history, so locks and the stop gate are unaffected.
 

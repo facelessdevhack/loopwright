@@ -685,6 +685,16 @@ export function sessionRole(input) {
 }
 
 /**
+ * Whether a session known by `ids` works on the task of `state`, also when that cannot be told: no id, or no record
+ * of sessions (a command without an id worked on the task, or its state is older than the record).
+ */
+export const worksOn = (state, ids) => !state.sessions || !ids.length || ids.some((id) => state.sessions.includes(id));
+
+/** Whether the hooks act on the task of `state` in the session of `input`: one that works on it, or a helper. */
+export const hooksAct = (state, input) =>
+  sessionRole(input) !== undefined || worksOn(state, input.session_id ? [input.session_id] : []);
+
+/**
  * The `lw.mjs context` arguments for a hook's session; none for the scout, which has no starting context. The hook
  * cannot tell which pass a reviewer runs, so it gets the one that shows no other role's texts.
  */

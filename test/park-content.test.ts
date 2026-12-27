@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contentRoot } from '../src/core/content.js';
-import { createTempGitRepo, readSkill, runCli } from './helpers.js';
+import { createTempGitRepo, lines, readSkill, runCli } from './helpers.js';
 
 const section = (body: string, heading: RegExp) => {
   const parts = body.split(/^(?=## )/m);
@@ -58,6 +58,16 @@ describe('park skill', () => {
     expect(body).toContain('resume');
     expect(body).toMatch(/build/i);
     expect(body).toMatch(/review/i);
+  });
+
+  it('ends without resuming or loading the task of another session', () => {
+    const ending = lines(
+      readSkill('park'),
+      /does not work on A\b/,
+      /\bend here\b/,
+      /\bneither resume\b.*\bnor load\b.*context main/,
+    );
+    expect(ending).not.toEqual([]);
   });
 });
 

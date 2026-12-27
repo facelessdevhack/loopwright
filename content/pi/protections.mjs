@@ -64,9 +64,10 @@ export default function protect(pi, role) {
       if (!active) return;
       // Read before waiting: ctx throws once the session is replaced.
       const { cwd, hasUI, ui } = ctx;
+      const session_id = ctx.sessionManager.getSessionId();
       const warn = (text) => (hasUI ? ui.notify(text, 'warning') : console.error(text));
       const run = async (script, input) => {
-        const result = await runHook(script, { cwd, ...input }, role);
+        const result = await runHook(script, { cwd, session_id, ...input }, role);
         if (!result.blocked && result.stderr) warn(result.stderr);
         return result;
       };

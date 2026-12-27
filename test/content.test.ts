@@ -110,7 +110,8 @@ describe('content', () => {
 
   describe('skills', () => {
     it('every skill exists and no TODO-BODY remains in content/skills', () => {
-      expect(listContent('skills')).toEqual([...SKILLS].sort().map((n) => `loopwright-${n}/SKILL.md`));
+      const skillFiles = listContent('skills').filter((f) => f.endsWith('SKILL.md'));
+      expect(skillFiles).toEqual([...SKILLS].sort().map((n) => `loopwright-${n}/SKILL.md`));
       for (const f of listContent('skills')) expect(readContent(`skills/${f}`), f).not.toContain('TODO-BODY');
     });
 

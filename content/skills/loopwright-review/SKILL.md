@@ -1,6 +1,6 @@
 ---
 name: loopwright-review
-description: Use after a loopwright Build, to have a separate reviewer judge the change against the task file, locked tests and standards, run the fix loop, and record the verdict.
+description: Use only when the user names this skill or another loopwright skill calls it. For the time after a loopwright Build. Has a separate reviewer judge the change against the task file, locked tests and standards, runs the fix loop, and records the verdict.
 ---
 # loopwright review
 

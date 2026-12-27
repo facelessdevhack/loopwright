@@ -57,8 +57,10 @@ export default function setup(): () => void {
   removeDeadRunRoots(base);
   const root = mkdtempSync(join(base, `${PREFIX}${process.pid}-`));
   for (const key of ['TMPDIR', 'TEMP', 'TMP']) process.env[key] = root;
-  // A test run started inside a role launch would otherwise inherit its stop gate exemption.
-  delete process.env['LOOPWRIGHT_ROLE'];
+  // A test run started inside a role launch would otherwise inherit its stop gate exemption, and one started from a
+  // session would take that session for the one that works on each test's task.
+  for (const name of ['LOOPWRIGHT_ROLE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'PI_SESSION_ID'])
+    delete process.env[name];
   // A codex that always fails comes first on PATH, so no test reaches the real one; tests that need a listing use their own PATH.
   const bin = join(root, 'no-codex');
   mkdirSync(bin);

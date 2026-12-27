@@ -1,6 +1,7 @@
 ---
 name: loopwright-flow
-description: Use to run or resume the whole loopwright loop (Plan, Test, Build, Review, Done) for a task, stopping at every point where the user must decide.
+description: Use only when the user names this skill. Runs or resumes the whole loopwright loop (Plan, Test, Build, Review, Done) for a task, stopping at every point where the user must decide.
+disable-model-invocation: true
 ---
 # loopwright flow
 
@@ -20,7 +21,7 @@ When the user insists on something a loopwright rule refuses, at any point, foll
 ## Resume
 
 `node "{{LW_HOME}}/hooks/lw.mjs" status`:
-- Prints a task, and the user gave a new goal → the worktree is occupied: follow "Goal intake" below, never continue the task unasked. Prints a task, and no goal or the goal is that task → run `node "{{LW_HOME}}/hooks/lw.mjs" context main`: the starting context, with the next step, or the question still open (ask it again; one with a saved answer is not asked again), the goal, settings, criteria, open work items, decisions, saved findings and handoff note; `node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not read the whole task file. It prints a long one in parts: run the command each part ends with until you have read all parts, before you go on. Continue with the next step it names (plan: `loopwright-plan` resumes the open plan; review: count rounds from the review log, which `node "{{LW_HOME}}/hooks/lw.mjs" log` prints).
+- Prints a task, and the user gave a new goal → the worktree is occupied: follow "Goal intake" below, and never continue the task or load it with `context main` unasked. Prints a task, and no goal or the goal is that task → run `node "{{LW_HOME}}/hooks/lw.mjs" context main`: the starting context, with the next step, or the question still open (ask it again; one with a saved answer is not asked again), the goal, settings, criteria, open work items, decisions, saved findings and handoff note; `node "{{LW_HOME}}/hooks/lw.mjs" show <id>…` prints a left-out item in full. Do not read the whole task file. It prints a long one in parts: run the command each part ends with until you have read all parts, before you go on. Continue with the next step it names (plan: `loopwright-plan` resumes the open plan; review: count rounds from the review log, which `node "{{LW_HOME}}/hooks/lw.mjs" log` prints).
 - "no active task" → `grep -lE "^([^ ]+ )?status: active" <lw>/tasks/*.md`.
   - One or more files → ask the user which one (or a new task). For the chosen file, offer to rebuild state from it: `node "{{LW_HOME}}/hooks/lw.mjs" start tasks/<file>.md --base <base commit from its header>`, then `node "{{LW_HOME}}/hooks/lw.mjs" stage <stage from its header>`. Locked-test hashes are lost with the state: if the task already has acceptance tests and is past Test, tell the user; re-lock the test files named in its AC lines (`stage test`, `lock <files>`, then `stage <stage>`) only if the user confirms they are unchanged.
   - None, or the user wants a new task → continue below.
@@ -44,7 +45,7 @@ First step, before any question or message: if `node "{{LW_HOME}}/hooks/lw.mjs" 
   It prints `{worktree, branch, base, stub, installMissing}`. Planning happens in the new session, from the stub, not here.
 - `installMissing` true → the new worktree lacks the repo-mode install: say so and print `npx loopwright update` (run in that folder) before the start command.
 - Start command, by tool: Claude `cd <path> && claude "/loopwright-flow"`; Codex `cd <path> && codex '$loopwright-flow'`; Junie `cd <path>`, then start Junie and run `/loopwright-flow`; pi: see the pi rules. This session does not change directory; the user starts the new session.
-- A question of this worktree's task was open before the intake → once the start command is printed, ask it again with the options `lw.mjs context main` prints (a running Codex review has no question, and a question with a saved answer is not asked again).
+- A question of this worktree's task was open before the intake, and `await-user --aside` did not say that this session does not work on the task → once the start command is printed, ask it again with the options `lw.mjs context main` prints (a running Codex review has no question, and a question with a saved answer is not asked again).
 
 ## Run
 
@@ -58,7 +59,7 @@ Follow each stage skill in turn (Claude Code `/loopwright-<stage>`, Codex `$loop
 
 A "fresh session" answer (at the plan confirmation, or to the offer below) ends the turn after the stage is advanced; the next session resumes from `status` and the starting context, as in Resume.
 
-Exploring is not a stage of the loop: to understand an unfamiliar codebase before any task, run `loopwright-explore` (`/loopwright-explore [folder]`).
+Exploring is not a stage of the loop: to understand an unfamiliar codebase before any task, the user runs `loopwright-explore` (`/loopwright-explore [folder]`).
 
 Cleaning up the instruction files is not a stage either: run `loopwright-tidy` (`/loopwright-tidy`) when the user asks for it.
 

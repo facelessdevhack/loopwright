@@ -1,6 +1,7 @@
 ---
 name: loopwright-explore
-description: Use to understand an unfamiliar codebase, or one folder of it. Produces a newcomer walkthrough where every claim and diagram edge cites path:line and a blind checker has tried to disprove each one.
+description: Use only when the user names this skill. For understanding an unfamiliar codebase, or one folder of it. Produces a newcomer walkthrough where every claim and diagram edge cites path:line and a blind checker has tried to disprove each one.
+disable-model-invocation: true
 ---
 # loopwright explore
 

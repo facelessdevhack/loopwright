@@ -1,6 +1,6 @@
 ---
 name: loopwright-reviewer
-description: Reviews a change against its task file, standards and locked tests, and returns a JSON verdict with only proven findings, sorted by whether they start a fix round. Never edits code.
+description: Use only when a loopwright skill calls for it. Reviews a change against its task file, standards and locked tests, and returns a JSON verdict with only proven findings, sorted by whether they start a fix round. Never edits code.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
