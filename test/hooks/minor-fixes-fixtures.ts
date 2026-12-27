@@ -1,3 +1,5 @@
+import { expect } from 'vitest';
+import { runLw } from './helpers.js';
 import { write } from './lw-write-helpers.js';
 import { largeSession, sessionCopy, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
@@ -22,6 +24,12 @@ export function answerMinor(s: Session, answer: string) {
   s.lw('await-user', 'minor findings');
   s.lw('resume');
   return progressOf(write(s.repo, minorAnswer(answer), answer));
+}
+
+export function nothingToBuild(s: Session, ...role: string[]) {
+  const r = runLw(s.repo, ['brief', ...role]);
+  expect(r.code, r.stderr).toBe(0);
+  return JSON.parse(r.stdout).nothingToBuild;
 }
 
 /** A large task with every slice passed, before the whole-branch review. */
