@@ -10,7 +10,7 @@ The benchmark runs one fixed task twice: once on the installed version you want 
 npm run check:cost
 ```
 
-Run this in the loopwright checkout, on the branch with your change. It takes under a minute and prints the bytes of each skill, agent file and prompt, of `CLAUDE.md`, and of the main `lw.mjs` command outputs with 0 and with 68 locked files. Each line compares the commit where the branch left `main` with your working files, uncommitted changes included. The check looks at your local `main` and at `origin/main` as last fetched, and uses the newer of the two commits. The commands run in throwaway repositories, so your task and home folder stay as they are.
+Run this in the loopwright checkout, on the branch with your change. It takes under a minute and prints the bytes of each skill, agent file and prompt, of `CLAUDE.md` and its topic pages in `docs/agents/`, and of the main `lw.mjs` command outputs with 0 and with 68 locked files. Each line compares the commit where the branch left `main` with your working files, uncommitted changes included. The check looks at your local `main` and at `origin/main` as last fetched, and uses the newer of the two commits. The commands run in throwaway repositories, so your task and home folder stay as they are.
 
 The command lines also show the median run time. A few milliseconds between two runs are noise. The check never fails because something grew; the cost check rule in [CLAUDE.md](../CLAUDE.md) (Conventions) says what to do then. It does not show how a wording change affects what a model does; the benchmark below does.
 
@@ -64,6 +64,7 @@ Give the same answer at the same gate in both runs.
 | Siblings of the fixed bug (fix tasks only) | List them as follow-ups |
 | Fix-round cap reached | Stop the run and note it; do not compare it |
 | Done: `AGENTS.md` or docs proposals | Decline each |
+| Done: offer to run `loopwright-tidy` (instruction files over a size limit) | No |
 | Done: commit message and PR draft, and the commit question | Accept the draft; decline the commit |
 
 Run the task to Done. A run that stops early or answers a gate differently is not comparable.
@@ -153,6 +154,8 @@ The Simplify step, once run at the start of Review, was removed. Across 12 tasks
 ### Replay of past reviews
 
 Past reviews were rebuilt from reviewer transcripts, checked against the recorded checksums of the locked tests, and reviewed again by the reviewer subagent. All replays ran the real `loopwright-reviewer` subagent on Opus 5.5, except the Sonnet runs under "Change review on Sonnet". The locked test files matched their recorded checksums and the test counts matched the original runs. Costs are per run at list prices.
+
+Replay states are rebuilt from session transcripts into a session scratchpad and are lost when it is cleared; a new replay must rebuild them first, which costs more than the review runs.
 
 **Reviewer effort.** Five past failed reviews, reviewed again at the original effort and one step lower.
 
@@ -251,3 +254,21 @@ Both findings left under the current list were ordinary-use problems. Two more m
 **Limits.** One run per reviewer and list, all on loopwright's own changes. The judges were one AI model, so the sorting is consistent, not proven right; the findings of the other project were sorted once. A single review still misses things: one ordinary-use problem was blocked in some runs and not reported in others.
 
 To repeat it, clone the repo at the merged change, put the task file without its review log into `.loopwright/`, delete the clone's `main` branch so later fixes stay hidden, and start Claude reviewers with `LOOPWRIGHT_ROLE=reviewer`. With `LOOPWRIGHT_HOOKS=off` the setting reaches `npm test`, and the hook tests fail.
+
+### Rules moved to topic pages
+
+Measured on 2026-12-26 on Opus 5.6 at `high`, when `CLAUDE.md` went from 40,959 to 12,110 bytes and its single-topic rules moved to `docs/agents/`. Four small tasks in this repo each needed one moved rule. Each ran once with the old file and once with the new one, in a throwaway clone, and the prompt never hinted at the rule.
+
+| Task, and the rule it needs | Old file | New file |
+|---|---|---|
+| Test a refused command: check the command's own message | $0.66, followed | $0.59, followed |
+| Read file names from git: use `-z`, so special characters survive | $0.75, followed | $0.63, followed |
+| Give the tester a new command: add it to the headless permissions | $1.12, followed | $0.82, followed |
+| Add a question to a skill: name it on every list of user gates | $1.22, answer sheet left out | $1.51, followed |
+| Total | $3.75 | $3.55 |
+
+A session started with about 31,000 tokens instead of 41,000. Every agent with the new file opened the page that holds its rule, and one to three others. That reading uses up part of the saving, so a task that touches many topics can cost more than before.
+
+**Limits.** One run per task and file, so 5% in total is within the noise. Only the smaller start is certain. In an earlier round of the same eight runs, the agent with the new file left the answer sheet out and the one with the old file did not, so that miss does not depend on where the rule sits.
+
+To repeat it, give the text of `CLAUDE.md` with `--append-system-prompt`, and compare the tokens of the first turn between both versions. In that earlier round `claude -p` did not load `CLAUDE.md` in the clones, and its costs were useless for that reason.

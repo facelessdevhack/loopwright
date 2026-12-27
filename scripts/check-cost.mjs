@@ -4,7 +4,17 @@
 //
 // Usage: npm run check:cost
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -23,6 +33,8 @@ const COMMANDS = [
 ];
 // Commands print their own paths, so all versions and lock counts get folder names of the same length.
 const VERSIONS = ['old', 'new'];
+// The topic pages CLAUDE.md links; a version from before they existed lacks the folder.
+const TOPIC_PAGES = 'docs/agents';
 
 /** The commit where the checked-out branch left main: the local one or origin's as last fetched, whichever is newer. */
 export function baseCommit(repo) {
@@ -40,21 +52,22 @@ function copyVersions(repo, base, root) {
   const index = { GIT_INDEX_FILE: join(root, 'index') };
   git(repo, ['read-tree', base], index);
   git(repo, ['checkout-index', '--all', `--prefix=${old}/`], index);
-  for (const path of ['content', 'CLAUDE.md']) cpSync(join(repo, path), join(now, path), { recursive: true });
+  const paths = ['content', 'CLAUDE.md', ...(existsSync(join(repo, TOPIC_PAGES)) ? [TOPIC_PAGES] : [])];
+  for (const path of paths) cpSync(join(repo, path), join(now, path), { recursive: true });
 }
 
-/** The bytes of each skill, agent file and prompt, and of CLAUDE.md, in one version's folder. */
+/** The bytes of each skill, agent file and prompt, of CLAUDE.md and of its topic pages, in one version's folder. */
 export function fileSizes(version) {
-  const content = join(version, 'content');
-  const files = ['skills', 'agents', 'prompts'].flatMap((folder) =>
-    readdirSync(join(content, folder), { recursive: true, withFileTypes: true })
+  const sizes = (root, folder) =>
+    readdirSync(join(root, folder), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name)),
-  );
-  return {
-    'CLAUDE.md': statSync(join(version, 'CLAUDE.md')).size,
-    ...Object.fromEntries(files.map((file) => [relative(content, file).replaceAll('\\', '/'), statSync(file).size])),
-  };
+      .map((entry) => join(entry.parentPath, entry.name))
+      .map((file) => [relative(root, file).replaceAll('\\', '/'), statSync(file).size]);
+  return Object.fromEntries([
+    ['CLAUDE.md', statSync(join(version, 'CLAUDE.md')).size],
+    ...['skills', 'agents', 'prompts'].flatMap((folder) => sizes(join(version, 'content'), folder)),
+    ...(existsSync(join(version, TOPIC_PAGES)) ? sizes(version, TOPIC_PAGES) : []),
+  ]);
 }
 
 /** Runs a program to its end in `cwd`, with a home folder of its own and no setting of the user's git or loopwright. */

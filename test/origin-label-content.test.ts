@@ -4,7 +4,10 @@ import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
 const SOURCES = ['Planner', 'Reviewer', 'Tester', 'Implementer', 'User', 'Main thread'];
 
 const FILES = [
-  ...['flow', 'plan', 'fix', 'park', 'explore', 'test', 'build', 'review', 'done'].map((n) => [n, readSkill(n)]),
+  ...['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'].map((n) => [
+    n,
+    readSkill(n),
+  ]),
   ...['scout', 'tester', 'implementer', 'reviewer'].map((n) => [n, readContent(`agents/${n}.md`)]),
 ] as [string, string][];
 

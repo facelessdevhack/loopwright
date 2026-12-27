@@ -75,6 +75,19 @@ When Done closes a task in a linked worktree, it offers `lw.mjs carry`, which co
 
 The walkthrough goes under `.loopwright/explore/<date>-<scope>/walkthrough.md`, which is gitignored. It opens with what the system is, defines its words, then shows a context diagram and a component diagram before any detail. Runs resume from the files in that folder after an interruption; `lw.mjs explore "<folder>" --new` abandons an unfinished run and starts another. Copy the walkthrough into the repo yourself when you judge it good enough. That offer is withheld while a task is in `test`, `build` or `review`, so the copy does not join that task's diff.
 
+## Keeping instruction files short
+
+The files that tell agents how to work in your repository (`AGENTS.md`, `CLAUDE.md` and the docs they link) tend to grow with every lesson. A tool loads the main ones in every session, so each entry nobody needs costs tokens and attention. `/loopwright-tidy` cleans them up. Run it at any time, with or without a task; Done offers it when the files a tool loads at the start pass a [size limit](enforcement.md#size-of-instruction-files).
+
+1. The state tool measures the files and lists missing paths, links and npm scripts, and entries repeated word for word. This needs no model.
+2. The agent asks four questions about each entry: can an agent see it in the code, can a tool check it, does it matter only in one area, or does it belong in the main file?
+3. You see one list that says what to keep, move to a linked doc, turn into a check, merge or delete, each with its reason, and approve all changes, some or none.
+4. Only the approved entries change; the whole file is never rewritten. An entry that a test, lint rule or hook could replace stays until that check exists, and you can save the check as a stub.
+
+The changes stay in your working tree; those made at Done join the commit you approve there. While a task is in Test, Build or Review, the changes would join its diff, so the agent says so first. While Codex reviews in the background, it makes the approved changes only after that review has ended.
+
+At Done, a new lesson is compared with the entries and linked docs you already have: it extends or replaces an entry where it can, and adds a line only when nothing fits.
+
 ## Plan, step by step
 
 Plan runs in your main thread. Nothing is built until you confirm.
@@ -211,10 +224,12 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 - New upstream commits found before Plan and Build (Build asks only when they touch the task's files or feature).
 - A moved branch: at the start of Build and Review, new commits since the task's base commit that are already on the upstream branch and that loopwright did not make (once per HEAD): whether they are pulled commits, left out of the review, or this task's own.
 - Going back from Done: when you say at a Done question that something needs fixing, it asks whether to go back to Plan, go back to Test, or stay in Done.
+- At Done, when your instruction files pass a size limit: it offers to run `/loopwright-tidy` now, or not.
+- In `/loopwright-tidy`: you approve all changes in its list of entries, only some, or none.
 - Each `AGENTS.md` or docs change, the commit message and PR draft, and the commit question at Done: commit with that message, or not.
 - Before a push, a PR or any other operation on your remote that you asked for: it names exactly what it will do (for a push every commit, the remote and the branch, and which commits have not passed a review) and does it only after your yes. This also works after a task is closed.
 
-When you park work, explore code, insist on an override, ask for a remote operation or bring a new goal while one of these questions is open, the question is kept and asked again afterwards, also when the session ends in between.
+When you park work, explore code, tidy the instruction files, insist on an override, ask for a remote operation or bring a new goal while one of these questions is open, the question is kept and asked again afterwards, also when the session ends in between.
 
 Your answer to one of these questions in Test, Build, Review or Done is saved before the task moves on. When the session ends right after it, the next one acts on the answer and asks only what is still open. The same holds for your yes to an override or to a remote operation; before a remote operation the new session checks that the branch is unchanged and the operation has not run yet, and asks you again when it cannot tell. The fresh session offer is the exception: a new session that finds it without an answer goes on with the next stage. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 

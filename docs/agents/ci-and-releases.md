@@ -1,0 +1,9 @@
+# CI and releases
+
+CI: `.github/workflows/ci.yml` runs typecheck + format:check + tests on every PR and push to `main`, on Node 22.14 (`engines` floor), 24, 26; Windows runs the test files in two halves. Read `docs/ci-test-times.md` before changing how CI runs the tests or how they build repositories: it holds the timings, the reasons and the rejected options. `.github/dependabot.yml` opens weekly, cooldown-delayed PRs for npm and Actions. Pin actions to commit SHAs with a `# vX.Y.Z` comment; a test fails on any unpinned `uses:` in any workflow, including ones pasted from app templates. Resolve the SHA with `git ls-remote <repo> 'refs/tags/vX.Y.Z^{}'`: an annotated tag's own SHA is not the commit. Keep `npm ci --ignore-scripts`. Dependabot PRs are reviewed and merged by hand, never auto-merged.
+
+To run CI (such as the Windows jobs) before there is a pull request, push a temporary commit to a temporary branch that adds this branch to the `push` branches in `ci.yml`; ask before the push, make the commit with a separate git index so the working branch stays untouched, and delete the branch afterwards.
+
+`.github/workflows/format.yml` pushes a `npm run format` commit to same-repo, non-Dependabot PR branches using the `FORMAT_PUSH_TOKEN` secret (fine-grained PAT, this repo only, Contents read/write); without the secret it only warns. `ci.yml` still gates on `format:check`.
+
+Releases: `main` is PR-only. Release = merged PR bumping `package.json` `version` (`npm version patch --no-git-tag-version`). After `ci.yml` passes on `main`, `.github/workflows/publish.yml` (`workflow_run`) runs for a version with no GitHub release: `npm stage publish` via OIDC (skipped if already on npm), then creates the `vX.Y.Z` tag and GitHub release. A maintainer approves the staged version on npmjs.com with 2FA. See docs/releasing.md.

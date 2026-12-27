@@ -187,11 +187,11 @@ describe('Plan ledger', () => {
   });
 });
 
-describe('Done knowledge step', () => {
-  it('links instead of restating a fact already in the repo docs or contract', () => {
-    const text = readSkill('done');
-    expect(text).toMatch(/already stated in[^\n]*(docs|contract)/i);
-    expect(text).toMatch(/link instead of restating/i);
+describe('the shared prompt for instruction files', () => {
+  it('links instead of restating a fact already in the contract or the docs', () => {
+    expect(readContent('prompts/instruction-files.md')).toMatch(
+      /\bcontract\b[^\n]*\bdocs\b[^\n]*link instead of restating/i,
+    );
   });
 });
 

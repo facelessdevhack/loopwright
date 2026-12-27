@@ -77,6 +77,7 @@ Run a single stage, or the whole loop with `flow`. In Codex, use `$` instead of 
 | `/loopwright-fix` | Fix a bug: a repro test is locked first, then the root cause is fixed |
 | `/loopwright-park` | Capture work found mid-task as a startable stub, without growing the current task |
 | `/loopwright-explore` | Understand an unfamiliar codebase: a verified walkthrough, written under `.loopwright/` |
+| `/loopwright-tidy` | Clean up `AGENTS.md`, `CLAUDE.md` and the docs they link: you approve each change from one list |
 | `/loopwright-plan` | Plan stage |
 | `/loopwright-test` | Test stage |
 | `/loopwright-build` | Build stage |

@@ -34,7 +34,9 @@ describe('review round numbers never restart after a scope change', () => {
     expect(writer).toMatch(/never restart|do not restart|not restart|keep counting|keep their numbering/i);
   });
 
-  it('CLAUDE.md no longer says round ids repeat after a scope change', () => {
-    expect(readRepoFile('CLAUDE.md')).not.toContain('round ids repeat per scope and after a scope change');
+  it('the page about task files does not say round ids repeat after a scope change', () => {
+    expect(readRepoFile('docs/agents/task-files.md')).not.toContain(
+      'round ids repeat per scope and after a scope change',
+    );
   });
 });

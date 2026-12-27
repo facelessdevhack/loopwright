@@ -104,11 +104,31 @@ What a command prints goes into the agent's conversation, so only `lw.mjs status
 
 `status` also has `reopened`: the target and reason of the last go-back while no Build or Review has followed it, else `null`.
 
+## Size of instruction files
+
+`lw.mjs instructions` reports how large the files are that tell agents how to work in your repository. It works without a task and without `.loopwright/`, changes nothing, takes no words or flags, and exits 0 when a limit is passed. It prints JSON:
+
+| Field | Holds |
+| --- | --- |
+| `tools` | for `claude`, `codex`, `junie` and `pi`: the `files` the tool loads when a session starts in the repository's top folder, each with its `bytes`, their `total`, and `limitsPassed` |
+| `linkedDocs` | the Markdown files that those files link or name in backticks, with their `bytes`; agents open them on demand, so they count toward no total |
+| `candidates` | entries worth a look, each with its `kind`, `file`, `line` and `text` |
+
+The limit is 16 KiB for every tool. For Codex the report also names 32 KiB, where Codex stops loading more by default. Files imported with `@path` count for Claude Code, up to four hops, and a file reached twice counts once. Personal files such as `~/.claude/CLAUDE.md` or `CLAUDE.local.md` never count and are never listed or searched for candidates, also when a repository file imports or links them, and neither do Claude Code rules for some paths only or anything outside the repository.
+
+A candidate is a hint, not an error. The report looks for three kinds, in the files a tool loads at the start and in the docs they link directly:
+
+- `missing path`: a link, import, or path in backticks or a shell block that does not exist. A file name without a slash counts when it stands alone or is an argument of a command, such as `node setup.js`, and the repository has a file with that extension; words after a package manager's command, such as `npm install chart.js`, do not count. A link or import is looked up from the folder of its file. An import counts only with a file extension, because `@alice` or `@types/node` in plain text is a mention or a package. A path in backticks or a shell block exists when any folder of the repository holds it, so `hooks/start.mjs` also stands for `src/hooks/start.mjs`; a file that moved is therefore not listed when its old path still matches the end of the new one. Imports, and paths in backticks or a shell block, are left out when git ignores them, such as build output; links are listed even then.
+- `missing npm script`: `npm run <name>` for a script that the top folder's `package.json` does not have. When that file is damaged, a warning names it and the rest of the report is still printed.
+- `repeated entry`: a list item or paragraph that occurs more than once word for word, listed at every place, with a text over 60 characters cut to its start. Entries that repeat only because two files have identical content are left out.
+
 ## Questions that are interrupted
 
-`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
+`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
 
 Handing a new goal to another worktree always sets the open wait aside. Skills never end that wait with `resume`: a `resume` during it is the answer to the original question, and ends both.
+
+A new session does not go on with a `/loopwright-tidy` run that an earlier session left unfinished: without another open question, the starting context names the task's next step.
 
 `stage`, `reopen` and `verdict` clear the open wait and every one set aside, so an old question never comes back after the task has moved on.
 
@@ -126,7 +146,7 @@ A starting context of 30,000 characters or more is printed in parts, because Cla
 
 `lw.mjs save report|findings|note` saves the implementer's report, a review verdict or the handoff note from stdin, and `lw.mjs saved report|findings|note` prints it. They live under `.loopwright/saved/`, one folder per task, marked with slice and review round. Each save replaces the last of its kind, except that the verdicts of one review round are kept together. A verdict that does not fit `schemas/verdict.json` and a note over 1,500 characters are refused. So is the result of a reviewer that could not load its starting context and may only answer with a verdict (`pass` false, its one blocking finding naming the `lw.mjs context reviewer` command); the refusal gives the reason, and `codex-review` prints such a result without saving it. They survive a go-back and a forced restart, and Done deletes the finished task's own.
 
-`lw.mjs save answer` keeps an answer of yours that a session could lose: to a single review finding, a commit question (with the approved message), a moved branch, upstream changes, a blocked check that cannot run, a question of the Test stage, siblings you want as follow-ups only, or your yes to a remote operation with what it covers. The skills run it while the task still waits, and `resume` only after it. Answers add up, `lw.mjs saved answers` prints them word for word, and `main` shows them under "Saved answers" with the instruction to act on them instead of asking again. A `verdict`, a commit, `mark S<n> passed`, a go-back and a move to another stage drop them. Running `stage` again for the current stage keeps them. The yes to a remote operation is also dropped when its wait ends: by the `resume` after the operation, by `stage` for the current stage, or by another `await-user` that replaces it. At the fix-round cap a saved answer does not end the wait, because each answer there has its own command.
+`lw.mjs save answer` keeps an answer of yours that a session could lose: to a single review finding, a commit question (with the approved message), a moved branch, upstream changes, a blocked check that cannot run, a question of the Test stage, Done's offer to clean up the instruction files, siblings you want as follow-ups only, or your yes to a remote operation with what it covers. The skills run it while the task still waits, and `resume` only after it. Answers add up, `lw.mjs saved answers` prints them word for word, and `main` shows them under "Saved answers" with the instruction to act on them instead of asking again. A `verdict`, a commit, `mark S<n> passed`, a go-back and a move to another stage drop them. Running `stage` again for the current stage keeps them. The yes to a remote operation is also dropped when its wait ends: by the `resume` after the operation, by `stage` for the current stage, or by another `await-user` that replaces it. At the fix-round cap a saved answer does not end the wait, because each answer there has its own command.
 
 | Starting context of | Handoff note | Review findings | Implementer report |
 | --- | --- | --- | --- |
@@ -156,6 +176,8 @@ When an approved pull changes a locked test, `brief` lists it under `pulledLocks
 `lw.mjs park` (the `/loopwright-park` command) writes a task stub and a follow-up line only; it never changes worktree state or the history, so locks and the stop gate are unaffected.
 
 `lw.mjs explore` (the `/loopwright-explore` command) writes only a run folder under `.loopwright/explore/`; it never touches worktree state or the history, so locks and the stop gate are unaffected.
+
+`/loopwright-tidy` runs `lw.mjs instructions`, which only reads. That only approved entries change is an instruction to the agent, not something a hook checks; `git diff` shows what changed.
 
 `lw.mjs start` refuses a task file whose `worktree:` header names another worktree, and the skills send such a task to its start command. This safety net has a gap: `lw.mjs` sees only the folder it runs in, not the session's folder. An agent that `cd`s into another worktree and runs `lw.mjs` there passes the check, because the header then names the worktree it runs in; so does a session that stayed in the old worktree and starts a fresh task there. Start the new session with the printed `cd` command.
 

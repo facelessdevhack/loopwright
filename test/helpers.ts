@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -33,6 +33,14 @@ export { readContent };
 export const readSkill = (name: string): string => readContent(`skills/loopwright-${name}/SKILL.md`);
 
 export const readRepoFile = (rel: string): string => readFileSync(join(root, rel), 'utf8');
+
+/** The pages of docs/ and docs/agents/ by their path from the repo root; docs/superpowers/ holds old plans. */
+export const docPages = (): string[] =>
+  ['docs', 'docs/agents'].flatMap((dir) =>
+    readdirSync(join(root, dir))
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => `${dir}/${name}`),
+  );
 
 export function readJson(path: string): any {
   return JSON.parse(readFileSync(path, 'utf8'));

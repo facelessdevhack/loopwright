@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readContent } from './helpers.js';
+import { docPages, readContent } from './helpers.js';
 
 const root = join(__dirname, '..');
 const GLOSSARY = join(root, 'content/prompts/glossary.md');
@@ -32,9 +32,7 @@ const scanned = (): string[] => [
   ...walk(join(root, 'content')),
   ...walk(join(root, 'src')),
   join(root, 'README.md'),
-  ...readdirSync(join(root, 'docs'))
-    .filter((n) => n.endsWith('.md'))
-    .map((n) => join(root, 'docs', n)),
+  ...docPages().map((page) => join(root, page)),
   join(root, 'CLAUDE.md'),
 ];
 

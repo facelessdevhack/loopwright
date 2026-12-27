@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { listContent, renderTemplate } from '../src/core/content.js';
 import { parseAgentSource } from '../src/generate/agents.js';
-import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
+import { docPages, lines, readContent, readRepoFile, readSkill } from './helpers.js';
 
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
 const agent = (role: string) => parseAgentSource(role, readContent(`agents/${role}.md`));
 
-const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'test', 'build', 'review', 'done'];
+const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'];
 function skillMeta(name: string): { name?: string; description?: string; body: string } {
   const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readSkill(name));
   if (!m) throw new Error(`${name}: missing frontmatter`);
@@ -321,9 +321,7 @@ describe('cross-agent rename', () => {
       ...files(root + 'content'),
       root + 'README.md',
       root + 'CLAUDE.md',
-      ...readdirSync(root + 'docs')
-        .filter((n) => n.endsWith('.md'))
-        .map((n) => root + 'docs/' + n),
+      ...docPages().map((page) => root + page),
     ];
     for (const f of targets) expect(readRepoFile(relative(root, f)), f).not.toMatch(/cross[-_ ]?model/i);
   });

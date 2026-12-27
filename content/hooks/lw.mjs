@@ -109,6 +109,7 @@ import {
   savedTitle,
   startingContext,
 } from './context.mjs';
+import { instructionsReport } from './instruction-files.mjs';
 
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
@@ -2494,6 +2495,13 @@ try {
       out({ dir: `explore/${name}`, resume, commit, head, dirty, present: present.sort() });
       break;
     }
+    case 'instructions':
+      refuseUnused(cmd, rest);
+      // Older Node 22 versions warn that the glob functions of the report are experimental.
+      // https://nodejs.org/api/fs.html#fsglobsyncpattern-options (History)
+      process.removeAllListeners('warning');
+      out(instructionsReport(gitTopLevel(cwd)));
+      break;
     case 'status': {
       const full = rest.includes('--history');
       if (full) rest.splice(rest.indexOf('--history'), 1);
@@ -2519,7 +2527,7 @@ try {
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');

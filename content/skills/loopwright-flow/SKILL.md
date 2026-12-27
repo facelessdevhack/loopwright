@@ -60,6 +60,8 @@ A "fresh session" answer (at the plan confirmation, or to the offer below) ends 
 
 Exploring is not a stage of the loop: to understand an unfamiliar codebase before any task, run `loopwright-explore` (`/loopwright-explore [folder]`).
 
+Cleaning up the instruction files is not a stage either: run `loopwright-tidy` (`/loopwright-tidy`) when the user asks for it.
+
 Work found along the way that does not belong in the task goes to `loopwright-park` (`/loopwright-park`), which leaves the current task unchanged.
 
 When a stage says to spawn the `loopwright-<role>` subagent, spawn the subagent and wait for its result; never do its work in this thread. After each stage, tell the user one line in plain words, following the rules file: what finished and what the next stage does for the user.
@@ -71,7 +73,7 @@ The next stage needs nothing from the conversation, because the task file and th
 On a small or standard task, do not stop: move the task on (step 3), say in one line that it is safe to switch to a fresh session now (`/clear`, then `/loopwright-flow`; in pi as the pi rules say), and go on.
 
 On a large task, after every stage, stop and ask whether to continue here or in a fresh session:
-1. Write up to five lines of things learned so far that Done may propose for `AGENTS.md`: `node "{{LW_HOME}}/hooks/lw.mjs" section "Notes for Done" --append`, the lines on stdin through a quoted heredoc. Add any decision made in this conversation that the task file does not hold, with `node "{{LW_HOME}}/hooks/lw.mjs" add decision`, written and labeled as `{{LW_HOME}}/prompts/decision-labels.md` says. One missing from the Decisions part of `context main` can be listed under its `Left out` part, as replaced or for another slice, or as a one-time step: `show <id>…` prints it, and it is never added again.
+1. Write up to five lines of things learned so far that Done may propose for `AGENTS.md`, chosen by `{{LW_HOME}}/prompts/instruction-files.md`: `node "{{LW_HOME}}/hooks/lw.mjs" section "Notes for Done" --append`, the lines on stdin through a quoted heredoc. Add any decision made in this conversation that the task file does not hold, with `node "{{LW_HOME}}/hooks/lw.mjs" add decision`, written and labeled as `{{LW_HOME}}/prompts/decision-labels.md` says. One missing from the Decisions part of `context main` can be listed under its `Left out` part, as replaced or for another slice, or as a one-time step: `show <id>…` prints it, and it is never added again.
 2. Save the handoff note: `node "{{LW_HOME}}/hooks/lw.mjs" save note <<'LW_TEXT'`, the note, then `LW_TEXT`. It holds only what the task file, the code and git do not show: work in progress, failed attempts, environment quirks. At most 1,500 characters; it replaces the last one.
 3. Move the task to the stage that comes next: `node "{{LW_HOME}}/hooks/lw.mjs" stage <test|build|review|done>`. After Plan, Build for a small feature and Test for every other task; Build after Test (Review, when Review sent the tests there after a pull), Review after Build, Build after a failed Review; after a passing one, as "After a pass" in `loopwright-review` says. If it prints `"header": false`, run `set stage <stage>`.
 4. Run `node "{{LW_HOME}}/hooks/lw.mjs" await-user "fresh session offer"` and ask one question, continue here or in a fresh session, with the reason in one sentence, stated as a tradeoff: later turns re-read the whole conversation, so a fresh session saves tokens when much of the task remains, but it rewrites the cache, which can cost more than it saves when little remains; nothing is lost either way.
@@ -96,6 +98,8 @@ On a large task, after every stage, stop and ask whether to continue here or in 
 - each undecided review finding, each blocking finding Review doubts (fix or dismiss), the go-back-or-patch question when the reviewer's advice or Review's own check says blocking findings show a wrong approach (back to Plan, or patch), and the fix-round cap being reached (raise it, fix by hand and then Review again, accept the findings left, or back to Plan);
 - the minor findings question, once per task, after the final passing review (whole-branch for large): which minor findings to fix now; the rest become follow-ups;
 - going back from Done: when the user says at a Done question that something needs fixing, the question back to Plan, back to Test, or stay in Done;
+- the offer at Done to run `loopwright-tidy`, when the instruction files pass a size limit (run it now, or not);
+- in `loopwright-tidy`, the approval of its list of entries to keep, move, turn into a check, merge or delete (all changes, some or none);
 - each AGENTS.md / docs change, the commit message and PR draft, and the commit question at Done (commit with that message, or not);
 - the warning and yes when the user insists on something a loopwright rule refuses, at any point (`{{LW_HOME}}/prompts/user-overrides.md`).
 

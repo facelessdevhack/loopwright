@@ -1,0 +1,16 @@
+# Tests
+
+- Fake output of an external CLI in tests (such as `codex doctor --json` or `codex debug models`) is copied from a real run, never written from docs or memory: guessed shapes passed every test while the real CLI crashed the code.
+- The vitest global setup puts a `codex` stand-in that always fails first on PATH, so no test reaches a real Codex; a test that needs a working Codex passes the PATH from `codexEnv` in `test/hooks/fake-codex.ts`.
+- Hook tests that run `lw.mjs commit` switch to a working branch first: `makeRepo()` creates a repo on main, where commits are refused.
+- Hook tests get their repository from `makeRepo` or `makeBareRepo`, never their own `git init`: both copy one ready-made repository, which on Windows takes about a tenth of the time of building one.
+- Hook tests that need an origin with a second clone get both from `cloneOfNewOrigin` in `test/hooks/origin-helpers.ts`, not from their own `git init --bare`.
+- Tests that add a local submodule pass `-c protocol.file.allow=always` to git (refused by default since git 2.38.1); use `allowFile` in `test/hooks/fingerprint-submodule-helpers.ts`.
+- A content phrase test that keeps lines by common words (such as `fix round` or `finding`) can pass on another step's line: select the line by a phrase only the pinned step has, and check that the test fails with that step's sentence removed.
+- Error-path tests for an `lw.mjs` command must assert that command's own message, not only exit 1 and no writes: an unknown command also exits 1 without writing, so such a test passes before the command exists.
+- Tests that check the event history read `lw.mjs status --history`: plain `status` leaves the history out, so comparing it before and after a refused command proves nothing about recorded events.
+- To show that a fix test fails first, disable one guard at a time and restore it afterwards. A test that fails only when two guards are removed together pins neither of them.
+- Test temp dirs: a vitest global setup gives each run one temp root (`TMPDIR`/`TEMP`/`TMP` point at it) and removes it when the run ends, also after failures; a later run removes the roots of killed runs. Create temp dirs under `os.tmpdir()`, never a fixed `/tmp` path: a dir made anywhere else is never cleaned up. The root is in its long form on Windows, so a test that needs a short path (`RUNNER~1`) builds it with `toShortPath` from `test/hooks/short-path.ts` and asserts the `~`.
+- Tests read loopwright's own files through the shared readers in `test/helpers.ts`: `readContent` (content/), `readSkill` (a skill by short name) and `readRepoFile` (docs, README, .github, fixtures). `test/shared-file-readers.test.ts` fails on a test that builds its own path to these files or climbs out of content/ with `readContent('../…')`.
+- `npm run typecheck` does not report unused locals or imports (ESLint is dropped): after a refactor that replaces helpers, run `npx tsc --noEmit --noUnusedLocals` and remove the names it reports in the files you changed.
+- After `npm install --ignore-scripts`, `tsc` may be unlinked: run `npm rebuild typescript`.

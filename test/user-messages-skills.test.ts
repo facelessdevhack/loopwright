@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTempGitRepo, readSkill, runCli } from './helpers.js';
 
-const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'test', 'build', 'review', 'done'];
+const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'];
 const RULES_REF = '{{LW_HOME}}/prompts/user-messages.md';
 
 function section(text: string, heading: string): string {

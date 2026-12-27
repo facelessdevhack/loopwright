@@ -1,14 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { CHECK_COST, commitFiles, measuredFiles } from './check-cost-helpers.js';
 import { git, isolatedEnv, makeBareRepo } from './hooks/helpers.js';
 
-const SCRIPT = resolve(__dirname, '../scripts/check-cost.mjs');
 // The script is plain .mjs without types, so load it untyped.
-const { baseCommit, median, row }: any = await import(pathToFileURL(SCRIPT).href);
+const { baseCommit, median, row }: any = await import(pathToFileURL(CHECK_COST).href);
 
 describe('check:cost numbers', () => {
   it.each([
@@ -68,24 +68,16 @@ describe('check:cost base commit', () => {
 describe('check:cost when the state tool fails', () => {
   it('names the failed command, keeps the settings of the user out and removes its temporary folder', () => {
     const repo = makeBareRepo();
-    const files = {
-      'CLAUDE.md': 'x\n',
-      'content/skills/a/SKILL.md': 'x\n',
-      'content/agents/a.md': 'x\n',
-      'content/prompts/a.md': 'x\n',
-      'content/hooks/lw.mjs':
+    commitFiles(
+      repo,
+      measuredFiles(
         'console.error(`broken, hooks ${process.env.LOOPWRIGHT_HOOKS}, home ${process.env.HOME}`);\nprocess.exit(3);\n',
-    };
-    for (const [file, text] of Object.entries(files)) {
-      mkdirSync(dirname(join(repo, file)), { recursive: true });
-      writeFileSync(join(repo, file), text);
-    }
-    git(repo, ['add', '-A']);
-    git(repo, ['commit', '-q', '-m', 'content']);
+      ),
+    );
     const temp = mkdtempSync(join(tmpdir(), 'lw-cost-temp-'));
     const env = isolatedEnv({ TMPDIR: temp, TEMP: temp, TMP: temp, LOOPWRIGHT_HOOKS: 'off' });
     // From a subfolder, as a maintainer may start it.
-    const r = spawnSync(process.execPath, [SCRIPT], { cwd: join(repo, 'content'), encoding: 'utf8', env });
+    const r = spawnSync(process.execPath, [CHECK_COST], { cwd: join(repo, 'content'), encoding: 'utf8', env });
 
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/^check-cost: .*start tasks\/cost\.md failed: broken, hooks undefined, home /);
