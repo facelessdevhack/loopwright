@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lines } from '../helpers.js';
 import { context, contextTask, expectParts } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { lw } from './lw-save-helpers.js';
 import { sectionOf, taskText, write } from './lw-write-helpers.js';
 import { nowOf } from './progress-trail-fixtures.js';
@@ -19,22 +20,23 @@ const REPLACED = {
 const NEW_TEXTS = ['new-first-item', 'new-second-item', 'new-behavior', 'new-choice'];
 
 /** The large context task after a return to Plan replaced entries of its second and third slice, brought to `stage`. */
-function replacedTask(stage: 'test' | 'build' | 'review', whole = false): string {
-  const { repo } = contextTask('build', { whole });
-  lw(repo, ['reopen', 'plan', 'the plan changed']);
-  lw(repo, ['add', 'work-item', '--slice', 'S2', '--replaces', 'W2'], 'new-first-item\n');
-  lw(repo, ['add', 'work-item', '--slice', 'S2', '--replaces', 'W3'], 'new-second-item\n');
-  lw(repo, ['add', 'work-item', '--slice', 'S3', '--replaces', 'W4'], 'later-slice-item\n');
-  lw(repo, ['add', 'ac', '--replaces', 'AC2'], 'new-behavior\n');
-  lw(repo, ['add', 'decision', '--tag', 'asked', '--replaces', 'D2'], 'new-choice\n');
-  lw(repo, ['set', 'plan', 'confirmed']);
-  lw(repo, ['stage', 'test']);
-  if (stage === 'test') return repo;
-  if (!whole) lw(repo, ['mark', 'S2', 'tested']);
-  lw(repo, ['stage', 'build']);
-  if (stage === 'review') lw(repo, ['stage', 'review']);
-  return repo;
-}
+const replacedTask = (stage: 'test' | 'build' | 'review', whole = false): string =>
+  copiedTask(`replaced task ${stage} ${whole}`, () => {
+    const { repo } = contextTask('build', { whole });
+    lw(repo, ['reopen', 'plan', 'the plan changed']);
+    lw(repo, ['add', 'work-item', '--slice', 'S2', '--replaces', 'W2'], 'new-first-item\n');
+    lw(repo, ['add', 'work-item', '--slice', 'S2', '--replaces', 'W3'], 'new-second-item\n');
+    lw(repo, ['add', 'work-item', '--slice', 'S3', '--replaces', 'W4'], 'later-slice-item\n');
+    lw(repo, ['add', 'ac', '--replaces', 'AC2'], 'new-behavior\n');
+    lw(repo, ['add', 'decision', '--tag', 'asked', '--replaces', 'D2'], 'new-choice\n');
+    lw(repo, ['set', 'plan', 'confirmed']);
+    lw(repo, ['stage', 'test']);
+    if (stage === 'test') return repo;
+    if (!whole) lw(repo, ['mark', 'S2', 'tested']);
+    lw(repo, ['stage', 'build']);
+    if (stage === 'review') lw(repo, ['stage', 'review']);
+    return repo;
+  });
 
 describe('replaced entries in the starting context', () => {
   it.each([

@@ -4,6 +4,7 @@
 - The vitest global setup puts a `codex` stand-in that always fails first on PATH, so no test reaches a real Codex; a test that needs a working Codex passes the PATH from `codexEnv` in `test/hooks/fake-codex.ts`.
 - Hook tests that run `lw.mjs commit` switch to a working branch first: `makeRepo()` creates a repo on main, where commits are refused.
 - Hook tests get their repository from `makeRepo` or `makeBareRepo`, never their own `git init`: both copy one ready-made repository, which on Windows takes about a tenth of the time of building one.
+- A test that needs a sample task built with several state tool commands gets it from `copiedTask(key, build)` in `test/hooks/copied-task.ts`, which runs `build` once per key in a test file and hands out copies; the shared builders already do. The commands a test checks run after the copy, never inside `build`. When the first build alone comes close to the test time limit, run it in `beforeAll`.
 - Hook tests that need an origin with a second clone get both from `cloneOfNewOrigin` in `test/hooks/origin-helpers.ts`, not from their own `git init --bare`.
 - Tests that add a local submodule pass `-c protocol.file.allow=always` to git (refused by default since git 2.38.1); use `allowFile` in `test/hooks/fingerprint-submodule-helpers.ts`.
 - A content phrase test that keeps lines by common words (such as `fix round` or `finding`) can pass on another step's line: select the line by a phrase only the pinned step has, and check that the test fails with that step's sentence removed.

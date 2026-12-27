@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { expect } from 'vitest';
 import { lines } from '../helpers.js';
+import { copiedTask } from './copied-task.js';
 import { git, isolatedEnv } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
-import { layoutTask, startedTask } from './task-file-fixtures.js';
+import { TASK, layoutTask, startedTask } from './task-file-fixtures.js';
 
 export const GOAL = ['Ship the widget to every reader.', 'It must also work offline.', '- keep the old links'];
 
@@ -104,10 +105,14 @@ ${[...DECISIONS, ...extraDecisions].join('\n')}
 - D99 copied-line that is not a decision
 `;
   const settings = { kind: fix ? 'fix' : 'feature', tier: 'large', checks: '`npm run verify-all`' };
-  const task = startedTask(layoutTask({ settings, body }));
-  lw(task.repo, ['set', 'base commit', git(task.repo, ['rev-parse', 'HEAD']).trim()]);
-  for (const step of STAGES.slice(1, STAGES.indexOf(stage) + 1)) lw(task.repo, ['stage', step]);
-  return task;
+  const content = layoutTask({ settings, body });
+  const repo = copiedTask(`context task ${stage} ${content}`, () => {
+    const task = startedTask(content);
+    lw(task.repo, ['set', 'base commit', git(task.repo, ['rev-parse', 'HEAD']).trim()]);
+    for (const step of STAGES.slice(1, STAGES.indexOf(stage) + 1)) lw(task.repo, ['stage', step]);
+    return task.repo;
+  });
+  return { repo, file: join(repo, '.loopwright', TASK) };
 }
 
 export const context = (repo: string, ...args: string[]) => lw(repo, ['context', ...args]);

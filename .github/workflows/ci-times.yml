@@ -1,0 +1,36 @@
+name: CI times
+
+# Reports how long each CI run took, and opens an issue while runs on main stay slow; reasons: docs/ci-test-times.md
+# A workflow of its own, so that only it may write issues and its failure does not hold back CI or a release.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read # the run, its jobs and their logs
+  issues: write
+
+# Reports take turns, so that two at the same moment do not both open an issue. `queue: max` keeps every waiting one;
+# by default GitHub replaces a waiting run of a group.
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency
+concurrency:
+  group: ci-times
+  queue: max
+
+jobs:
+  report:
+    name: Report CI times
+    runs-on: ubuntu-latest
+    steps:
+      # Without a ref, a workflow_run workflow checks out the default branch, never the code of a pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Report the run times
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/ci-times.mjs "$RUN_ID" >> "$GITHUB_STEP_SUMMARY"

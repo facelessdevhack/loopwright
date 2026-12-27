@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { runLw } from './helpers.js';
 import { write } from './lw-write-helpers.js';
-import { DEFAULT_BODY, layoutTask, progressOf, startedTask } from './task-file-fixtures.js';
+import { DEFAULT_BODY, TASK, layoutTask, progressOf, startedTask } from './task-file-fixtures.js';
 
 export const SLICES = `## 🧩 Slices
 
@@ -10,9 +12,9 @@ export const SLICES = `## 🧩 Slices
 - S2 ⬜ [todo] skills and docs — AC2
 `;
 
-/** A started task; `lw` runs a state tool command and returns the progress block lines. */
-export function trailSession(settings: Record<string, string | null> = {}, body = DEFAULT_BODY) {
-  const { repo, file } = startedTask(layoutTask({ settings, body }));
+/** The session of the started task in `repo`; `lw` runs a state tool command and returns the progress block lines. */
+export function sessionAt(repo: string) {
+  const file = join(repo, '.loopwright', TASK);
   const lw = (...args: string[]) => {
     const r = runLw(repo, args);
     expect(r.code, r.stderr).toBe(0);
@@ -20,6 +22,13 @@ export function trailSession(settings: Record<string, string | null> = {}, body 
   };
   return { repo, file, lw };
 }
+
+export const trailSession = (settings: Record<string, string | null> = {}, body = DEFAULT_BODY) =>
+  sessionAt(startedTask(layoutTask({ settings, body })).repo);
+
+/** A session on a copy of the task of the session `build` returns, which runs once per `key` in a test file. */
+export const sessionCopy = (key: string, build: () => { repo: string }) =>
+  sessionAt(copiedTask(key, () => build().repo));
 
 export const largeSession = (settings: Record<string, string | null> = {}) =>
   trailSession({ tier: 'large', ...settings }, `${DEFAULT_BODY}\n${SLICES}`);

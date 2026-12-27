@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lines } from '../helpers.js';
 import { BUG_REPORT, GOAL, ROOT_CAUSE, context, contextTask, expectParts } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { finding, lw, nextRound, saveEach, saveFindings } from './lw-save-helpers.js';
 import { refusesWith } from './refusal-helpers.js';
 
@@ -13,15 +14,16 @@ const [alpha, dismissed, charlie] = [
 ];
 
 /** The current slice's first review round failed, the user dismissed one of its findings, and Build runs again. */
-function fixRound(): string {
-  const { repo } = contextTask('review');
-  saveFindings(repo, [alpha, dismissed], [charlie]);
-  nextRound(repo);
-  lw(repo, ['add', 'finding'], `${dismissed.location}: dismissed — the user keeps it\n`);
-  lw(repo, ['save', 'report'], 'Changes: marker-report\n');
-  lw(repo, ['save', 'note'], 'Half done: marker-note\n');
-  return repo;
-}
+const fixRound = (): string =>
+  copiedTask('fix round', () => {
+    const { repo } = contextTask('review');
+    saveFindings(repo, [alpha, dismissed], [charlie]);
+    nextRound(repo);
+    lw(repo, ['add', 'finding'], `${dismissed.location}: dismissed — the user keeps it\n`);
+    lw(repo, ['save', 'report'], 'Changes: marker-report\n');
+    lw(repo, ['save', 'note'], 'Half done: marker-note\n');
+    return repo;
+  });
 
 describe('every role', () => {
   it.each([

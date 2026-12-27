@@ -1,6 +1,7 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/2026-11-08-x.md';
@@ -13,30 +14,32 @@ const historyLength = (repo: string) => JSON.parse(runLw(repo, ['status', '--his
 const stateOf = (repo: string) => runLw(repo, ['status', '--history']).stdout;
 
 /** A task whose a.txt is locked, Build has begun, and a.txt was then re-locked after changing it, or unlocked. */
-function relocked(operation: 'lock' | 'unlock' = 'lock'): string {
-  const repo = makeRepo();
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  runLw(repo, ['lock', 'a.txt']);
-  runLw(repo, ['stage', 'build']);
-  runLw(repo, ['stage', 'test']);
-  writeFileSync(join(repo, 'a.txt'), 'rewritten\n');
-  runLw(repo, [operation, 'a.txt']);
-  runLw(repo, ['stage', 'build']);
-  return repo;
-}
+const relocked = (operation: 'lock' | 'unlock' = 'lock'): string =>
+  copiedTask(`relocked ${operation}`, () => {
+    const repo = makeRepo();
+    runLw(repo, ['start', TASK]);
+    runLw(repo, ['stage', 'test']);
+    runLw(repo, ['lock', 'a.txt']);
+    runLw(repo, ['stage', 'build']);
+    runLw(repo, ['stage', 'test']);
+    writeFileSync(join(repo, 'a.txt'), 'rewritten\n');
+    runLw(repo, [operation, 'a.txt']);
+    runLw(repo, ['stage', 'build']);
+    return repo;
+  });
 
 /** A task that was force-restarted after Build began, with every lock still matching. */
-function restarted(): string {
-  const repo = makeRepo();
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  runLw(repo, ['lock', 'a.txt']);
-  runLw(repo, ['stage', 'build']);
-  runLw(repo, ['start', TASK, '--force']);
-  runLw(repo, ['stage', 'build']);
-  return repo;
-}
+const restarted = (): string =>
+  copiedTask('restarted', () => {
+    const repo = makeRepo();
+    runLw(repo, ['start', TASK]);
+    runLw(repo, ['stage', 'test']);
+    runLw(repo, ['lock', 'a.txt']);
+    runLw(repo, ['stage', 'build']);
+    runLw(repo, ['start', TASK, '--force']);
+    runLw(repo, ['stage', 'build']);
+    return repo;
+  });
 
 describe('accept-locks takes flagged items out of check-locks', () => {
   it.each(['lock', 'unlock'] as const)(

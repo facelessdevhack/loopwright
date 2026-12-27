@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QUESTION, ask, context, contextTask, expectParts, questionParts } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { runLw } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 
@@ -31,13 +32,14 @@ export const OVERRIDE_QUESTION = questionOf(
 type Question = typeof QUESTION;
 
 /** A task in `stage` with a question to the user that has no answer yet. */
-export function waitingTask(stage: 'test' | 'build' | 'review' | 'done'): string {
-  const { repo } = contextTask(stage === 'done' ? 'review' : stage);
-  if (stage === 'done') lw(repo, ['stage', 'done']);
-  lw(repo, ['await-user', OPEN_WAIT]);
-  ask(repo, QUESTION);
-  return repo;
-}
+export const waitingTask = (stage: 'test' | 'build' | 'review' | 'done'): string =>
+  copiedTask(`waiting task ${stage}`, () => {
+    const { repo } = contextTask(stage === 'done' ? 'review' : stage);
+    if (stage === 'done') lw(repo, ['stage', 'done']);
+    lw(repo, ['await-user', OPEN_WAIT]);
+    ask(repo, QUESTION);
+    return repo;
+  });
 
 /** The exit code is not checked: when the state tool refuses the wait, the test shows what became of the open question. */
 export function interrupt(repo: string, reason = PARK_WAIT, question: Question = PARK_QUESTION): void {

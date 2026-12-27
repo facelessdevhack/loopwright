@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ONE_PICKED, answerMinor, passedSlices, reviewRound } from './minor-fixes-fixtures.js';
-import { HARD_BREAK, nowOf, sliceLine, trailSession } from './progress-trail-fixtures.js';
+import { HARD_BREAK, nowOf, sessionCopy, sliceLine, trailSession } from './progress-trail-fixtures.js';
 
 const trailOf = (progress: string[]) =>
   progress.filter((l) => l && !l.includes('Now:')).map((l) => l.replace(HARD_BREAK, ''));
@@ -11,17 +11,18 @@ const UP_TO_THE_SLICES = [
   '🧩 **slice 2:** Test ✅ → Build ✅ → Review ✅',
 ];
 
-function pickedOnLargeTask(wholeBranch: 'at once' | 'after a fix round' = 'at once') {
-  const s = passedSlices();
-  if (wholeBranch === 'at once') reviewRound(s, 'pass', 1, 'whole');
-  else {
-    reviewRound(s, 'fail', 1, 'whole');
-    s.lw('stage', 'build');
-    reviewRound(s, 'pass', 2, 'whole');
-  }
-  answerMinor(s, ONE_PICKED);
-  return s;
-}
+const pickedOnLargeTask = (wholeBranch: 'at once' | 'after a fix round' = 'at once') =>
+  sessionCopy(`picked ${wholeBranch}`, () => {
+    const s = passedSlices();
+    if (wholeBranch === 'at once') reviewRound(s, 'pass', 1, 'whole');
+    else {
+      reviewRound(s, 'fail', 1, 'whole');
+      s.lw('stage', 'build');
+      reviewRound(s, 'pass', 2, 'whole');
+    }
+    answerMinor(s, ONE_PICKED);
+    return s;
+  });
 
 describe('progress list of a large task while picked minor findings are fixed', () => {
   it('puts the fixes and their reviews on a new last line, and the whole branch line ends at its pass', () => {

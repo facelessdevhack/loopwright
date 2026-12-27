@@ -3,13 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runLw } from './helpers.js';
 import { nowOf, sliceLine } from './progress-trail-fixtures.js';
-import { fourSliceSession, lastEvent, reviewingSlice } from './reopen-slice-fixtures.js';
+import { lastEvent, reviewingOfFour } from './reopen-slice-fixtures.js';
 import { DEFAULT_BODY, layoutTask, progressOf } from './task-file-fixtures.js';
 
 describe('the trail after a go-back over another slice than the one reviewed', () => {
   it.each(['S1', 'S1,S2'])('files the Test step under the go-back slices %s', (slices) => {
-    const s = fourSliceSession();
-    reviewingSlice(s, 3);
+    const s = reviewingOfFour(3);
     s.lw('reopen', 'test', '--slice', slices, 'the earlier slices need new tests');
     const lines = s.lw('stage', 'test');
     const label = slices === 'S1' ? 'slice 1' : 'slices 1 and 2';
@@ -21,8 +20,7 @@ describe('the trail after a go-back over another slice than the one reviewed', (
 
 describe('a go-back left in a task that was replaced', () => {
   it.each(['test', 'plan'])('ignores a reopen to %s and picks the first todo slice of the new task', (target) => {
-    const s = fourSliceSession();
-    reviewingSlice(s, 2);
+    const s = reviewingOfFour(2);
     s.lw('reopen', target, 'Slice S2 AC1 only: it was wrong');
     const brief = () => JSON.parse(runLw(s.repo, ['brief', 'tester']).stdout);
     expect(brief().reopened).toMatchObject({ target });

@@ -11,6 +11,7 @@ import {
   bothTasks,
   built,
   firstSlicePassed,
+  firstSlicePassedTask,
   mainLog,
   passed,
   pickMinor,
@@ -68,9 +69,8 @@ describe.skipIf(!canBlockWrites)('a move that stops halfway loses nothing, and t
   });
 
   it('when a reopened slice is back in the main file and still in its own', () => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     const log = run(['log']);
 
     runWithReadOnly(folder(repo), repo, ['mark', 'S1', 'todo']);
@@ -86,9 +86,8 @@ describe.skipIf(!canBlockWrites)('a move that stops halfway loses nothing, and t
 
 describe('lines edited by hand', () => {
   it('are kept: the title in the line of a finished slice, and entries and notes in its file', () => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     const file = join(folder(repo), 'S1.md');
     writeFileSync(mainFile(repo), taskText(repo).replaceAll('first-title', 'title-by-hand'));
     writeFileSync(file, pieceText(repo, 'S1.md').replace('first-item', 'item-by-hand'));
@@ -105,9 +104,8 @@ describe('lines edited by hand', () => {
     ['emptied', (file: string) => writeFileSync(file, '')],
     ['deleted', (file: string) => rmSync(file)],
   ])('are kept when the file of a finished slice was %s: its line stays as it is', (_name, lose) => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     const line = summaryLine(repo, 'S1.md');
     expect(line).toMatch(
       /^- S1 ✅ \[passed\] first-title — 2 criteria met, passed after 1 fix round: \[S1\.md\]\([^()]*\)$/,
@@ -135,9 +133,8 @@ it('the whole branch keeps one line when its file was deleted and its next revie
 });
 
 it('a new title of a finished slice is also the heading of its file', () => {
-  const repo = plannedTask(LARGE_BODY);
+  const repo = firstSlicePassedTask();
   const run = runIn(repo);
-  firstSlicePassed(run);
   run(['edit', 'S1'], 'newer-title — AC1, AC2\n');
   expect(summaryLine(repo, 'S1.md')).toContain('newer-title — 2 criteria met');
   expect(lines(pieceText(repo, 'S1.md'), /^# /)).toEqual(['# S1: newer-title']);
@@ -147,9 +144,8 @@ describe('the Now line and the line of finished work give the same fix rounds', 
   const now = (repo: string) => nowLine(progressOf(taskText(repo)));
 
   it('after a scope change of a passed slice', () => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     run(['add', 'scope-change'], 'siblings included\n');
     run(['reopen', 'plan', 'siblings included', '--slice', 'S1']);
     built(run, 'S1');
@@ -160,9 +156,8 @@ describe('the Now line and the line of finished work give the same fix rounds', 
   });
 
   it('after a scope change of another slice, which leaves the count of a passed one alone', () => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     built(run, 'S2');
     run(['add', 'scope-change'], 'the approach is wrong\n');
     run(['reopen', 'plan', 'the approach is wrong', '--slice', 'S2']);

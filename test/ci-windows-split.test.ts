@@ -3,63 +3,10 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileS
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readRepoFile } from './helpers.js';
+import { CI, steps, testStep } from './ci-test-job.js';
 import { stepScript } from './workflow-step-script.js';
 
-const CI = readRepoFile('.github/workflows/ci.yml');
-const NODE_VERSIONS = ['22.14', '24', '26'];
-
-type Job = Record<string, string>;
-
-const testJob = CI.slice(CI.indexOf('\n  test:'))
-  .split('\n')
-  .filter((l) => !/^\s*#/.test(l))
-  .join('\n');
-const steps = testJob
-  .slice(testJob.indexOf('    steps:'))
-  .split(/\n(?=      - )/)
-  .slice(1);
-const testStep = () => steps.findIndex((s) => /run: .*--shard/.test(s));
 const gitStep = () => steps.findIndex((s) => s.includes('git --exec-path'));
-
-/** The jobs GitHub starts: every combination of the matrix lists, minus the `exclude` entries. */
-function jobs(): Job[] {
-  // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrix
-  const matrix = testJob.slice(testJob.indexOf('      matrix:'), testJob.indexOf('    steps:'));
-  const [lists = '', excluded = ''] = matrix.split(/\n +exclude:/);
-  let all: Job[] = [{}];
-  for (const [, key, values] of lists.matchAll(/^ +([\w-]+): \[(.*)\]$/gm)) {
-    const options = values!.split(',').map((v) => v.trim().replace(/^'|'$/g, ''));
-    all = all.flatMap((job) => options.map((value) => ({ ...job, [key!]: value })));
-  }
-  const excludes = excluded
-    .split(/\n +- /)
-    .slice(1)
-    .map((entry) => [...entry.matchAll(/([\w-]+): *'?([^',}\s]+)/g)]);
-  return all.filter((job) => !excludes.some((pairs) => pairs.every(([, key, value]) => job[key!] === value)));
-}
-
-const fill = (text: string, job: Job) =>
-  text.replace(/\$\{\{ *matrix\.([\w-]+) *\}\}/g, (_match, key: string) => job[key] ?? '');
-const shard = (job: Job) => /--shard[= ](\d+\/\d+)/.exec(fill(steps[testStep()] ?? '', job))?.[1];
-
-describe('CI test jobs', () => {
-  it.each(NODE_VERSIONS)('Node %s runs two Windows halves and one Linux job with every test file', (version) => {
-    const started = jobs()
-      .filter((job) => job['node-version'] === version)
-      .map((job) => `${job['os']} ${shard(job)}`);
-    expect(started.sort()).toEqual(['ubuntu-latest 1/1', 'windows-latest 1/2', 'windows-latest 2/2']);
-  });
-
-  it('gives each job its own name, with the half in the Windows names', () => {
-    const name = /^ {4}name: (.*)$/m.exec(testJob)![1]!;
-    const names = jobs().map((job) => fill(name, job));
-    expect(new Set(names).size).toBe(NODE_VERSIONS.length * 3);
-    for (const half of ['1/2', '2/2']) {
-      expect(names.filter((n) => n.includes('windows-latest') && n.includes(half))).toHaveLength(NODE_VERSIONS.length);
-    }
-  });
-});
 
 /** Runs the git step the way GitHub runs a `shell: bash` step and returns the folders it puts on PATH. */
 function runGitStep(env: Record<string, string> = {}) {

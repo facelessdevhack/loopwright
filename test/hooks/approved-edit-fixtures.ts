@@ -1,20 +1,22 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { blockReason, makeRepo, runGuard, runLw } from './helpers.js';
 
 export const REASON = 'the user wants the new error wording';
 
 /** A task in Build with a.txt and b.txt locked. */
-export function buildingRepo(): string {
-  const repo = makeRepo();
-  writeFileSync(join(repo, 'b.txt'), 'b\n');
-  runLw(repo, ['start', 'tasks/2026-11-08-x.md']);
-  runLw(repo, ['stage', 'test']);
-  expect(runLw(repo, ['lock', 'a.txt', 'b.txt']).code).toBe(0);
-  runLw(repo, ['stage', 'build']);
-  return repo;
-}
+export const buildingRepo = (): string =>
+  copiedTask('building repo', () => {
+    const repo = makeRepo();
+    writeFileSync(join(repo, 'b.txt'), 'b\n');
+    runLw(repo, ['start', 'tasks/2026-11-08-x.md']);
+    runLw(repo, ['stage', 'test']);
+    expect(runLw(repo, ['lock', 'a.txt', 'b.txt']).code).toBe(0);
+    runLw(repo, ['stage', 'build']);
+    return repo;
+  });
 
 /** The question to the user and its answer, as the skills record them. */
 export function ask(repo: string): void {

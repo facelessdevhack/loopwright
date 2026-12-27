@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { expect } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { blockReason, isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
@@ -28,18 +29,19 @@ export function run(
 }
 
 /** A repo with the `locked` test and its task at `stage`. */
-export function buildTask(stage = 'build', locked = 'test/t.test.ts'): string {
-  const repo = makeRepo();
-  writeFileSync(join(repo, '.loopwright/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
-  runLw(repo, ['start', 'tasks/t.md']);
-  runLw(repo, ['stage', 'test']);
-  mkdirSync(dirname(join(repo, locked)), { recursive: true });
-  writeFileSync(join(repo, locked), 'x');
-  expect(runLw(repo, ['lock', locked]).code).toBe(0);
-  runLw(repo, ['stage', 'build']);
-  if (stage !== 'build') runLw(repo, ['stage', stage]);
-  return repo;
-}
+export const buildTask = (stage = 'build', locked = 'test/t.test.ts'): string =>
+  copiedTask(`build task ${stage} ${locked}`, () => {
+    const repo = makeRepo();
+    writeFileSync(join(repo, '.loopwright/tasks/t.md'), '# T\n\n## Goal\n\nShip it.\n');
+    runLw(repo, ['start', 'tasks/t.md']);
+    runLw(repo, ['stage', 'test']);
+    mkdirSync(dirname(join(repo, locked)), { recursive: true });
+    writeFileSync(join(repo, locked), 'x');
+    expect(runLw(repo, ['lock', locked]).code).toBe(0);
+    runLw(repo, ['stage', 'build']);
+    if (stage !== 'build') runLw(repo, ['stage', stage]);
+    return repo;
+  });
 
 export const status = (repo: string) => JSON.parse(runLw(repo, ['status', '--history']).stdout);
 

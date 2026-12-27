@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { expectParts } from './context-fixtures.js';
 import {
   LARGE_BODY,
@@ -24,29 +25,30 @@ const MINORS = {
 };
 
 /** Two slices passed, the first one again after a go-back, the whole branch passed and one minor finding picked. */
-function reviewedTask(): string {
-  const repo = plannedTask(LARGE_BODY);
-  const run = runIn(repo);
-  built(run, 'S1');
-  reviewed(
-    run,
-    'fail',
-    'S1',
-    ['finding', 'src/one.ts:3: fix — first-finding'],
-    ['sibling', 'src/two.ts:7 — first-sibling'],
-    ['minor', MINORS.first],
-  );
-  run(['stage', 'build']);
-  passed(run, 'S1');
-  built(run, 'S2');
-  passed(run, 'S2', ['sibling', 'src/three.ts:8 — second-sibling'], ['minor', MINORS.second]);
-  run(['reopen', 'test', 'one more case', '--slice', 'S1']);
-  built(run, 'S1');
-  passed(run, 'S1');
-  reviewed(run, 'pass', 'whole', ['minor', MINORS.whole]);
-  pickMinor(run, MINORS.second);
-  return repo;
-}
+const reviewedTask = (): string =>
+  copiedTask('reviewed task', () => {
+    const repo = plannedTask(LARGE_BODY);
+    const run = runIn(repo);
+    built(run, 'S1');
+    reviewed(
+      run,
+      'fail',
+      'S1',
+      ['finding', 'src/one.ts:3: fix — first-finding'],
+      ['sibling', 'src/two.ts:7 — first-sibling'],
+      ['minor', MINORS.first],
+    );
+    run(['stage', 'build']);
+    passed(run, 'S1');
+    built(run, 'S2');
+    passed(run, 'S2', ['sibling', 'src/three.ts:8 — second-sibling'], ['minor', MINORS.second]);
+    run(['reopen', 'test', 'one more case', '--slice', 'S1']);
+    built(run, 'S1');
+    passed(run, 'S1');
+    reviewed(run, 'pass', 'whole', ['minor', MINORS.whole]);
+    pickMinor(run, MINORS.second);
+    return repo;
+  });
 
 const ROUNDS = [
   '- S1 R1: fail — reviewed',

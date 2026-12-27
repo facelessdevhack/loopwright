@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { lines } from '../helpers.js';
+import { copiedTask } from './copied-task.js';
 import { makeRepo } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 import { sectionOf, taskText } from './lw-write-helpers.js';
@@ -86,7 +87,7 @@ function expectDetailsInFolder(repo: string): void {
 }
 
 export function folderTask({ passed = false } = {}): string {
-  const repo = filled(newTask(), passed);
+  const repo = copiedTask(`folder task ${passed}`, () => filled(newTask(), passed));
   expectDetailsInFolder(repo);
   return repo;
 }
@@ -94,7 +95,7 @@ export function folderTask({ passed = false } = {}): string {
 /** One task twice: with its details in the folder, and all in one file. */
 export const bothLayouts = ({ passed = false } = {}): [folder: string, oneFile: string] => [
   folderTask({ passed }),
-  filled(oneFileTask(), passed),
+  copiedTask(`one-file task ${passed}`, () => filled(oneFileTask(), passed)),
 ];
 
 export const show = (repo: string, ...ids: string[]) => lw(repo, ['show', ...ids]);

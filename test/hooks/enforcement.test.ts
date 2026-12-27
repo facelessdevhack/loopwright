@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, realpathSync, symlinkSync, writeFi
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { blockReason, git, isolatedEnv, loadFixture, makeRepo, runLw } from './helpers.js';
 
 const HOOKS = resolve(__dirname, '../../content/hooks');
@@ -27,22 +28,23 @@ function run(script: string, tool: string, input: string, cwd: string, env?: Rec
   return { code: r.status, stdout: r.stdout, stderr: r.stderr, ms: Date.now() - t0 };
 }
 
-function setup(stage: string, locked = true): string {
-  const repo = makeRepo();
-  writeFileSync(
-    join(repo, '.loopwright/tasks/2026-11-08-x.md'),
-    '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n\nOther line.\n',
-  );
-  runLw(repo, ['start', TASK]);
-  runLw(repo, ['stage', 'test']);
-  if (locked) {
-    mkdirSync(join(repo, 'test'));
-    writeFileSync(join(repo, 'test/t.test.ts'), 'x');
-    expect(runLw(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
-  }
-  if (stage !== 'test') runLw(repo, ['stage', stage]);
-  return repo;
-}
+const setup = (stage: string, locked = true): string =>
+  copiedTask(`setup ${stage} ${locked}`, () => {
+    const repo = makeRepo();
+    writeFileSync(
+      join(repo, '.loopwright/tasks/2026-11-08-x.md'),
+      '# Title\n\n## Goal\n\nShip the widget.\n\n## Decisions\n\n- D1: use sqlite\n- D2: no cache\n\nOther line.\n',
+    );
+    runLw(repo, ['start', TASK]);
+    runLw(repo, ['stage', 'test']);
+    if (locked) {
+      mkdirSync(join(repo, 'test'));
+      writeFileSync(join(repo, 'test/t.test.ts'), 'x');
+      expect(runLw(repo, ['lock', 'test/t.test.ts']).code).toBe(0);
+    }
+    if (stage !== 'test') runLw(repo, ['stage', stage]);
+    return repo;
+  });
 
 describe.each(TOOLS)('guard-locked-tests (%s)', (tool) => {
   it('guard denies edit of locked test during build', () => {

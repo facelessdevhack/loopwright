@@ -6,7 +6,7 @@ import { nextStep } from './context-fixtures.js';
 import { lw } from './lw-save-helpers.js';
 import { write } from './lw-write-helpers.js';
 import { reviewRound } from './minor-fixes-fixtures.js';
-import { failedReview, inBuild, largeSession, nowOf, trailSession } from './progress-trail-fixtures.js';
+import { failedReview, inBuild, largeSession, nowOf, sessionCopy, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
 
 const BUILD = 'Continue /loopwright-build; locked tests must not be edited.';
@@ -23,23 +23,25 @@ function withLockedTest(s: Session) {
 const SCOPES = [
   {
     scope: 'a task without slices',
-    inFailedReview: () => {
-      const s = withLockedTest(trailSession());
-      s.lw('stage', 'build');
-      reviewRound(s, 'fail', 1);
-      return s;
-    },
+    inFailedReview: () =>
+      sessionCopy('a task without slices', () => {
+        const s = withLockedTest(trailSession());
+        s.lw('stage', 'build');
+        reviewRound(s, 'fail', 1);
+        return s;
+      }),
     build: (s: Session) => s.lw('stage', 'build'),
     failAgain: (s: Session) => reviewRound(s, 'fail', 2),
   },
   {
     scope: 'a slice',
-    inFailedReview: () => {
-      const s = withLockedTest(largeSession());
-      inBuild(s);
-      failedReview(s, 1);
-      return s;
-    },
+    inFailedReview: () =>
+      sessionCopy('a slice', () => {
+        const s = withLockedTest(largeSession());
+        inBuild(s);
+        failedReview(s, 1);
+        return s;
+      }),
     build: (s: Session) => {
       s.lw('mark', 'S1', 'tested');
       s.lw('stage', 'build');
@@ -48,13 +50,14 @@ const SCOPES = [
   },
   {
     scope: 'the whole branch',
-    inFailedReview: () => {
-      const s = withLockedTest(largeSession());
-      passSlice(s, 1);
-      passSlice(s, 2);
-      reviewRound(s, 'fail', 1, 'whole');
-      return s;
-    },
+    inFailedReview: () =>
+      sessionCopy('the whole branch', () => {
+        const s = withLockedTest(largeSession());
+        passSlice(s, 1);
+        passSlice(s, 2);
+        reviewRound(s, 'fail', 1, 'whole');
+        return s;
+      }),
     build: (s: Session) => s.lw('stage', 'build'),
     failAgain: (s: Session) => reviewRound(s, 'fail', 2, 'whole'),
   },

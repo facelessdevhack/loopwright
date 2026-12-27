@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { nextStep } from './context-fixtures.js';
 import { write } from './lw-write-helpers.js';
 import { NONE_PICKED, ONE_PICKED, answerMinor, finalReview, reviewRound } from './minor-fixes-fixtures.js';
+import { sessionCopy } from './progress-trail-fixtures.js';
 
 const DONE = 'Run /loopwright-done.';
 
@@ -11,9 +12,12 @@ describe.each([
 ])('next step after the final review of %s', (_name, large) => {
   const finalPass = () => finalReview(large, 'pass');
   const picked = () => {
-    const s = finalPass();
-    answerMinor(s, ONE_PICKED);
-    return s;
+    const session = sessionCopy(`picked ${large}`, () => {
+      const s = finalPass();
+      answerMinor(s, ONE_PICKED);
+      return s;
+    });
+    return { ...session, scope: large ? ('whole' as const) : undefined };
   };
   const expectPickedFindingsNext = (repo: string) => {
     expect(nextStep(repo)).toMatch(/\/loopwright-review\b/);

@@ -8,7 +8,7 @@ import {
   FLAT_WORK,
   LARGE_BODY,
   built,
-  firstSlicePassed,
+  firstSlicePassedTask,
   mainLog,
   passed,
   pieceText,
@@ -33,9 +33,8 @@ describe('a passed slice that is reopened', () => {
     ['plan', '⬜ [todo]'],
     ['test', '✅ [passed]'],
   ])('to %s returns with all its entries and leaves again at its next pass', (target, mark) => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     built(run, 'S2');
     expectParts(taskText(repo), [], [...FIRST_SLICE, ...ROUNDS]);
 
@@ -55,9 +54,8 @@ describe('a passed slice that is reopened', () => {
   });
 
   it('is the only one that returns', () => {
-    const repo = plannedTask(LARGE_BODY);
+    const repo = firstSlicePassedTask();
     const run = runIn(repo);
-    firstSlicePassed(run);
     built(run, 'S2');
     passed(run, 'S2');
     run(['reopen', 'test', 'one more case', '--slice', 'S2']);
@@ -110,9 +108,8 @@ it('whole-branch work reopened from Done returns and leaves again at its next pa
 });
 
 it('a round of several slices leaves when all of them passed and is stored once, linked from the other file', () => {
-  const repo = plannedTask(LARGE_BODY);
+  const repo = firstSlicePassedTask();
   const run = runIn(repo);
-  firstSlicePassed(run);
   built(run, 'S2');
   passed(run, 'S2');
   run(['reopen', 'plan', 'both change', '--slice', 'S1,S2']);

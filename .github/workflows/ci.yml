@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Every other run gets a group of its own, because GitHub also
+# replaces a waiting run of a group, and each push to main needs a finished run to be released.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Typecheck & test · ${{ matrix.os }} · Node ${{ matrix.node-version }} · tests ${{ matrix.shard }}
@@ -18,12 +24,15 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         # Lowest supported (engines >= 22.14), the release build's version (24), and the newest release.
         node-version: ['22.14', '24', '26']
-        # Windows runs the test files in two halves, Linux all in one job; reasons and timings: docs/ci-test-times.md
-        shard: ['1/1', '1/2', '2/2']
+        # Windows runs the test files in four shards, Linux in two; reasons and timings: docs/ci-test-times.md
+        shard: ['1/2', '2/2', '1/4', '2/4', '3/4', '4/4']
         exclude:
-          - { os: ubuntu-latest, shard: '1/2' }
-          - { os: ubuntu-latest, shard: '2/2' }
-          - { os: windows-latest, shard: '1/1' }
+          - { os: ubuntu-latest, shard: '1/4' }
+          - { os: ubuntu-latest, shard: '2/4' }
+          - { os: ubuntu-latest, shard: '3/4' }
+          - { os: ubuntu-latest, shard: '4/4' }
+          - { os: windows-latest, shard: '1/2' }
+          - { os: windows-latest, shard: '2/2' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

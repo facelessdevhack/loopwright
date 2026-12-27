@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { nowOf, trailSession } from './progress-trail-fixtures.js';
 import { refusesWith } from './refusal-helpers.js';
-import { doneSession, fourSliceSession, lastEvent, reviewingSlice } from './reopen-slice-fixtures.js';
+import { doneSession, lastEvent, reviewingOfFour } from './reopen-slice-fixtures.js';
 
 const namesInstead = (id: string) => new RegExp(`^(?![\\s\\S]*unused)[\\s\\S]*${id}`);
 
 describe('reopen --slice', () => {
   it('names every listed slice in the Now line and the stage event', () => {
-    const s = fourSliceSession();
-    reviewingSlice(s, 2);
+    const s = reviewingOfFour(2);
     s.lw('reopen', 'test', '--slice', 'S2,S3', 'Slices S2 and S3: the tests were wrong');
     const lines = s.lw('stage', 'test');
     expect(nowOf(lines)).toMatch(/^\*\*Now: Test, slices 2 and 3 of 4/);
@@ -32,8 +31,7 @@ describe('reopen --slice', () => {
   });
 
   it('refuses a slice the task file does not define, naming it, and writes nothing', () => {
-    const s = fourSliceSession();
-    reviewingSlice(s, 2);
+    const s = reviewingOfFour(2);
     refusesWith(s.repo, ['reopen', 'test', '--slice', 'S9', 'the test was wrong'], namesInstead('S9'));
   });
 
