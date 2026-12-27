@@ -1,0 +1,9 @@
+2026-12-27T09:48:54.7640738Z [1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/loopwright/loopwright[39m
+2026-12-27T09:48:55.1687401Z  [32m✓[39m test/content.test.ts [2m([22m[2m54 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+2026-12-27T09:48:56.5849904Z  [32m✓[39m test/hooks/lw-tasks.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 1483[2mms[22m[39m
+2026-12-27T09:49:01.9411989Z  [32m✓[39m test/hooks/lw.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6308[2mms[22m[39m
+2026-12-27T09:49:04.4681289Z  [32m✓[39m test/junie.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 2018[2mms[22m[39m
+2026-12-21T18:44:37.7541553Z  [31m❯[39m test/hooks/lw-pulled-locks-local-only.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 57660[2mms[22m[39m
+2026-12-21T18:48:25.0654063Z [41m[1m FAIL [22m[49m test/hooks/lw-pulled-locks-local-only.test.ts[2m > [22mpulledLocks counts only commits on the upstream branch[2m > [22ma base move does not list a locked test edited in a local-only commit
+2026-12-27T09:56:13.3154041Z [2m Test Files [22m [1m[32m496 passed[39m[22m[2m | [22m[33m4 skipped[39m[90m (500)[39m
+2026-12-27T09:56:13.3192387Z [2m   Duration [22m 438.53s[2m (tests 99%, import 1%)[22m

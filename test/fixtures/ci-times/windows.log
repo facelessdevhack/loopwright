@@ -1,0 +1,35 @@
+2026-12-27T09:49:03.9329652Z [1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/a/loopwright/loopwright[39m
+2026-12-27T09:49:18.1357551Z  [32m✓[39m test/hooks/lw-worktree-create.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 13680[2mms[22m[39m
+2026-12-27T09:49:24.1141397Z  [32m✓[39m test/hooks/lw.test.ts [2m([22m[2m19 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[33m 19661[2mms[22m[39m
+2026-12-27T09:49:24.1143418Z    [32m✓[39m lw.mjs [2m(19)[22m
+2026-12-27T09:49:24.1144413Z      [33m[2m✓[22m[39m start creates state for worktree[33m 459[2mms[22m[39m
+2026-12-27T09:49:24.1153874Z      [33m[2m✓[22m[39m keeps state per worktree, in each worktree own .loopwright[33m 1010[2mms[22m[39m
+2026-12-27T09:49:24.1156477Z      [33m[2m✓[22m[39m lock then check-locks passes; edit then fails[33m 899[2mms[22m[39m
+2026-12-27T09:49:31.5702245Z  [32m✓[39m test/junie.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 7207[2mms[22m[39m
+2026-12-27T09:49:32.2013374Z  [32m✓[39m test/usage-report.test.ts [2m([22m[2m27 tests[22m[2m)[22m[33m 425[2mms[22m[39m
+2026-12-27T09:49:38.8272033Z  [32m✓[39m test/hooks/lw-park.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 6421[2mms[22m[39m
+2026-12-27T09:49:45.5281387Z  [32m✓[39m test/hooks/enforcement.test.ts [2m([22m[2m45 tests[22m[2m)[22m[33m 41072[2mms[22m[39m
+2026-12-27T09:49:54.5788253Z  [32m✓[39m test/hooks/lw-accept-locks.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 36230[2mms[22m[39m
+2026-12-27T09:50:03.2385784Z  [32m✓[39m test/hooks/lw-instructions-sizes.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 8447[2mms[22m[39m
+2026-12-27T09:50:04.5317585Z  [32m✓[39m test/hooks/lw-review-diff.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 25496[2mms[22m[39m
+2026-12-27T09:50:20.9728804Z  [32m✓[39m test/hooks/plain-questions.test.ts [2m([22m[2m39 tests[22m[2m)[22m[33m 16246[2mms[22m[39m
+2026-12-27T09:50:22.5437599Z  [32m✓[39m test/hooks/lw-reopen.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 19104[2mms[22m[39m
+2026-12-27T09:50:31.8098743Z  [32m✓[39m test/hooks/lw-task-folder-edges.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[33m 9041[2mms[22m[39m
+2026-12-27T09:50:32.0340588Z  [32m✓[39m test/standards-content.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+2026-12-27T09:50:32.8881515Z  [32m✓[39m test/hooks/lw-task-folder-started-task.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 47084[2mms[22m[39m
+2026-12-27T09:50:33.1045922Z  [32m✓[39m test/explore-improvements-content.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+2026-12-27T09:50:33.3024864Z  [2m[90m↓[39m[22m test/headless-launch-deny-rules.test.ts [2m([22m[2m38 tests[22m[2m | [22m[33m38 skipped[39m[2m)[22m
+2026-12-27T09:50:38.7776998Z  [32m✓[39m test/hooks/lw-replace-edges.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 17589[2mms[22m[39m
+2026-12-27T09:50:46.2717702Z  [32m✓[39m test/profile-cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 7314[2mms[22m[39m
+2026-12-27T09:50:46.4851799Z  [32m✓[39m test/headless-launch-docs.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+2026-12-27T09:50:46.7160726Z  [32m✓[39m test/profiles.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+2026-12-27T09:50:47.4078903Z  [32m✓[39m test/pi-check-script.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 15170[2mms[22m[39m
+2026-12-27T09:50:47.6184412Z  [32m✓[39m test/wiring.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+2026-12-27T09:50:56.9947183Z  [32m✓[39m test/pi-helper-files.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 9177[2mms[22m[39m
+2026-12-27T09:51:04.9971993Z  [32m✓[39m test/hooks/junie-enforcement.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 7800[2mms[22m[39m
+2026-12-27T09:51:08.2416279Z  [32m✓[39m test/pi-readiness.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 3041[2mms[22m[39m
+2026-12-27T09:51:16.7839506Z  [32m✓[39m test/hooks/lw-minor-fixes-line.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 43266[2mms[22m[39m
+2026-12-27T09:51:17.2063738Z  [32m✓[39m test/hooks/lw-saved-answers.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 30273[2mms[22m[39m
+2026-12-27T09:59:37.9258842Z  [32m✓[39m test/skill-edit-tag-pointer.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+2026-12-27T09:59:39.6741270Z [2m Test Files [22m [1m[32m231 passed[39m[22m[2m | [22m[33m19 skipped[39m[90m (250)[39m
+2026-12-27T09:59:39.6764592Z [2m   Duration [22m 635.70s[2m (tests 99%)[22m

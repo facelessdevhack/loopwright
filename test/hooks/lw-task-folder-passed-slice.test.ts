@@ -6,6 +6,7 @@ import {
   LARGE_BODY,
   built,
   firstSlicePassed,
+  firstSlicePassedTask,
   passed,
   pieceText,
   plannedTask,
@@ -19,8 +20,7 @@ import { wholeTask } from './task-folder-fixtures.js';
 const FIRST_ROUNDS = ['- S1 R1: fail', 'first-finding', 'first-minor', '- S1 R2: pass', 'later-minor'];
 
 it('a passed slice has its criteria, work items and review rounds in its own file, and the open slice stays', () => {
-  const repo = plannedTask(LARGE_BODY);
-  firstSlicePassed(runIn(repo));
+  const repo = firstSlicePassedTask();
 
   expectParts(pieceText(repo, 'S1.md'), [...FIRST_SLICE, ...FIRST_ROUNDS], ['second-behavior', 'second-item']);
   const open = ['second-behavior', 'src/two.ts', 'second-title', 'second-item', 'second-slice-choice'];
@@ -28,17 +28,15 @@ it('a passed slice has its criteria, work items and review rounds in its own fil
 });
 
 it('a decision for the passed slice alone leaves the main file with its reason', () => {
-  const repo = plannedTask(LARGE_BODY);
-  firstSlicePassed(runIn(repo));
+  const repo = firstSlicePassedTask();
 
   expect(taskText(repo)).not.toContain('first-slice-choice');
   expectParts(wholeTask(repo), ['first-slice-choice', 'first-slice-reason']);
 });
 
 it('a passed slice keeps one line with its title, criteria met, fix rounds and a link', () => {
-  const repo = plannedTask(LARGE_BODY);
+  const repo = firstSlicePassedTask();
   const run = runIn(repo);
-  firstSlicePassed(run);
   built(run, 'S2');
   passed(run, 'S2');
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { context } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { lw } from './lw-save-helpers.js';
 import { TAG_ICONS, taskText, write, writerTask } from './lw-write-helpers.js';
 import { label, sectionLines } from './origin-label-fixtures.js';
@@ -10,27 +11,28 @@ const FROM = label('Tester', 'first plan');
 const { asked, overridden, confirmed, todo, tested, passed } = TAG_ICONS;
 
 /** A large task whose every entry was added with a label, and reviewed once since. */
-function labelledTask(): string {
-  const { repo } = writerTask(
-    '## 🎯 Goal\n\nShip.\n\n## 🔁 Review log\n\n## ❓ Open questions\n\n- Old one? — pending\n',
-  );
-  const add = (input: string, ...args: string[]) => write(repo, ['add', ...args, '--from', 'Tester'], `${input}\n`);
-  add('the choice\nrejected: the other, slower', 'decision', '--tag', 'asked');
-  add('a fact', 'assumption', '--tag', 'confirmed');
-  add('plain behavior', 'ac', '--interface', 'src/a.ts');
-  add('broken behavior', 'ac', '--tag', 'repro');
-  add('skills and docs — AC1, AC2', 'slice');
-  add('second slice — AC2', 'slice');
-  add('write it [src/a.ts]', 'work-item', '--slice', 'S1');
-  add('Which cache?', 'question');
-  write(repo, ['add', 'round', '--scope', 'S1'], 'fail — 1 blocking\n');
-  expect(sectionLines(repo, 'Slices')).toEqual([
-    `- S1 ${todo} [todo] ${FROM} skills and docs — AC1, AC2`,
-    `  - W1 ${todo} ${FROM} write it [src/a.ts]`,
-    `- S2 ${todo} [todo] ${FROM} second slice — AC2`,
-  ]);
-  return repo;
-}
+const labelledTask = (): string =>
+  copiedTask('labelled task', () => {
+    const { repo } = writerTask(
+      '## 🎯 Goal\n\nShip.\n\n## 🔁 Review log\n\n## ❓ Open questions\n\n- Old one? — pending\n',
+    );
+    const add = (input: string, ...args: string[]) => write(repo, ['add', ...args, '--from', 'Tester'], `${input}\n`);
+    add('the choice\nrejected: the other, slower', 'decision', '--tag', 'asked');
+    add('a fact', 'assumption', '--tag', 'confirmed');
+    add('plain behavior', 'ac', '--interface', 'src/a.ts');
+    add('broken behavior', 'ac', '--tag', 'repro');
+    add('skills and docs — AC1, AC2', 'slice');
+    add('second slice — AC2', 'slice');
+    add('write it [src/a.ts]', 'work-item', '--slice', 'S1');
+    add('Which cache?', 'question');
+    write(repo, ['add', 'round', '--scope', 'S1'], 'fail — 1 blocking\n');
+    expect(sectionLines(repo, 'Slices')).toEqual([
+      `- S1 ${todo} [todo] ${FROM} skills and docs — AC1, AC2`,
+      `  - W1 ${todo} ${FROM} write it [src/a.ts]`,
+      `- S2 ${todo} [todo] ${FROM} second slice — AC2`,
+    ]);
+    return repo;
+  });
 
 describe('an entry keeps its label', () => {
   it.each([

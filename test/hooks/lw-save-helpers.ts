@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { expect } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { validVerdict } from './fake-codex.js';
 import { runLw } from './helpers.js';
-import { layoutTask, startedTask } from './task-file-fixtures.js';
+import { TASK, layoutTask, startedTask } from './task-file-fixtures.js';
 
 export const KINDS = ['report', 'findings', 'note'] as const;
 
@@ -32,9 +33,12 @@ export function lw(repo: string, args: string[], input?: string): string {
 
 /** A large task in Build of its second slice, which has no review round yet. */
 export function savingTask(): { repo: string; file: string } {
-  const task = startedTask(layoutTask({ settings: { tier: 'large' }, body: BODY }));
-  lw(task.repo, ['stage', 'build']);
-  return task;
+  const repo = copiedTask('saving task', () => {
+    const task = startedTask(layoutTask({ settings: { tier: 'large' }, body: BODY }));
+    lw(task.repo, ['stage', 'build']);
+    return task.repo;
+  });
+  return { repo, file: join(repo, '.loopwright', TASK) };
 }
 
 export const logRound = (repo: string) =>

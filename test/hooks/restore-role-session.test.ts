@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { context, contextTask, expectParts } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { saveEach } from './lw-save-helpers.js';
 import { run } from './stop-gate-helpers.js';
 
 const MAIN = 'loopwright: active task';
 
-function savedTask(): string {
-  const { repo } = contextTask('review');
-  saveEach(repo);
-  return repo;
-}
+const savedTask = (): string =>
+  copiedTask('saved task', () => {
+    const { repo } = contextTask('review');
+    saveEach(repo);
+    return repo;
+  });
 
 const STARTS: [string, (role: string) => [agent?: string, tool?: string, env?: Record<string, string>]][] = [
   ['--agent on Claude Code', (role) => [`loopwright-${role}`]],

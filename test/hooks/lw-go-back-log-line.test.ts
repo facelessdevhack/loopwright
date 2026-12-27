@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { write } from './lw-write-helpers.js';
 import { logOf } from './origin-label-fixtures.js';
-import { failedReview, inBuild, largeSession, nowOf } from './progress-trail-fixtures.js';
+import { failedReview, inBuild, largeSession, nowOf, sessionCopy } from './progress-trail-fixtures.js';
 
 type Session = ReturnType<typeof largeSession>;
 
 const REASON = 'the criterion was wrong';
 
 /** Slice 1 back in Build after its first review failed. */
-function reviewedOnce(): Session {
-  const s = largeSession({ 'fix-round cap': '3' });
-  inBuild(s);
-  failedReview(s, 1);
-  s.lw('stage', 'build');
-  return s;
-}
+const reviewedOnce = (): Session =>
+  sessionCopy('reviewed once', () => {
+    const s = largeSession({ 'fix-round cap': '3' });
+    inBuild(s);
+    failedReview(s, 1);
+    s.lw('stage', 'build');
+    return s;
+  });
 
 /** The log lines `change` added; every earlier line must be left as it was. */
 function addedBy(s: Session, change: () => void): string[] {

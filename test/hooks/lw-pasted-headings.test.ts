@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUG_REPORT, ROOT_CAUSE, context, contextTask, expectParts } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { lw } from './lw-save-helpers.js';
-import { sectionOf } from './lw-write-helpers.js';
+import { TASK, sectionOf } from './lw-write-helpers.js';
 import { outsideQuotes, quotedPart } from './quoted-fixtures.js';
 import { refusesWith } from './refusal-helpers.js';
 
@@ -47,9 +49,12 @@ const pastedInto = (name: string) => `Pasted into ${name}.\n\n${PASTED}`;
 
 /** A fix task with the look of a task file pasted into each of its free text sections. */
 function pastedTask(stage: 'test' | 'build' | 'review') {
-  const task = contextTask(stage, { fix: true });
-  for (const name of SECTIONS) lw(task.repo, ['section', name, '--set'], `${pastedInto(name)}\n`);
-  return task;
+  const repo = copiedTask(`pasted task ${stage}`, () => {
+    const { repo } = contextTask(stage, { fix: true });
+    for (const name of SECTIONS) lw(repo, ['section', name, '--set'], `${pastedInto(name)}\n`);
+    return repo;
+  });
+  return { repo, file: join(repo, '.loopwright', TASK) };
 }
 
 const currentGoal = (repo: string) =>

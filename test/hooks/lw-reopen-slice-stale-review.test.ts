@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { briefSlice, fourSliceSession, lastEvent, reviewingSlice } from './reopen-slice-fixtures.js';
+import { briefSlice, lastEvent, reviewingOfFour } from './reopen-slice-fixtures.js';
 
-type Session = ReturnType<typeof fourSliceSession>;
+type Session = ReturnType<typeof reviewingOfFour>;
 
 /** Two slices reviewed together and passed; only the first is marked passed so far. */
 function secondSliceStillOpen() {
-  const s = fourSliceSession();
-  reviewingSlice(s, 2);
+  const s = reviewingOfFour(2);
   s.lw('reopen', 'test', '--slice', 'S2,S3', 'Slices S2 and S3: the tests were wrong');
   s.lw('mark', 'S3', 'tested');
   s.lw('stage', 'build');
@@ -25,8 +24,7 @@ function expectGoBackScope(s: Session, reason: string, slice: string) {
 
 /** Slice 1 passed, slice 2 tested; a pulled commit sends slice 1 back through Test, Build and a failed review. */
 function failedPullReview() {
-  const s = fourSliceSession();
-  reviewingSlice(s, 2);
+  const s = reviewingOfFour(2);
   s.lw('reopen', 'test', '--slice', 'S1', 'A pulled commit changed slice S1 tests');
   s.lw('stage', 'build');
   s.lw('stage', 'review');

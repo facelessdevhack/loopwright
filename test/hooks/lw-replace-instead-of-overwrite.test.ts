@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { copiedTask } from './copied-task.js';
 import { lw } from './lw-save-helpers.js';
 import { layoutTask, refused, taskText, write } from './lw-write-helpers.js';
 import { returnToPlan } from './replaced-entry-fixtures.js';
@@ -19,11 +20,12 @@ const inFirstPlan = () =>
     ['- S2 ⬜ [todo] second — AC1'],
   ]).repo;
 
-function inPlanAgain(): string {
-  const repo = inFirstPlan();
-  returnToPlan(repo);
-  return repo;
-}
+const inPlanAgain = (): string =>
+  copiedTask('in Plan again', () => {
+    const repo = inFirstPlan();
+    returnToPlan(repo);
+    return repo;
+  });
 
 const replacingCommand = (type: string) => new RegExp(`add ${type}\\b.*--replaces`, 's');
 

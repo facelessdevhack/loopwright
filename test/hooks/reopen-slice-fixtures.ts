@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runLw } from './helpers.js';
-import { inBuild, trailSession } from './progress-trail-fixtures.js';
+import { inBuild, sessionCopy, trailSession } from './progress-trail-fixtures.js';
 import { DEFAULT_BODY } from './task-file-fixtures.js';
 
 const FOUR_SLICES = `## 🧩 Slices
@@ -33,10 +33,24 @@ export function reviewingSlice(s: Session, n: number) {
   takeToReview(s, n);
 }
 
+/** A session of `fourSliceSession` in which `reviewingSlice(s, n)` has run. */
+export const reviewingOfFour = (n: number) =>
+  sessionCopy(`reviewing slice ${n}`, () => {
+    const s = fourSliceSession();
+    reviewingSlice(s, n);
+    return s;
+  });
+
+export const allSlicesPassed = () =>
+  sessionCopy('all slices passed', () => {
+    const s = fourSliceSession();
+    for (const n of [1, 2, 3, 4]) passSlice(s, n);
+    return s;
+  });
+
 /** Every slice passed and the task moved on to Done. */
 export function doneSession() {
-  const s = fourSliceSession();
-  for (const n of [1, 2, 3, 4]) passSlice(s, n);
+  const s = allSlicesPassed();
   s.lw('stage', 'done');
   return s;
 }

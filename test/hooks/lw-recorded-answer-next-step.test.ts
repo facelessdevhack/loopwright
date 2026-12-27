@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOLD_TO_WAIT, opening } from './answered-question-fixtures.js';
 import { write } from './lw-write-helpers.js';
 import { NONE_PICKED, ONE_PICKED, finalReview } from './minor-fixes-fixtures.js';
+import { sessionCopy } from './progress-trail-fixtures.js';
 
 const REASON = 'the empty name must be refused instead';
 const LATER = 'the next question';
@@ -53,13 +54,14 @@ const ANSWERS = [
 type Answer = (typeof ANSWERS)[number];
 
 /** The user's answer is in the task file, and the task still waits. */
-function answered(large: boolean, { result, question, record: [type, text], ...rest }: Answer) {
-  const s = finalReview(large, result);
-  if ('atDone' in rest) s.lw('stage', 'done');
-  s.lw('await-user', question);
-  write(s.repo, ['add', type], `${text.trimEnd()}\n`);
-  return s;
-}
+const answered = (large: boolean, { answer, result, question, record: [type, text], ...rest }: Answer) =>
+  sessionCopy(`answered ${large} ${answer}`, () => {
+    const s = finalReview(large, result);
+    if ('atDone' in rest) s.lw('stage', 'done');
+    s.lw('await-user', question);
+    write(s.repo, ['add', type], `${text.trimEnd()}\n`);
+    return s;
+  });
 
 describe.each([
   ['a task without slices', false],

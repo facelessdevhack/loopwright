@@ -1,11 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { NONE_PICKED, ONE_PICKED, answerMinor, reviewRound } from './minor-fixes-fixtures.js';
 import { nowOf, sliceLine } from './progress-trail-fixtures.js';
-import { briefSlice, fourSliceSession, marksOf, passSlice } from './reopen-slice-fixtures.js';
+import { allSlicesPassed, briefSlice, marksOf } from './reopen-slice-fixtures.js';
 
 function goBackTwice(answer: string | undefined, check: (progress: string[], stage: string) => void) {
-  const s = fourSliceSession();
-  for (const n of [1, 2, 3, 4]) passSlice(s, n);
+  const s = allSlicesPassed();
   reviewRound(s, 'pass', 1, 'whole');
   if (answer) answerMinor(s, answer);
 
@@ -25,6 +24,9 @@ function goBackTwice(answer: string | undefined, check: (progress: string[], sta
 }
 
 const ALL_PASSED = ['S1 passed', 'S2 passed', 'S3 passed', 'S4 passed'];
+
+// Built before the tests, so that no test's time limit has to cover passing the four slices too.
+beforeAll(() => void allSlicesPassed(), 60_000);
 
 describe('going back to Test without --slice after a passing whole-branch review, then again from Build', () => {
   it.each([

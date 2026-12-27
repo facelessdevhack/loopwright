@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { write } from './lw-write-helpers.js';
 import { ONE_PICKED, answerMinor, reviewRound } from './minor-fixes-fixtures.js';
-import { nowOf, sliceLine } from './progress-trail-fixtures.js';
-import { fourSliceSession, passSlice, reviewingSlice } from './reopen-slice-fixtures.js';
+import { nowOf, sessionCopy, sliceLine } from './progress-trail-fixtures.js';
+import { allSlicesPassed, fourSliceSession, passSlice, reviewingSlice } from './reopen-slice-fixtures.js';
 import { progressOf } from './task-file-fixtures.js';
 
-function picked() {
-  const s = fourSliceSession();
-  for (const n of [1, 2, 3, 4]) passSlice(s, n);
-  reviewRound(s, 'pass', 1, 'whole');
-  answerMinor(s, ONE_PICKED);
-  return s;
-}
+const picked = () =>
+  sessionCopy('picked', () => {
+    const s = allSlicesPassed();
+    reviewRound(s, 'pass', 1, 'whole');
+    answerMinor(s, ONE_PICKED);
+    return s;
+  });
 
 describe('minor fixes line', () => {
   it('is left out when a go-back of the fixes named slices', () => {

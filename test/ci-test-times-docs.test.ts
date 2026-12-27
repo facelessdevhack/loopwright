@@ -42,14 +42,14 @@ describe('CI test times page', () => {
     expect(measured).toMatch(/ratio|divided by/i);
   });
 
-  it('says why there are two Windows jobs', () => {
-    const why = section(/why two/i);
-    expectAll(why, ['430', '434', '319', '310', '235']);
+  it('says why there are four Windows jobs and two Linux jobs', () => {
+    const why = section(/why four/i);
+    expectAll(why, ['430', '434', '232', '198', '262', '171']);
     expect(why).toMatch(/setup/i);
   });
 
   it.each([
-    ['more shards', /(3|three|4|four|more) (shards|jobs)/i, /setup/i],
+    ['more jobs', /more (shards|jobs)/i, /setup/i],
     ['temp folder on D:', /D:/, /(two|different) drives/i],
     ['4 workers', /(4|four) (test )?workers/i, /no gain/i],
     ['isolate: false', /isolate: false/, /test\/helpers\.test\.ts/],

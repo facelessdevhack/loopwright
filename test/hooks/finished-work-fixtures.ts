@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect } from 'vitest';
 import { lines } from '../helpers.js';
 import { context, nextStep } from './context-fixtures.js';
+import { copiedTask } from './copied-task.js';
 import { runLw } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 import { TASK, sectionOf, taskText } from './lw-write-helpers.js';
@@ -152,6 +153,14 @@ export function firstSlicePassed(run: Run): void {
   run(['stage', 'build']);
   passed(run, 'S1', ['minor', 'src/one.ts:12 — later-minor; proof']);
 }
+
+/** A task of `LARGE_BODY` whose first slice has passed. */
+export const firstSlicePassedTask = (): string =>
+  copiedTask('first slice passed', () => {
+    const repo = plannedTask(LARGE_BODY);
+    firstSlicePassed(runIn(repo));
+    return repo;
+  });
 
 export function pickMinor(run: Run, text: string): void {
   run(['await-user', 'minor findings']);
