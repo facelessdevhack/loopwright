@@ -91,6 +91,7 @@ import {
   nextRoundNumber,
   openScopeChange,
   refuseTypedLabel,
+  replacedBy,
   requireEntry,
   pickedMinors,
   scopeRounds,
@@ -798,6 +799,28 @@ const lastOutcome = (state) => taskHistory(state).findLast((e) => e.event === 'v
 function inFixRound(state, slice) {
   const last = lastOutcome(state);
   return (last?.detail.startsWith('fail') && last.slice === slice) || undefined;
+}
+
+/**
+ * Whether the tester already fixed every minor finding the user picked, so Build only has checks to run; undefined
+ * otherwise, so `brief` leaves it out.
+ */
+function nothingToBuild(dir, state) {
+  const file = join(dir, state.task);
+  if (state.stage !== 'build' || !existsSync(file)) return undefined;
+  const text = readTaskText(file);
+  if (!fixesMinors(text)) return undefined;
+  // One go-back since the final pass: the return to Test for the picks. A second one, or a failed review, has other work.
+  const [, back, ...later] = [...(minorFixesEvents(taskHistory(state), text) ?? [])].filter((e) =>
+    ['verdict', 'reopen'].includes(e.event),
+  );
+  const work = sectionsText(text, ID_SECTIONS.W).split('\n');
+  // The heading is there once a pick outside locked tests, or a failed check, got a work item, open or done.
+  const hasWork = work.some(
+    (l) => l === MINOR_FIXES_LINE || (/^ *- W\d+ /.test(l) && !FINISHED_ITEM.test(l) && !replacedBy(l)),
+  );
+  const checks = new RegExp(`^${ICON_PREFIX}checks:(.*)`, 'm').exec(header(text))?.[1] ?? '';
+  return (back?.detail === 'test' && !later.length && !hasWork && /`[^`]+`/.test(checks)) || undefined;
 }
 
 /** Reviewers save before `add round` assigns the round's id, so the mark takes the id the scope gets next. */
@@ -2348,6 +2371,7 @@ try {
         reopened: state ? openReopen(state) : null,
         slice,
         fixRound: state && rest[0] === 'implementer' ? inFixRound(state, slice) : undefined,
+        nothingToBuild: state && rest[0] === 'implementer' ? nothingToBuild(dir, state) : undefined,
         config: {
           maxFixRounds,
           crossAgentReview,

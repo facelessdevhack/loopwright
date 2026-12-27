@@ -38,6 +38,7 @@ For each run, check:
 - [ ] Large: each slice runs Test, Build, Review, then a whole-branch review runs
 - [ ] When a review passes, that work leaves the main file for its own file in the task's folder (`S1.md`, or `task.md` without slices) and one line with the result and a working link stays; going back to it brings it back
 - [ ] Pick a minor finding after the last review, at any task size: the progress list shows the fixes on a new "minor fixes" line, below the line that ends at the passed review. Large: pick one inside a locked test and go back to Test once more from its Build: the steps stay on that line, the slices stay passed and one whole-branch review follows
+- [ ] Pick only minor findings inside locked tests: after Test, Build runs the check commands itself, starts no implementer and goes on to Review. Make a check fail before that Build: a work item for it appears under "Minor fixes" and the implementer starts
 - [ ] Going back to Plan and changing a work item, criterion or decision leaves the old one crossed out (❌) with the id of the new one (a decision in `decisions.md`), and the new work item at the end of its list
 - [ ] `/compact` mid-task: the next step comes first, then the rest of the starting context (a fix task also restores `kind: fix` and the root cause)
 - [ ] Long task, starting context of 30,000 characters or more: a new session and each helper read every part before they go on, and a decision labeled as a one-time step is gone from the parts after the next stage begins, with its id still listed

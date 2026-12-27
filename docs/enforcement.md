@@ -122,6 +122,8 @@ What a command prints goes into the agent's conversation, so only `lw.mjs status
 
 `status` also has `reopened`: the target and reason of the last go-back while no Build or Review has followed it, else `null`.
 
+`brief implementer` also has `nothingToBuild`, set to `true`, in the Build after the return to Test for the minor findings you picked, when all of them are inside locked tests, the task file header names a check command, and no work item is open. Build then runs the checks without the implementer. It is left out in every other case, such as after a second return to Test, a failed review of those fixes, or a work item added for a failed check.
+
 ## Size of instruction files
 
 `lw.mjs instructions` reports how large the files are that tell agents how to work in your repository. It works without a task and without `.loopwright/`, changes nothing, takes no words or flags, and exits 0 when a limit is passed. It prints JSON:

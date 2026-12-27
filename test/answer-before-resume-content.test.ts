@@ -102,6 +102,15 @@ describe('a new session acts on the saved answer and does not ask it again', () 
     const steps = lines(sectionOf(build, 'Setup'), /\bdeviations?\b/i, /saved answer|work item/i, ASKS_ONLY_THE_REST);
     expect(steps).not.toEqual([]);
   });
+
+  it('for a blocked check in a Build with nothing to build, where the other checks run again', () => {
+    expect(
+      lines(
+        sectionOf(build, 'Setup'),
+        /`nothingToBuild`[^.]*\banswer about a blocked check settles only that check\b[^.]*\bstep 1 of Steps\b/,
+      ),
+    ).not.toEqual([]);
+  });
 });
 
 describe('a Setup step that goes on with a chosen next step covers a task that still waits', () => {
