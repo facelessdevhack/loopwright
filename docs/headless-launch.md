@@ -33,7 +33,7 @@ Requirements: Claude Code, loopwright installed (the role files in `.claude/agen
 
 5. [Read the denied calls](#read-the-denied-calls) in the JSON output, and change the rules when one is a command the role needs.
 
-Every launch keeps the hooks on. The locked-test guard applies to the role, and the stop gate stands down for these four roles so the run ends with its report.
+Every launch keeps the hooks on. The locked-test guard applies to the role, although its own session never started or continued the task, and the stop gate stands down for these four roles so the run ends with its report.
 
 ### Try a read-only preflight first
 

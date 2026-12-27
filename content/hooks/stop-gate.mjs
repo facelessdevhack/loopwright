@@ -6,6 +6,7 @@ import {
   deny,
   failOpen,
   fingerprint,
+  hooksAct,
   loopwrightDir,
   readState,
   readStdinJson,
@@ -25,7 +26,7 @@ try {
   if (!dir) allow();
   const id = worktreeId(cwd);
   const state = readState(dir, id);
-  if (!state || (state.stage !== 'build' && state.stage !== 'review')) allow();
+  if (!state || (state.stage !== 'build' && state.stage !== 'review') || !hooksAct(state, input)) allow();
   // The agent is ending its turn to let the user decide; blocking would push it past the human gate.
   if (state.awaitingUser) allow();
   // A backgrounded subagent (e.g. the reviewer) is still working: the turn ends to wait for it, not to quit.

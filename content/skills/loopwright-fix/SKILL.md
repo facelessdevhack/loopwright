@@ -1,6 +1,7 @@
 ---
 name: loopwright-fix
-description: Use to fix a bug from a description, issue text or log path. Runs the loopwright loop with a locked repro test that fails for the reported reason before any code changes.
+description: Use only when the user names this skill. Fixes a bug from a description, issue text or log path, running the loopwright loop with a locked repro test that fails for the reported reason before any code changes.
+disable-model-invocation: true
 ---
 # loopwright fix
 
@@ -33,13 +34,13 @@ First step, before any question or message: if `node "{{LW_HOME}}/hooks/lw.mjs" 
   It prints `{worktree, branch, base, stub, installMissing}`. Planning happens in the new session, from the stub, not here.
 - `installMissing` true → the new worktree lacks the repo-mode install: say so and print `npx loopwright update` (run in that folder) before the start command.
 - Start command, by tool: Claude `cd <path> && claude "/loopwright-flow"`; Codex `cd <path> && codex '$loopwright-flow'`; Junie `cd <path>`, then start Junie and run `/loopwright-flow`; pi: see the pi rules. This session does not change directory; the user starts the new session.
-- A question of this worktree's task was open before the intake → once the start command is printed, ask it again with the options `lw.mjs context main` prints (a running Codex review has no question, and a question with a saved answer is not asked again).
+- A question of this worktree's task was open before the intake, and `await-user --aside` did not say that this session does not work on the task → once the start command is printed, ask it again with the options `lw.mjs context main` prints (a running Codex review has no question, and a question with a saved answer is not asked again).
 
 ## Steps
 
 1. Input: a bug description, issue text, or a path to a log or report. None given → ask the user for one.
 2. Follow `loopwright-plan` with `kind: fix` (`/loopwright-plan` in Claude Code, `$loopwright-plan` in Codex, `/skill:loopwright-plan` in pi). The plan skill's fix rules apply: the goal is restated and confirmed first (with the effort profile), then the scout reads the report, the user is asked once for missing evidence, and the root-cause hypothesis is confirmed with the user.
-3. Continue as `/loopwright-flow` does: Test runs at every tier, then Build, Review and Done. `/loopwright-flow` resumes a fix task like any other.
+3. Continue as `loopwright-flow` says: read its SKILL.md, in the folder next to this skill's (only the user can start it), and follow it from "Run" on: Test runs at every tier, then Build, Review and Done. `/loopwright-flow` resumes a fix task like any other.
 
 ## Rules
 

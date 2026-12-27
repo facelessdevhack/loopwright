@@ -19,6 +19,7 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **replaced entry**: a work item, decision or criterion that a newer one took over from; it is kept with a red cross (❌), its text struck through and the id of the newer one (a decision in the task folder), and it no longer applies.
 - **main file**: the task file itself, which shows what is being worked on now, as opposed to the files in the task folder.
 - **task folder**: the folder next to the main file with the same name; it holds the details of decisions and everything about finished work, and the state tool reads it together with the main file.
+- **working session**: a session whose loopwright command started the task, loaded its starting context to continue it, or moved it on; the hooks act only in working sessions and in helpers.
 - **stop gate**: a check that keeps the agent from ending its turn while a build or review is unfinished.
 - **fix round**: one pass of fixing what a review found, followed by another review; each task has a limit, which starts fresh after the task goes back to Plan with a scope change.
   Not: repair round, repair rounds, repair attempt, repair attempts

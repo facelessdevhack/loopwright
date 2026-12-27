@@ -10,6 +10,7 @@ import {
   contextArgs,
   exitIfHooksOff,
   failOpen,
+  hooksAct,
   loopwrightDir,
   openWait,
   readState,
@@ -25,7 +26,7 @@ try {
   const dir = loopwrightDir(cwd);
   if (!dir) allow();
   const state = readState(dir, worktreeId(cwd));
-  if (!state) allow();
+  if (!state || !hooksAct(state, input)) allow();
 
   const lines = [`loopwright task in progress: ${state.task} (stage: ${state.stage}).`];
   const { awaitingUser: wait = state.awaitingUser, answered, during } = openWait(state);

@@ -8,6 +8,7 @@ import {
   deny,
   failOpen,
   gitTopLevel,
+  hooksAct,
   loopwrightDir,
   realpathLoose,
   readState,
@@ -41,11 +42,15 @@ function ownerTop(abs) {
   }
 }
 
-/** Locked test paths, without an approved edit, of the task building in the worktree at top; empty unless it is in build. */
-function lockedTests(top) {
+/**
+ * Locked test paths, without an approved edit, of the task building in the worktree at top; empty unless it is in build
+ * and the guard acts on it in the session of `input`.
+ */
+function lockedTests(top, input) {
   const dir = loopwrightDir(top);
   const state = dir && readState(dir, worktreeId(top));
-  if (!state || state.stage !== 'build' || !Array.isArray(state.lockedTests)) return new Set();
+  if (!state || state.stage !== 'build' || !Array.isArray(state.lockedTests) || !hooksAct(state, input))
+    return new Set();
   return new Set(state.lockedTests.filter((l) => !l.approved).map((l) => l.path));
 }
 
@@ -67,7 +72,7 @@ try {
   for (const p of raw) {
     const abs = realpathLoose(isAbsolute(p) ? resolve(p) : resolve(cwd, p));
     for (const top of new Set([cwd, ownerTop(abs) ?? cwd])) {
-      if (!lockedByTop.has(top)) lockedByTop.set(top, lockedTests(top));
+      if (!lockedByTop.has(top)) lockedByTop.set(top, lockedTests(top, input));
       const locked = lockedByTop.get(top);
       if (locked.size === 0) continue;
       const rel = repoRelative(top, abs);

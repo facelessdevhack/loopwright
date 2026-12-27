@@ -1,6 +1,6 @@
 ---
 name: loopwright-done
-description: Use after a loopwright task passes review, to propose AGENTS.md knowledge updates, draft the commit message and PR description, make a local commit the user approves, and close the task.
+description: Use only when the user names this skill or another loopwright skill calls it. For a loopwright task that passed review. Proposes AGENTS.md knowledge updates, drafts the commit message and PR description, makes a local commit the user approves, and closes the task.
 ---
 # loopwright done
 
