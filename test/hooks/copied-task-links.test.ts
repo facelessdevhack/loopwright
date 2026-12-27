@@ -12,7 +12,7 @@ describe('links in a copied sample task', () => {
       mkdirSync(join(built, 'sub'));
       writeFileSync(join(built, 'sub/a.txt'), basename(built));
       symlinkSync(join(built, 'sub/a.txt'), join(built, 'file-link'), 'file');
-      symlinkSync(join(built, 'sub'), join(built, 'folder-link'), 'junction');
+      symlinkSync(join(built, 'sub'), join(built, 'folder-link'), 'dir');
       return built;
     });
 
