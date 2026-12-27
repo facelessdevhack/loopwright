@@ -31,6 +31,10 @@ describe('the instructions for a user who insists on something a rule refuses', 
     expect(lines(text(), /\basked\b/, /decision/i)).not.toEqual([]);
   });
 
+  it('record the why on a reason line', () => {
+    expect(lines(text(), /\bwhy\b/, /`reason:` line/)).not.toEqual([]);
+  });
+
   it('never offer it unasked', () => {
     expect(lines(text(), /\b(never|not)\b/i, /\boffer/i)).not.toEqual([]);
   });

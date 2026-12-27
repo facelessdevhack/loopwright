@@ -70,6 +70,7 @@ export const TASK_FILE_ICONS = {
     asked: '🙋',
     'batch-confirmed': '☑️',
     overridden: '✏️',
+    'agent-decided': '🤖',
     confirmed: '☑️',
     todo: '⬜',
     tested: '🧪',

@@ -6,11 +6,12 @@ const TYPED = [
   '1. parse the input',
   '2) parse the input',
   '12. parse the input',
-  'R5 parse the input',
   'R5: parse the input',
   'R5 U1: parse the input',
   'S2 R5: parse the input',
   'R5 S2: parse the input',
+  'R5  U1: parse the input',
+  'R5\tS2: parse the input',
   'whole R1: parse the input',
   'Deviation: parse the input',
   '[from Reviewer, after S2 R5] parse the input',
@@ -18,6 +19,7 @@ const TYPED = [
 ];
 
 const ALLOWED = [
+  'R5 parse the input',
   'stop when step 1. or 2) fails',
   'rename the heading Deviation: in the report',
   'keep what R5 and S2 R5 asked for',

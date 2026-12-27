@@ -1,4 +1,4 @@
-import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lines } from '../helpers.js';
@@ -16,6 +16,7 @@ import {
   listed,
   mainDetails,
   show,
+  stopBeforeMain,
   wholeTask,
 } from './task-folder-fixtures.js';
 
@@ -25,13 +26,6 @@ const REPLACE = ['add', 'decision', '--tag', 'asked', '--replaces', 'D2'];
 const NEWEST = 'newest-choice\nreason: newest-reason\n';
 
 const path = (repo: string, rel: string) => join(repo, '.loopwright', rel);
-
-/** Leaves the files as a command that stopped between its last folder write and the write of the main file. */
-function stopBeforeMain(repo: string, args: string[], input = ''): void {
-  const main = readFileSync(path(repo, TASK));
-  lw(repo, args, input);
-  writeFileSync(path(repo, TASK), main);
-}
 
 const editFile = (repo: string, rel: string, from: string, to: string) => {
   const text = taskText(repo, rel);
@@ -66,7 +60,7 @@ describe('a command that stops before it writes the main file', () => {
     ['makes a recorded decision replace one', ['edit', 'D6', '--replaces', 'D2']],
   ])('loses nothing when it %s, and the next command leaves each entry once', (_name, args, input) => {
     const repo = folderTask();
-    stopBeforeMain(repo, args, input);
+    stopBeforeMain(repo, () => lw(repo, args, input));
     expectParts(wholeTask(repo), [...CHOICES, ...DETAIL_LINES]);
     for (const id of DECISION_IDS) expect(listed(show(repo, id), id)).toHaveLength(1);
     lw(repo, ['add', 'assumption', '--tag', 'confirmed'], 'a fact\n');
@@ -82,7 +76,7 @@ describe('a command that stops before it writes the main file', () => {
     const repo = folderTask();
     if (id !== 'D1') lw(repo, ['edit', 'D3', '--replaces', id]);
     expect(listed(taskText(repo), id)).toEqual([]);
-    stopBeforeMain(repo, ['edit', 'D3', '--replaces', 'D2']);
+    stopBeforeMain(repo, () => lw(repo, ['edit', 'D3', '--replaces', 'D2']));
     expectParts(wholeTask(repo), CHOICES);
     lw(repo, ['add', 'assumption', '--tag', 'confirmed'], 'a fact\n');
     expectParts(wholeTask(repo), CHOICES);
@@ -101,7 +95,7 @@ describe('a command that stops before it writes the main file', () => {
     ['stage', ['stage', 'test']],
   ])('leaves each entry once when the next command is %s', (_name, args, input) => {
     const repo = folderTask();
-    stopBeforeMain(repo, REPLACE, NEWEST);
+    stopBeforeMain(repo, () => lw(repo, REPLACE, NEWEST));
     lw(repo, args, input);
     expectEachOnce(repo);
     expectDetailsOnce(repo);
@@ -109,7 +103,7 @@ describe('a command that stops before it writes the main file', () => {
 
   it('leaves either the old or the new decision in force', () => {
     const repo = folderTask();
-    stopBeforeMain(repo, REPLACE, NEWEST);
+    stopBeforeMain(repo, () => lw(repo, REPLACE, NEWEST));
     const inForce = () => ['kept-choice', 'newest-choice'].filter((text) => context(repo, 'main').includes(text));
     expect(inForce()).toHaveLength(1);
     lw(repo, ['set', 'tier', 'small']);
@@ -118,7 +112,7 @@ describe('a command that stops before it writes the main file', () => {
 
   it('can be run again, and the decision has its text and reason once', () => {
     const repo = folderTask();
-    stopBeforeMain(repo, ['add', 'decision', '--tag', 'asked'], NEWEST);
+    stopBeforeMain(repo, () => lw(repo, ['add', 'decision', '--tag', 'asked'], NEWEST));
     const id = decide(repo, NEWEST);
     const [line, ...subLines] = show(repo, id).trimEnd().split('\n');
     expect(line).toMatch(new RegExp(`^- ${id} .* newest-choice$`));
@@ -199,7 +193,7 @@ describe('lines edited by hand', () => {
 
   it('are kept when they are made between a stopped command and the next one', () => {
     const repo = folderTask();
-    stopBeforeMain(repo, REPLACE, NEWEST);
+    stopBeforeMain(repo, () => lw(repo, REPLACE, NEWEST));
     editFile(repo, TASK, 'kept-choice', 'kept-choice, by hand');
     editFile(repo, DETAILS, 'kept-reason', 'kept-reason, by hand');
     lw(repo, ['set', 'tier', 'small']);

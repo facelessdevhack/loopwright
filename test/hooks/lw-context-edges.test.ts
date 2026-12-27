@@ -70,6 +70,13 @@ describe('a task file with CRLF line endings', () => {
   });
 });
 
+it('tasks gives the goal without a blank line appended to it', () => {
+  const { repo } = contextTask('build');
+  lw(repo, ['section', 'Goal', '--set'], 'Ship it.\n');
+  lw(repo, ['section', 'Goal', '--append'], '\n');
+  expect(JSON.parse(lw(repo, ['tasks'])).inProgress[0].goal).toBe('Ship it.');
+});
+
 describe('with the task file gone', () => {
   it('tells a helper only that the file is missing', () => {
     const { repo, file } = contextTask('build');

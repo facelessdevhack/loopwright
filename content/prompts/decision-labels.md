@@ -13,4 +13,6 @@ The state tool crosses the replaced decision out (❌) once it applies nowhere: 
 
 `node "{{LW_HOME}}/hooks/lw.mjs" add decision` takes the flags when you record it; `edit D<n> --slice S<n> --replaces D<m> </dev/null`, with one flag or both, or `edit D<n> --once </dev/null` labels a recorded one.
 
+`--tag agent-decided` records a choice you made without asking the user. In any stage, use it only for a small detail that follows from the goal, an earlier decision or the code. Anything that changes what users see, a name others use or the scope is asked, and so is anything you are unsure about: the tag never replaces a question or Plan's low-impact batch.
+
 A decision about a review finding, a deviation or a test gap also names who raised it, for its origin label: `--from Reviewer`, `--from Implementer` or `--from Tester`, with `--round '<round>'` for a review before the last one.

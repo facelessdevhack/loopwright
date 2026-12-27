@@ -21,6 +21,7 @@ describe('workflow doc on reading the task file', () => {
       TAG_ICONS.asked!,
       TAG_ICONS['batch-confirmed']!,
       TAG_ICONS.overridden!,
+      TAG_ICONS['agent-decided']!,
     ]) {
       expect(workflow, icon).toContain(icon);
     }

@@ -48,7 +48,7 @@ describe('plan template icons', () => {
   });
 
   it('every tag has the icon from the table', () => {
-    for (const tag of ['asked', 'batch-confirmed', 'overridden', 'confirmed', 'todo']) {
+    for (const tag of ['asked', 'batch-confirmed', 'overridden', 'agent-decided', 'confirmed', 'todo']) {
       expect(template, tag).toMatch(new RegExp(`^- [A-Z]+\\d+ ${TAG_ICONS[tag]} \\[${tag}\\]`, 'm'));
     }
   });

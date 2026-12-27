@@ -91,6 +91,8 @@ At Done, a new lesson is compared with the entries and linked docs you already h
 
 Plan runs in your main thread. Nothing is built until you confirm.
 
+The agent may decide a small detail itself, in any stage, when it follows from the goal, an earlier decision or the code; anything that changes what you see, a name others use or the scope is asked. You see these decisions without an extra stop: those of Plan at the plan confirmation, later ones in the message that ends their stage, and all of them again at Done. Say so when you want one changed.
+
 When one of your answers, or something Plan proposes itself, adds work beyond the goal (something the goal neither asks for nor needs in order to work), Plan says roughly how much it adds and asks whether to keep it in this task or save it as a stub to plan later. Nothing is split off without asking. A criterion that only re-checks behavior an existing test already checks is left out, and the test is named.
 
 ```mermaid
@@ -253,6 +255,7 @@ The task file (`.loopwright/tasks/<date>-<HH-MM>-<title>.md`) opens with a progr
 | 🙋 | Decision you made when asked |
 | ☑️ | Decision or assumption you confirmed in a batch |
 | ✏️ | Decision where you changed the agent's suggestion |
+| 🤖 | Decision the agent made itself, without asking you |
 
 The task file, also called the main file, shows only what is being worked on now. A folder next to it with the same name holds the rest, and the main file links to it:
 

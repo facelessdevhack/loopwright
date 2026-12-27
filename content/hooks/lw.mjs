@@ -91,6 +91,7 @@ import {
   nextRoundNumber,
   openScopeChange,
   refuseTypedLabel,
+  requireEntry,
   pickedMinors,
   scopeRounds,
   SCOPE_CHANGE,
@@ -161,6 +162,9 @@ const outLocks = (state, files) => out({ files, lockedTestCount: state.lockedTes
 function refuseUnused(command, words) {
   if (words.length) fail(`loopwright: ${command}: unused ${words.join(' ')}`);
 }
+
+/** A single word that starts with two dashes is a mistyped flag, never a value, title or reason. */
+const refuseFlagWord = (command, word = '') => refuseUnused(command, /^--\S*$/.test(word) ? [word] : []);
 
 function flag(args, name) {
   const i = args.indexOf(name);
@@ -1138,7 +1142,7 @@ function readTask(root, rel) {
     status: settingValue(head, 'status') ?? null,
     stage: settingValue(head, 'stage') ?? null,
     named: namedWorktree(head),
-    goal: unquoted(sectionsText(text, ['Goal']).trim()),
+    goal: unquoted(sectionsText(text, ['Goal']).trim()).trim(),
   };
 }
 
@@ -1593,6 +1597,7 @@ try {
         fail(`loopwright: set: unknown setting '${key ?? ''}' (one of ${SETTING_KEYS.join(', ')})`);
       if (unset !== (value === undefined) || more.length)
         fail('loopwright: usage: set <key> <value> | set <key> --unset [--file <path>]');
+      refuseFlagWord(cmd, value);
       editTask(file, (t) => setSetting(t, key, unset ? null : value));
       break;
     }
@@ -1605,6 +1610,9 @@ try {
         ]),
       );
       opts.once = onceFlag(rest, file);
+      const none = rest.includes('--none');
+      if (none) rest.splice(rest.indexOf('--none'), 1);
+      opts.none = none || undefined;
       for (const name of Object.keys(opts)) if (opts[name] === undefined) delete opts[name];
       const [type, ...more] = rest;
       if (!ENTRY_NAMES.includes(type) || more.length)
@@ -1651,6 +1659,7 @@ try {
       const subLines = rest.indexOf('--sub-lines');
       if (subLines !== -1) rest.splice(subLines, 1);
       refuseUnused(cmd, rest.slice(1));
+      requireEntry(readTaskText(file), rest[0], opts);
       const lines = inputLines();
       if (subLines !== -1) opts.subLines = lines;
       else if (lines.length > 1) fail(`loopwright: edit takes one line of new text on stdin, got ${lines.length}`);
@@ -2042,6 +2051,7 @@ try {
       if (aside) rest.splice(rest.indexOf('--aside'), 1);
       refuseUnused(cmd, rest.slice(1));
       const reason = (rest[0] ?? '').trim();
+      refuseFlagWord(cmd, reason);
       if (!reason) fail('loopwright: usage: await-user [--aside] "<reason>"');
       const { dir, id, state } = requireState();
       const interrupts = aside || reason === GOAL_INTAKE_WAIT;
@@ -2487,6 +2497,7 @@ try {
       if (kind !== 'feature' && kind !== 'fix') fail(`${usage} (kind must be feature or fix)`);
       refuseUnused(cmd, rest.slice(1));
       const title = (rest[0] ?? '').trim();
+      refuseFlagWord(cmd, title);
       if (!title) fail(usage);
       const existing = loopwrightDir(cwd);
       const state = existing && readState(existing, worktreeId(cwd));

@@ -51,7 +51,7 @@ In a linked worktree, its `status: proposed` stubs are deleted along with the wo
 
 Never write task ids (AC, D, S shorthands) into tests, code, comments, commit messages or PR drafts. Describe decisions in words.
 
-Draft both by `{{LW_HOME}}/prompts/commit-and-pr.md` and show them to the user. Do not list the diff file by file. Run `node "{{LW_HOME}}/hooks/lw.mjs" check-locks`. Sections built from the task record appear only when it has content:
+Draft both by `{{LW_HOME}}/prompts/commit-and-pr.md` and show them to the user. Do not list the diff file by file. With the drafts, list all decisions tagged `agent-decided`, one plain line each, as a short record of what you decided yourself; it asks nothing. Run `node "{{LW_HOME}}/hooks/lw.mjs" check-locks`. Sections built from the task record appear only when it has content:
 - Locked tests changed after a reopen or an approved edit: when `relockedAfterReopen` is non-empty, list each with its reason; when `accepted` is non-empty, list each accepted re-lock or restart with its reason there too.
 - `## Follow-ups`: the parked stubs by title and any follow-ups in the task file, minor review findings the user did not pick included (still no task paths or ids).
 - Fix tasks (`kind: fix`): the root cause in one line (from `## Root cause`) and the repro test name(s) with "failed before, passes after", and the follow-ups from `## Follow-ups`. When the user went on without a repro test, or with one that never ran, say that no test reproduced the bug.

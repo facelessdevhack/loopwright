@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOLD_TO_WAIT, opening } from './answered-question-fixtures.js';
 import { write } from './lw-write-helpers.js';
-import { NONE_PICKED, ONE_PICKED, finalReview } from './minor-fixes-fixtures.js';
+import { NONE_PICKED, ONE_PICKED, finalReview, minorAnswer } from './minor-fixes-fixtures.js';
 import { sessionCopy } from './progress-trail-fixtures.js';
 
 const REASON = 'the empty name must be refused instead';
@@ -85,7 +85,7 @@ describe.each([
   it('picking no minor finding leads to Done before and after `resume`', () => {
     const s = finalReview(large, 'pass');
     s.lw('await-user', 'minor findings');
-    write(s.repo, ['add', 'minor-answer'], NONE_PICKED);
+    write(s.repo, minorAnswer(NONE_PICKED), NONE_PICKED);
     expect(opening(s.repo)).toContain('/loopwright-done');
     expect(opening(s.repo)).not.toContain(TOLD_TO_WAIT);
     s.lw('resume');

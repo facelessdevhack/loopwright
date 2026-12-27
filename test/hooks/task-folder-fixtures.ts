@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
 import { lines } from '../helpers.js';
@@ -73,6 +73,14 @@ function filled(repo: string, passed: boolean): string {
   decide(repo, 'second-slice-choice\nrejected: second-slice-option, because it is slow\n', '--slice', 'S2');
   decide(repo, 'plain-choice\n');
   return repo;
+}
+
+/** Leaves the files as a `command` that stopped after its last folder write, before the write of the main file. */
+export function stopBeforeMain(repo: string, command: () => void): void {
+  const file = join(repo, '.loopwright', TASK);
+  const main = readFileSync(file);
+  command();
+  writeFileSync(file, main);
 }
 
 export const listed = (text: string, id: string) => lines(text, new RegExp(`^- ${id}\\b`));

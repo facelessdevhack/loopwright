@@ -104,10 +104,11 @@ export const sectionsText = (t, names) =>
     .join('\n');
 
 /** A section's text as written, without the blank lines around it; empty when the section is missing. */
-export const sectionBody = (t, name) =>
-  sectionsText(t, [name])
-    .replace(/^\s*\n/, '')
-    .trimEnd();
+export const sectionBody = (t, name) => {
+  const body = sectionsText(t, [name]).replace(/^\s*\n/, '');
+  // Spaces at the end of the last line can carry meaning in pasted text.
+  return FREE_TEXT.includes(name) ? body.replace(/\n\s*$/, '') : body.trimEnd();
+};
 
 /** `t` with `change` applied to the text of each named section that exists. */
 export function mapSections(t, names, change) {
@@ -153,7 +154,8 @@ export function writeSection(t, name, input, append) {
   const free = FREE_TEXT.includes(name);
   // Blank lines and indentation can carry meaning in pasted text, such as a log or code.
   const body = free ? input.replace(/\n$/, '') : input.replace(/^\n+/, '').trimEnd();
-  const added = body ? body.split('\n') : [];
+  // A line break alone is one blank line of free text.
+  const added = (free ? input : body) ? body.split('\n') : [];
   if (name === 'Notes for Done' && append && body) added.unshift(originLabel(t, {}));
   if (!free && added.some((l) => l.startsWith('## ')))
     throw new Error(`section ${name}: it holds list entries and is not quoted, so a '## ' line would start a section`);
@@ -165,7 +167,7 @@ export function writeSection(t, name, input, append) {
   });
 }
 
-const DECISION_TAGS = ['asked', 'batch-confirmed', 'overridden'];
+const DECISION_TAGS = ['asked', 'batch-confirmed', 'overridden', 'agent-decided'];
 const ASSUMPTION_TAGS = ['confirmed', 'batch-confirmed', 'overridden'];
 
 // The names a caller can give; the state tool writes Planner itself.
@@ -212,8 +214,10 @@ function originLabel(t, { from, round }, who) {
   return `[from ${from ?? (stage === 'plan' ? 'Planner' : 'Main thread')}, ${after ? `after ${after}` : first}]`;
 }
 
+const LABEL_END = '(?=[\\s:.,;)]|$)';
+// R2 can be an ordinary word, so without a scope a round name is a label only alone, punctuated or before another label.
 const TYPED_LABEL = new RegExp(
-  `^(?:\\d+[.)](?=\\s|$)|(?:${ROUND_SCOPE} )?R\\d+(?=[\\s:.,;)]|$)|[Dd]eviation:|\\[from\\b)`,
+  `^(?:\\d+[.)](?=\\s|$)|${ROUND_SCOPE} R\\d+${LABEL_END}|R\\d+(?=$|[:.,;)]|\\s+(?:U\\d+|${ROUND_SCOPE})${LABEL_END})|[Dd]eviation:|\\[from\\b)`,
 );
 
 /** An origin or order typed into the text would stand beside the label the state tool writes. */
@@ -294,7 +298,7 @@ const ENTRY_TYPES = {
   finding: { section: 'Review log', flags: [], nested: true },
   sibling: { section: 'Review log', flags: [], nested: true, label: 'Sibling' },
   minor: { section: 'Review log', flags: [], nested: true, label: 'Minor' },
-  'minor-answer': { section: 'Review log', flags: [], prefix: MINOR_ANSWER, once: true },
+  'minor-answer': { section: 'Review log', flags: ['none'], prefix: MINOR_ANSWER, once: true },
   'scope-change': { section: 'Review log', flags: [], prefix: `${SCOPE_CHANGE} ` },
   followup: { section: 'Follow-ups', flags: ORIGIN_FLAGS, prefix: '- ' },
 };
@@ -457,6 +461,29 @@ function restoreReplacedBy(t, by) {
   );
 }
 
+const PENDING = / — pending$/;
+
+/**
+ * The Open questions `lines` without the question `given` names, by its whole text or by a start no other one has, and
+ * without the lines under it.
+ */
+function withoutQuestion(who, lines, given) {
+  const wanted = given.replace(PENDING, '');
+  const open = lines.flatMap((line, at) => {
+    if (!line.startsWith('- ')) return [];
+    const shown = line.trimEnd().replace(PENDING, '');
+    return [{ at, shown, texts: [shown, withoutLabel(shown)].map((l) => l.slice(2)) }];
+  });
+  const exact = open.filter((q) => q.texts.includes(wanted));
+  const found = exact.length ? exact : open.filter((q) => wanted && q.texts.some((text) => text.startsWith(wanted)));
+  if (!exact.length && found.length !== 1) {
+    const what = found.length ? 'several open questions begin with' : 'no open question';
+    const listed = open.length ? `the open ones are:\n${open.map((q) => q.shown).join('\n')}` : 'none is open';
+    throw new Error(`${who}: ${what} '${given}'; ${listed}`);
+  }
+  return lines.filter((_, i) => !found.some(({ at }) => i >= at && i < blockEnd(lines, at)));
+}
+
 /**
  * Append the next-numbered entry of `type`. `opts` holds the flags given, `input` the stdin lines: the first is the
  * entry's text, the rest become sub-lines. Returns the new text and the entry's id, when it has one.
@@ -477,6 +504,12 @@ export function addEntry(t, type, opts, input) {
   if (spec.once && findLine(t, [spec.section], (l) => l.startsWith(spec.prefix)) !== -1)
     throw new Error(`add ${type}: the task file already holds one`);
   const [first, ...more] = input;
+  if (type === 'minor-answer' && (opts.none ? more.length : !more.length))
+    throw new Error(
+      opts.none
+        ? 'add minor-answer: --none takes only the first line, no finding line below it'
+        : 'add minor-answer: list each picked finding on a line below the first, or pass --none when none was picked',
+    );
   let text = first.trimStart();
   if (spec.flags.includes('from')) {
     refuseTypedLabel(`add ${type}`, text);
@@ -540,12 +573,8 @@ export function addEntry(t, type, opts, input) {
     };
   } else change = entry([`${spec.prefix}${text}${spec.suffix ?? ''}`, ...subs]);
   let next = t;
-  if (opts.resolves !== undefined) {
-    const resolved = (l) => [l, withoutLabel(l)].includes(`- ${opts.resolves} — pending`);
-    if (!sectionBody(t, 'Open questions').split('\n').some(resolved))
-      throw new Error(`add ${type}: no open question '${opts.resolves}'`);
-    next = changeLines(t, 'Open questions', (lines) => lines.filter((l) => !resolved(l)));
-  }
+  if (opts.resolves !== undefined)
+    next = changeLines(t, 'Open questions', (lines) => withoutQuestion(`add ${type}`, lines, opts.resolves));
   const added = changeLines(next, section, change);
   if (opts.replaces === undefined) return { text: added, id };
   return {
@@ -646,6 +675,17 @@ function moveFinding(t, id, round, from) {
   return { text, id: moved };
 }
 
+/** Refuse an `id` that names no entry of `t`; asked before stdin is read, so a wrong id never waits for input. */
+export function requireEntry(t, id, { round, from }) {
+  if (!/^(?:D|A|AC|S|W|U)\d+$/.test(id ?? '')) {
+    const given = id === undefined ? '' : `, not '${id}'`;
+    throw new Error(`edit: expected an id such as D1, A1, AC1, S1, W1 or U1${given}`);
+  }
+  // The refusal of a finding's move names the round it looked in, so the move is tried instead.
+  if (id.startsWith('U') && round !== undefined) moveFinding(t, id, round, from);
+  else if (entryAt(t, id) === -1) throw new Error(`edit: ${id} not found`);
+}
+
 /**
  * Replace the text of a decision, assumption, criterion, slice or work item; the tag of a criterion, decision or
  * assumption (a decision's or assumption's icon with it); a criterion's `interface:` and `test:` sub-lines; all sub-lines
@@ -654,8 +694,6 @@ function moveFinding(t, id, round, from) {
  * Returns the new text and the finding's id after a move.
  */
 export function editEntry(t, id, { text, interface: iface, test, tag, slice, replaces, once, subLines, round, from }) {
-  if (!/^(?:D|A|AC|S|W|U)\d+$/.test(id ?? ''))
-    throw new Error('edit: expected an id such as D1, A1, AC1, S1, W1 or U1');
   const kind = id.replace(/\d+$/, '');
   const ruled = [
     ['interface', iface, ['AC']],
@@ -683,7 +721,6 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
   if (tag !== undefined && !kinds.includes(tag)) throw new Error(`edit ${id} --tag needs one of ${kinds.join(', ')}`);
   const lines = t.split('\n');
   const at = entryAt(t, id);
-  if (at === -1) throw new Error(`edit: ${id} not found`);
   refuseReplaced('edit', id, lines[at]);
   if (kind === 'D') checkLabels(t, 'edit', { slice }, subLines ?? []);
   if (replaces === id) throw new Error(`edit: ${id} cannot replace itself`);
@@ -751,7 +788,8 @@ export function withFolderLayout(t) {
   const [questions, decisions] = ['Open questions', 'Decisions'].map((name) => headingAt(marked, name)?.index ?? -1);
   if (decisions === -1 || questions < decisions) return marked;
   const { to } = sectionSpan(marked, 'Open questions');
-  const others = `${marked.slice(decisions, questions)}${marked.slice(to)}`.trimEnd();
+  // Only the line breaks: the last section may be free text that ends in spaces.
+  const others = `${marked.slice(decisions, questions)}${marked.slice(to)}`.replace(/\n\s*$/, '');
   return `${marked.slice(0, decisions)}${marked.slice(questions, to).trimEnd()}\n\n${others}\n`;
 }
 
