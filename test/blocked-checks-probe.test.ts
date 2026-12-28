@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
+import { lines, readContent, readRepoFile } from './helpers.js';
 import { LW } from './hooks/helpers.js';
 
 const command = 'node "{{LW_HOME}}/hooks/probe.mjs"';
@@ -14,12 +14,6 @@ describe('the small command of the blocked-check rule', () => {
 
   it('is named in the shared rule', () => {
     expect(lines(readContent('prompts/standards.md'), /same limit/i, command)).not.toEqual([]);
-  });
-
-  it('may be run by the headless Claude reviewer, quoted and unquoted', () => {
-    const review = readSkill('review');
-    expect(review).toContain(`'Bash(${command})'`);
-    expect(review).toContain('"Bash(node {{LW_HOME}}/hooks/probe.mjs)"');
   });
 
   it.each(['scout', 'tester', 'implementer', 'reviewer'])(

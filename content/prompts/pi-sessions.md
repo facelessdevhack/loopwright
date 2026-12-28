@@ -1,6 +1,6 @@
 # loopwright in a pi session
 
-For the main thread in a pi session: how to do the steps that depend on the tool. A helper is a `loopwright-<role>` subagent.
+For the main thread in a pi session: how to do the steps that depend on the tool. A helper is a `loopwright-<role>` subagent, or a run of that role through the `claude` program ("A helper through `claude`").
 
 ## Check the protections
 
@@ -26,13 +26,21 @@ When `resume` prints an `awaitingUser`, the interrupted question is open again: 
 
 ## Start a helper
 
-- Start `loopwright-<role>` by its name with whatever tool the session has for starting a named helper, give it the prompt the step describes, and wait for its result.
+- Start `loopwright-<role>` by its name with whatever tool the session has for starting a named helper, give it the prompt the step describes, and wait for its result. When the answer for its model has `cli` `claude`, use "A helper through `claude`" below instead.
 - The session has no tool for that → stop before the first helper, and never do its work in this thread. Tell the user to install an extension that starts helpers, such as `subagents` from https://github.com/xuansontrinh/pi-extensions, and to start pi again. With an active task, run `node "{{LW_HOME}}/hooks/lw.mjs" await-user --aside "a helper could not start"` before you end the turn (not again when `awaitingUser` is already that), so the stop gate does not push you on. The wait stays open until a session has such a tool: run `resume` there, then start the helper.
 - Several helpers in parallel: start them at once, in one call when the tool takes several, and wait for all results.
-- Model: the step's `brief` call (`helper`, or `reviewer`) or `node "{{LW_HOME}}/hooks/lw.mjs" model <role> --tool pi` answers in JSON. Pass its `model`; when it names none, pass no model, so the helper uses the main session's model.
+- Model: the step's `brief` call (`helper`, or `reviewer`) or `node "{{LW_HOME}}/hooks/lw.mjs" model <role> --tool pi` answers in JSON. Pass its `model`; when it names none, pass no model, so the helper uses the main session's model. A `reason` in the answer means a configured model was left out: tell the user why in one line.
 - Effort: the one the step passes on Claude Code. An extension may call it thinking level.
 - Pass model and effort with each start, but only when the tool takes them. When it rejects the effort, start the helper again without it.
 - A `problem` in the answer, or the tool rejects (or does not take) a model whose `from` is `task` or `name` → "A model that cannot run" in `loopwright-flow` (read its SKILL.md if it is not in this conversation). A configured model it rejects → start the helper again without the model.
+
+## A helper through `claude`
+
+- `cli` `claude` in the answer → run `node "{{LW_HOME}}/hooks/lw.mjs" claude-run <role> --name <model>` (`<model>` = the answer's `model`) from the worktree root in place of the helper start, with the same prompt on stdin from a quoted heredoc (`<<'LW_PROMPT'`, the prompt, `LW_PROMPT`). Before the task file exists, add `--profile <name>`. A reviewer's prompt ends with "The caller saves your result, so do not save it yourself."
+- It runs up to 60 minutes: wait for it like the Codex review, until it prints its one JSON result, with no shorter time limit on the command. While a reviewer runs, write nothing to the task file, which would count as a change by the reviewer.
+- The result holds `text`, the helper's final reply, or for the reviewer `verdict`, already saved as findings.
+- `denied` lists the commands the helper was refused: tell the user each one, in plain words following the rules file.
+- `error` → for a model whose `from` is `task` or `name`, "A model that cannot run" in `loopwright-flow`; for a configured one, start the helper in pi without a model and tell the user why.
 
 ## How full the conversation is
 

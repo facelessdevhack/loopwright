@@ -223,31 +223,18 @@ describe('content', () => {
         'verdict pass',
         'verdict fail',
         '{{LW_HOME}}/prompts/reviewer.md',
-        '{{LW_HOME}}/schemas/verdict.json',
-        'structured_output',
         'lw.mjs" codex-review',
-        'LOOPWRIGHT_ROLE=reviewer claude -p',
-        '--effort',
-        '--json-schema',
+        'lw.mjs" claude-run reviewer',
         'implementer report',
         'Review log',
         'whole-branch',
         'lw.mjs" await-user',
         'lw.mjs" resume',
-        '--allowedTools',
-        '--disallowedTools',
-        ' -- "$PROMPT"',
         'sandbox',
       ],
       done: ['AGENTS.md', 'docs/agents', '@AGENTS.md', 'set status done', 'lw.mjs" done', 'rejected'],
     };
-    it('cross-agent claude allowlist permits only read-only lw.mjs subcommands, quoted and unquoted', () => {
-      const b = readSkill('review');
-      for (const sub of ['status', 'check-locks', 'fingerprint']) {
-        expect(b).toContain(`Bash(node "{{LW_HOME}}/hooks/lw.mjs" ${sub})`);
-        expect(b).toContain(`Bash(node {{LW_HOME}}/hooks/lw.mjs ${sub})`);
-      }
-      expect(b).not.toContain('lw.mjs:*');
+    it('the reviewer is told which read-only state tool commands it may use', () => {
       expect(readContent('prompts/reviewer.md')).toContain('Use only `status`, `check-locks`, `fingerprint`');
     });
 

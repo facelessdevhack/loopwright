@@ -113,6 +113,7 @@ import {
   savedTitle,
   startingContext,
 } from './context.mjs';
+import { agentMissing, claudeArgs, claudeNotReady, claudeResult, refusedReport } from './claude-run.mjs';
 import { instructionsReport } from './instruction-files.mjs';
 import { readConversation } from './conversation.mjs';
 
@@ -173,6 +174,11 @@ function refuseUnused(command, words) {
 /** A single word that starts with two dashes is a mistyped flag, never a value, title or reason. */
 const refuseFlagWord = (command, word = '') => refuseUnused(command, /^--\S*$/.test(word) ? [word] : []);
 
+function refuseUnknownProfile(name) {
+  if (name !== undefined && !Object.hasOwn(PROFILES, name))
+    fail(`loopwright: unknown profile '${name}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+}
+
 function flag(args, name) {
   const i = args.indexOf(name);
   if (i === -1) return undefined;
@@ -182,10 +188,10 @@ function flag(args, name) {
   return v;
 }
 
-/** The path of this script as a caller in `cwd` types it, which is the form a headless role's allow rules match. */
-function typedPath() {
+/** The path of this script as a caller in `from` types it, which is the form a headless role's allow rules match. */
+function typedPath(from = cwd) {
   const [, script] = process.argv;
-  const inside = relative(cwd, script);
+  const inside = relative(from, script);
   return inside.startsWith('..') || isAbsolute(inside) ? script : inside.replaceAll(sep, '/');
 }
 
@@ -245,13 +251,22 @@ function requireState() {
   return { dir, id, state };
 }
 
-/** The value of the `key` line in the active task's header; undefined before there is one. */
-function taskSetting(key) {
+/** The active task's header; empty before there is one. */
+function taskHeader() {
   const dir = loopwrightDir(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
-  if (!state?.task || !existsSync(join(dir, state.task))) return undefined;
-  return settingValue(header(readFileSync(join(dir, state.task), 'utf8')), key);
+  if (!state?.task || !existsSync(join(dir, state.task))) return '';
+  return header(readFileSync(join(dir, state.task), 'utf8'));
 }
+
+/** The value of the `key` line in the active task's header; undefined before there is one. */
+const taskSetting = (key) => settingValue(taskHeader(), key);
+
+/** The commands of a task header's `checks:` line, each between backticks. */
+const checkCommands = (head) => {
+  const line = new RegExp(`^${ICON_PREFIX}checks:(.*)`, 'm').exec(head)?.[1] ?? '';
+  return [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+};
 
 /**
  * Effort for a role: a `--profile` name, else the task header's `profile:` (`pending` means not chosen yet), else the manifest's recorded profile, else balanced.
@@ -364,9 +379,16 @@ const SESSION_MODELS = {
     return found.why ? { problem: found.why } : { cli: 'codex', ...found };
   },
   codex(role, named, cfg, effort) {
+    const model = named ?? cfg.models?.codex?.[role] ?? defaultConfig().models.codex[role];
+    // Only the reviewer of a Codex session runs through claude.
+    if (role === 'reviewer' && isClaudeName(model)) {
+      const why = claudeNotReady(cwd);
+      if (!why) return { cli: 'claude', model };
+      if (named !== undefined) return { problem: `Codex has no Claude model ${model}, and ${why}` };
+      return { cli: 'codex', ...codexSettings('inherit', effort()), reason: why };
+    }
     if (named !== undefined && isClaudeName(named))
       return { problem: `Codex cannot run the ${role} on the Claude model ${named}` };
-    const model = named ?? cfg.models?.codex?.[role] ?? defaultConfig().models.codex[role];
     const found = codexSettings(model, effort(), named !== undefined);
     if (!found.why) return { cli: 'codex', ...found };
     return named === undefined ? { cli: 'codex', effort: found.effort, reason: found.why } : { problem: found.why };
@@ -376,12 +398,20 @@ const SESSION_MODELS = {
     // Without a model, the helper runs on the main session's.
     if (model === 'inherit')
       return { cli: 'pi', ...(named === undefined && { reason: `models.pi.${role} is inherit` }) };
-    if (named === undefined && isPiModelName(model)) return { cli: 'pi', model };
+    // A full configured name is used without a lookup, except a Claude one: claude runs it when pi does not list it.
+    const asWritten = named === undefined && isPiModelName(model);
+    if (asWritten && !isClaudeName(model)) return { cli: 'pi', model };
     const { models, why } = listPiModels(cwd);
+    if (asWritten && why) return { cli: 'pi', model };
     // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Shell Tool Session Environment)
     const found = models && pickPiModel(models, model, process.env.PI_PROVIDER);
     if (found) return { cli: 'pi', model: `${found.provider}/${found.id}` };
-    const failed = why ?? `pi lists no ${model} model`;
+    let failed = why ?? `pi lists no ${model} model`;
+    if (isClaudeName(model)) {
+      const notReady = claudeNotReady(cwd);
+      if (!notReady) return { cli: 'claude', model };
+      failed += `, and ${notReady}`;
+    }
     return named === undefined ? { cli: 'pi', reason: failed } : { problem: failed };
   },
 };
@@ -458,19 +488,23 @@ function killTree(pid) {
   }
 }
 
-/** Run a command (a shell line when `options.shell` is set), killing its process tree after `timeout` ms. Resolves with the end state, never rejects. `input` is fed on stdin; without it stdin is closed. */
-function runKilled(command, argv, options, timeout, input) {
+/** Run a command (a shell line when `options.shell` is set), killing its process tree after `timeout` ms. Resolves with the end state, never rejects. `input` is fed on stdin; without it stdin is closed. `keepStdout` adds what it printed. */
+function runKilled(command, argv, options, timeout, input, keepStdout) {
   return new Promise((done) => {
     const child = spawn(command, argv, {
       ...options,
-      stdio: [input === undefined ? 'ignore' : 'pipe', 'ignore', 'pipe'],
+      stdio: [input === undefined ? 'ignore' : 'pipe', keepStdout ? 'pipe' : 'ignore', 'pipe'],
       detached: !IS_WINDOWS,
     });
+    let stdout = '';
+    child.stdout?.setEncoding('utf8').on('data', (d) => (stdout += d));
     let stderr = '';
     let timedOut = false;
     // Only the tail explains a failure; keeping all of it would cap a verbose run.
     child.stderr.on('data', (d) => (stderr = (stderr + d).slice(-500)));
-    if (input !== undefined) child.stdin.end(input);
+    // A command can end before it read its input; its exit status reports that.
+    child.stdin?.on('error', () => {});
+    child.stdin?.end(input);
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child.pid);
@@ -481,27 +515,27 @@ function runKilled(command, argv, options, timeout, input) {
     });
     child.on('close', (status, signal) => {
       clearTimeout(timer);
-      done({ status, signal, stderr, timedOut });
+      done({ status, signal, stdout, stderr, timedOut });
     });
   });
 }
 
-/** The state fields Codex must leave alone, as named in the error. */
+/** The state fields a reviewer program must leave alone, as named in the error. */
 const WATCHED_STATE = ['stage', 'baseCommit', 'lockedTests', 'verdict'];
 
 /**
- * What Codex must not change while it reviews: the files of the review fingerprint's per-file list (changed from the
+ * What a reviewer program (`codex exec`, `claude -p`) must not change while it reviews: the files of the review fingerprint's per-file list (changed from the
  * base by content, files inside submodules and nested repos included), this task's file and the files of its folder,
  * and the watched state fields. The state's wait and stop-gate fields change while the main thread waits, so they are
  * not watched.
  */
-function reviewWatch(top, { dir, id, state }, verdictFile) {
+function reviewWatch(top, { dir, id, state }, ...verdictFiles) {
   const files = new Map();
   const taskFile = join(dir, state.task);
   const folder = folderOf(taskFile);
   // Files this run and the state tool write themselves, or watched below, in case the repository tracks them.
   const inRepo = (f) => relative(top, f).split(sep).join('/');
-  const own = [verdictFile, taskFile].map(inRepo);
+  const own = [...verdictFiles, taskFile].map(inRepo);
   const ownFolders = [join(dir, 'state'), folder].map((f) => `${inRepo(f)}/`);
   for (const entry of contentEntries(top, state.baseCommit)) {
     const p = entry.slice(0, entry.indexOf('\0'));
@@ -521,7 +555,7 @@ function reviewWatch(top, { dir, id, state }, verdictFile) {
   };
 }
 
-/** Where `after` differs from `before`, named for the error; empty when Codex changed nothing. */
+/** Where `after` differs from `before`, named for the error; empty when the reviewer changed nothing. */
 function reviewChanges(before, after) {
   const changed = (key) =>
     [...new Set([...before[key].keys(), ...after[key].keys()])]
@@ -599,6 +633,70 @@ async function codexReview(prompt, active) {
     return { error: `codex review could not start: ${err.message}` };
   } finally {
     rmSync(verdictFile, { force: true });
+  }
+}
+
+/** One helper run through `claude -p` in the worktree root, then its result as one object, never a thrown error. */
+async function claudeRun(role, prompt, { name, profile }, active) {
+  const timeout = Number(process.env.LOOPWRIGHT_CLAUDE_TIMEOUT_MS) || 60 * 60_000;
+  const top = gitTopLevel(cwd);
+  const reviewer = role === 'reviewer';
+  try {
+    const why = claudeNotReady(cwd) ?? agentMissing(top, role);
+    if (why) return { error: why };
+    // Without `--name` or a model of the task, pi and Codex take the one their config names; in Claude Code the agent file
+    // holds it.
+    const session = process.env.PI_SESSION_ID ? 'pi' : process.env.CODEX_SESSION_ID ? 'codex' : undefined;
+    const model =
+      name ??
+      taskSetting(`${role} model`) ??
+      (session && (configOrDefault('claude-run').models?.[session]?.[role] ?? defaultConfig().models[session][role]));
+    const [command, argv, shell] = cliCommand(
+      'claude',
+      claudeArgs(role, {
+        // pi writes a provider before a model's name, which claude does not take.
+        model: model === 'inherit' ? undefined : model?.split('/').at(-1),
+        effort: effortFor(role, warn, profile),
+        schema: reviewer ? JSON.stringify(JSON.parse(readFileSync(VERDICT_SCHEMA, 'utf8'))) : undefined,
+        lw: typedPath(top).replaceAll(sep, '/'),
+        checks: checkCommands(taskHeader()),
+        top,
+        locked: role === 'implementer' ? active.state.lockedTests.map((t) => t.path) : [],
+      }),
+    );
+    const before = reviewer ? reviewWatch(top, active) : undefined;
+    const run = await runKilled(
+      command,
+      argv,
+      { ...shell, cwd: top, env: { ...process.env, LOOPWRIGHT_ROLE: role } },
+      timeout,
+      prompt,
+      true,
+    );
+    const changed = before ? reviewChanges(before, reviewWatch(top, active)) : [];
+    const edits = changed.length ? `claude changed files during the review: ${changed.join(', ')}` : '';
+    const { result, denied } = claudeResult(run.stdout);
+    const refused = denied.length ? { denied } : {};
+    const failed = (message) => ({ error: [message, edits].filter(Boolean).join('; '), ...refused });
+    if (run.timedOut) return failed(`claude timed out after ${Math.round(timeout / 60_000)} minutes`);
+    if (run.error) return failed(`claude could not run: ${run.error.message}`);
+    if (run.status !== 0 || result?.is_error) {
+      const said = [result?.is_error && result.result, run.stderr.trim()].filter(Boolean).join('; ');
+      return failed(`claude exited ${run.status ?? run.signal}: ${said}`);
+    }
+    if (typeof result?.result !== 'string') return failed('claude printed no valid result');
+    if (edits) return failed();
+    if (!reviewer) {
+      const report = role === 'implementer' && refusedReport(denied);
+      if (report) saveText(active, 'report', report);
+      return { text: result.result, ...refused };
+    }
+    const verdict = result.structured_output;
+    if (!fitsVerdict(verdict)) return failed('claude gave no valid verdict');
+    if (contextFailure(verdict) === undefined) saveText(active, 'findings', verdict);
+    return { verdict, ...refused };
+  } catch (err) {
+    return { error: `claude could not start: ${err.message}` };
   }
 }
 
@@ -873,8 +971,7 @@ function nothingToBuild(dir, state) {
   const hasWork = work.some(
     (l) => l === MINOR_FIXES_LINE || (/^ *- W\d+ /.test(l) && !FINISHED_ITEM.test(l) && !replacedBy(l)),
   );
-  const checks = new RegExp(`^${ICON_PREFIX}checks:(.*)`, 'm').exec(header(text))?.[1] ?? '';
-  return (back?.detail === 'test' && !later.length && !hasWork && /`[^`]+`/.test(checks)) || undefined;
+  return (back?.detail === 'test' && !later.length && !hasWork && checkCommands(header(text)).length > 0) || undefined;
 }
 
 /** Reviewers save before `add round` assigns the round's id, so the mark takes the id the scope gets next. */
@@ -2524,6 +2621,23 @@ try {
       out(result);
       break;
     }
+    case 'claude-run': {
+      const name = flag(rest, '--name');
+      const profile = flag(rest, '--profile');
+      const [role, ...more] = rest;
+      refuseUnused(cmd, more);
+      const roles = Object.keys(PROFILES.balanced);
+      if (!roles.includes(role))
+        fail(`loopwright: usage: claude-run <${roles.join('|')}> [--name <model>] [--profile <name>]`);
+      refuseFlagWord(cmd, name);
+      refuseUnknownProfile(profile);
+      const prompt = readInput();
+      if (!prompt.trim()) fail('loopwright: claude-run takes the helper prompt on stdin');
+      // A scout can start before the task file exists; the other helpers work on a task.
+      const active = role === 'scout' ? undefined : requireState();
+      out(await claudeRun(role, prompt, { name, profile }, active));
+      break;
+    }
     case 'save':
     case 'saved': {
       const [word, ...more] = rest;
@@ -2577,8 +2691,7 @@ try {
         );
       if (name !== undefined && configured) fail('loopwright: model takes --name or --configured, not both');
       refuseFlagWord(cmd, name);
-      if (profile !== undefined && !Object.hasOwn(PROFILES, profile))
-        fail(`loopwright: unknown profile '${profile}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+      refuseUnknownProfile(profile);
       out(helperModel(role, tool, configOrDefault('model'), { name, configured, profile }));
       break;
     }
@@ -2733,7 +2846,7 @@ try {
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');

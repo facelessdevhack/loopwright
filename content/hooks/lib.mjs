@@ -106,10 +106,10 @@ export const USER_MESSAGES_RULES = promptFile('user-messages');
 export const LW_PATH = fileURLToPath(new URL('./lw.mjs', import.meta.url));
 export const LW_COMMAND = `node "${LW_PATH}"`;
 
-/** The `await-user` reason the Review skill gives while Codex runs: a wait for a background task, not for the user. */
+/** The `await-user` reason the Review skill gives while a review program runs: a wait for a background task, not for the user. */
 export const CODEX_REVIEW_WAIT = 'codex review running';
 export const CODEX_REVIEW_WAIT_NOTE =
-  'A background Codex review (lw.mjs codex-review) is running: no user answer is pending. Resume when its completion notice arrives (run lw.mjs resume).';
+  'A background review (lw.mjs codex-review or claude-run) is running: no user answer is pending. Resume when its completion notice arrives (run lw.mjs resume).';
 
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
 export const TIDY_WAIT = 'tidying the instruction files';

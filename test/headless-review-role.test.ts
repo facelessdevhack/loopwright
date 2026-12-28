@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { lines, readRepoFile, readSkill } from './helpers.js';
+import { readRepoFile, readSkill } from './helpers.js';
 
 describe('headless Claude cross-agent review', () => {
-  it('starts as a reviewer session with the hooks on', () => {
-    const [command] = lines(readSkill('review'), 'claude -p', '--json-schema');
-    expect(command).toMatch(/`LOOPWRIGHT_ROLE=reviewer claude -p /);
+  it('starts with the hooks on', () => {
     expect(readSkill('review')).not.toContain('LOOPWRIGHT_HOOKS=off');
   });
 

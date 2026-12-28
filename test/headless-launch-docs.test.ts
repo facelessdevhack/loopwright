@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readContent, readRepoFile, readSkill } from './helpers.js';
+import { readContent, readRepoFile } from './helpers.js';
 
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'] as const;
 type Role = (typeof ROLES)[number];
@@ -147,11 +147,5 @@ describe('results a headless role cannot save itself', () => {
   it('has the caller save the reviewer verdict after a Claude Code and a Codex launch', () => {
     expect(roleSection('reviewer')).toMatch(/structured_output[^\n]*save findings/);
     expect(page).toContain('save findings < "$OUT/report.txt"');
-  });
-
-  it('has the cross-agent review command save its own verdict', () => {
-    expect(readSkill('review')).toMatch(
-      /LOOPWRIGHT_ROLE=reviewer claude -p [^\n]*structured_output[^\n]*save findings/,
-    );
   });
 });

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, readConfig } from '../src/core/config.js';
 import { parseAgentSource, renderClaudeAgent } from '../src/generate/agents.js';
-import { createTempGitRepo, readContent, readSkill, runCli } from './helpers.js';
+import { createTempGitRepo, readContent, runCli } from './helpers.js';
 
 const reviewer = () => parseAgentSource('reviewer', readContent('agents/reviewer.md'));
 const cfg = (obj: unknown) => {
@@ -80,15 +80,5 @@ describe('init/update write effort', () => {
     expect(r.exitCode, r.stderr).toBe(0);
     expect(frontmatter(agentFile(repo, 'scout'))).toMatch(/^effort: medium$/m);
     expect(frontmatter(agentFile(repo, 'reviewer'))).toMatch(/^effort: high$/m);
-  });
-});
-
-describe('review skill headless effort', () => {
-  it('headless claude -p call passes --effort from lw.mjs brief', () => {
-    const s = readSkill('review');
-    const line = s.split('\n').find((l) => l.includes('claude -p'))!;
-    expect(line).toContain('--effort');
-    expect(s).toContain('`effort` from `brief`');
-    expect(s).not.toContain('crossAgentReviewer.effort');
   });
 });

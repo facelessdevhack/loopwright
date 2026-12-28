@@ -74,9 +74,9 @@ The stage's `brief` call (`helper`, or `reviewer` for the reviewer) and `node "{
 
 ### A model that cannot run
 
-The answer holds a `problem` (it then has no `cli` or `model`), the start rejects a model whose `from` is `task` or `name`, or the Codex review fails for a reviewer model the task names → start no helper on another model in its place. Run `node "{{LW_HOME}}/hooks/lw.mjs" await-user "a model cannot run"` (in Plan before the task file exists, ask without it), tell the user why in plain words following the rules file, and ask one question: try again, name another model, or use the configured one. Record another model or the configured one with the `set` command above while the task still waits, joined to `resume` with `&&`; to try again, run `resume` alone. Then run the `brief` or `model` call again and start the helper. Before the task file exists, run the `model` call with `--name <model>` for another model or `--configured` for the configured one, and save another model once the task file exists.
+The answer holds a `problem` (it then has no `cli` or `model`), the start rejects a model whose `from` is `task` or `name`, or `codex-review` or `claude-run` returns an `error` for a model the task or the user named → start no helper on another model in its place. Run `node "{{LW_HOME}}/hooks/lw.mjs" await-user "a model cannot run"` (in Plan before the task file exists, ask without it), tell the user why in plain words following the rules file, and ask one question: try again, name another model, or use the configured one. Record another model or the configured one with the `set` command above while the task still waits, joined to `resume` with `&&`; to try again, run `resume` alone. Then run the `brief` or `model` call again and start the helper. Before the task file exists, run the `model` call with `--name <model>` for another model or `--configured` for the configured one, and save another model once the task file exists.
 
-A configured model that the start rejects → start the helper without it and tell the user in one line.
+A configured model that the start rejects, or that `claude-run` returns an `error` for → start the helper without it and tell the user in one line.
 
 ## Fresh session offer
 
@@ -101,7 +101,7 @@ A large task takes all four steps; steps 1 and 2 whether or not it asks, so the 
 - the question before a push, a PR or any other operation on the remote that the user asked for, at any point and also after a task is closed: do it only after a yes (`{{LW_HOME}}/prompts/remote-operations.md`);
 - in a pi session, before the first helper: whether to go on when helpers would be unprotected, and the stop when no tool starts them;
 - tester `Uncovered`/`Needs` items and implementer `Deviations`;
-- a helper model named by the task or the user that cannot run, or that the tool rejects, before the helper starts (try again, name another model, or use the configured one);
+- a helper model named by the task or the user that cannot run, that the tool rejects, or whose `codex-review` or `claude-run` run fails, before a helper starts in its place (try again, name another model, or use the configured one);
 - a blocked check that cannot run on the host either, in Test, Build or Review (make it runnable, or go on without it);
 - a tester, implementer or reviewer that could not load its starting context: the user sees the reason and deals with the cause before it is started again;
 - a missing task file, when the starting context says so: the user restores it before the task goes on;
