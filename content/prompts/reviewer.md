@@ -56,6 +56,11 @@ Never read or ask for an implementer report in the blind pass.
    Do not report a candidate that a task decision explicitly keeps, unless the decision is tagged `agent-decided`: the user was not asked about it.
    A proven violation of a named rule in `standards.md` is a minor finding, also inside a locked test file. Without that proof (smaller version, both locations, mechanism `path:line`, or the hunk) it is dropped.
 5. **Investigate each candidate.** Self-verify first: re-read the code, run a repro or a test. Then assign confidence (high/mid/low) and decide whether it starts a fix round, by the list under Blocking.
+   - Before you report a finding of any kind (blocking, undecided or minor), look for the same problem in the rest of the change: check every other changed file for it, also the files you have not opened yet, so that no place is left out. Report one finding for all its places.
+     - `location` is the first place; `proof` lists every other place as `path:line`.
+     - Places inside locked tests and places outside them are two findings.
+     - Each changed, missing, re-locked or unlocked locked test keeps its own finding (section 0).
+     - Places that need different handling, such as one that blocks and one that is only minor, are separate findings.
 6. **Report.**
    - **Blocking** — starts a fix round, which costs the user a round of work, so the author must act on it before the change is merged. High confidence, confirmed by your investigation, and all three of these hold:
      - **Scenario:** you can write down the steps of someone following normal, documented use who would run into it. It is not ordinary use when it needs an odd name or input (a line break in a file name), a hand-edited, damaged or lost internal file, a failure at one moment, a rare order of steps, or two unusual conditions together.
@@ -85,6 +90,7 @@ Applies only when the caller says "Change review". The whole diff was reviewed i
 - Each earlier Undecided finding: check whether it still applies. Still applies → report it again as Undecided, with its location updated. No longer applies → leave it out.
 - Lean toward `replan` when a blocking finding repeats the place or kind of an earlier round's finding: patching has not held.
 - Then run Procedure steps 3 to 8 over the changed lines: anything the change introduced or broke, including in code it did not touch. Run the check commands.
+- The search for the same problem (step 5) covers the whole change, but only for a problem found in the lines this review judges; its other places are the one thing `review-diff` does not show that joins this review.
 - If the `review-diff` output is cut off, run `review-diff --stat` and then `review-diff <path>` file by file, so every changed line is read.
 - If `review-diff` fails, do a full blind pass instead. A change is never passed on a diff you could not read.
 

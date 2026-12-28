@@ -28,8 +28,9 @@ describe('change reviews in the review skill', () => {
     expect(passes).toMatch(/the JSON that `saved findings` printed[^;\n]*without the `Dismissed by the user` lines/);
   });
 
-  it('tells the user and the log which rounds looked only at the changes', () => {
-    expect(outcome).toMatch(/checked only what changed since the last review/);
+  it('tells the user and the log which rounds judged only the changes', () => {
+    expect(outcome).toMatch(/judged only what changed since the last review/);
+    expect(outcome).toMatch(/rest of the change only for other places of a problem/);
     expect(outcome).toMatch(/plain words following the rules file/);
     expect(outcome).toContain('changes only');
   });

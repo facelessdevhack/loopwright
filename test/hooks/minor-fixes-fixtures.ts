@@ -35,6 +35,12 @@ export function nothingToBuild(s: Session, ...role: string[]) {
   return JSON.parse(r.stdout).nothingToBuild;
 }
 
+/** Compared with a Build that has the field: a state tool that never prints it would otherwise pass. */
+export function expectLeftOut(s: Session, comparedWith: Session) {
+  expect(nothingToBuild(comparedWith, 'implementer')).toBe(true);
+  expect(nothingToBuild(s, 'implementer')).toBeUndefined();
+}
+
 /** A large task with every slice passed, before the whole-branch review. */
 export const passedSlices = () =>
   sessionCopy('passed slices', () => {
