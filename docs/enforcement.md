@@ -1,6 +1,6 @@
 # Enforcement and its limits
 
-Five hooks (plain Node scripts, no dependencies) are wired by default on Claude Code, three elsewhere (in pi as [an extension](#pi-protections-wip)). They act only in [working sessions and helpers](#which-sessions-the-hooks-act-in):
+Five hooks (plain Node scripts, no dependencies) are wired by default on Claude Code, three elsewhere (in pi as [an extension](#pi-protections)). They act only in [working sessions and helpers](#which-sessions-the-hooks-act-in):
 
 - **Locked-test guard** (PreToolUse): during Build, blocks edit tools on locked test files, except one whose [edit you approved](#going-back-after-build-began).
 - **Stop gate** (Stop): in Build or Review, blocks finishing unless a passing verdict matches the current working-tree fingerprint, a hash of the changed files' contents that also covers files inside submodules and nested git repos. It blocks at most 3 times per stage, then lets the stop through with a warning, so it cannot deadlock a session. It stands down while the agent is waiting for your decision. On Claude Code it also stands down in a session started with `--agent` as one of loopwright's four agents: `loopwright-implementer`, `loopwright-tester`, `loopwright-reviewer` or `loopwright-scout`. Such a session is usually a headless run that another session started in the same folder (see [Start a role from another tool](headless-launch.md)). None of these agents records the passing verdict, so the run returns its report without spending the main session's 3 blocks. A session started as any other agent is still gated. On every tool it also stands down in a session whose environment sets `LOOPWRIGHT_ROLE` to `scout`, `tester`, `implementer` or `reviewer`, as a launch that cannot use `--agent` does (see [Codex launches (WIP)](headless-launch.md#codex-launches-wip)). The locked-test guard applies in all of them.
@@ -166,7 +166,7 @@ Your yes to an override is recorded as a decision, and your yes to a remote oper
 
 A fresh session offer you have not answered keeps no new session waiting: the task has already moved to its next stage, so the starting context names that stage. Any other open question is still shown.
 
-A stop because of [unprotected pi helpers](#pi-protections-wip) or a helper that could not start ends with a repair, not with an answer. The starting context of the main thread then tells a new session to check whether the cause is fixed, and what to do in either case.
+A stop because of [unprotected pi helpers](#pi-protections) or a helper that could not start ends with a repair, not with an answer. The starting context of the main thread then tells a new session to check whether the cause is fixed, and what to do in either case.
 
 ## Starting context and saved texts
 
@@ -224,7 +224,7 @@ Limits, stated plainly:
 
 Codex requires you to trust the project and approve hooks. After `init`, open Codex in the repo and approve the loopwright hooks via `/hooks`. Until approved, hooks do not run. When `update` changes a hook command in a repo-mode install, you will probably have to approve the hooks again. This path is untested end-to-end.
 
-## pi protections (WIP)
+## pi protections
 
 In pi, loopwright's protections are an extension that runs the same hook scripts: the locked-test guard on pi's `edit` and `write` tools, the stop gate, and context restore after a compaction. pi has neither the compaction instructions nor the question check.
 

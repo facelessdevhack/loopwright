@@ -18,6 +18,7 @@ Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not.
 | `--global` | Install into your home directory instead of the repo. Shows the planned changes and asks before touching user config. |
 | `--no-hook` | Skip hook wiring and the pi extension. Skills still work but nothing is enforced. Protections an earlier install added stay. |
 | `--no-symlink` | Do not create the `.claude/skills` symlink. |
+| `--profile <name>` | Effort profile of the helper agents: `lean`, `balanced` (default), `thorough` or `deep`. `update` keeps the recorded profile; running `init` again without the flag goes back to `balanced`. See [effort profiles](configuration.md#effort-profiles). |
 | `--dry-run` | Show what would change without writing. |
 | `--force` | Overwrite conflicts and skip confirmation prompts. |
 | `-v`, `--version` / `-h`, `--help` | Print version / help. |
@@ -28,7 +29,7 @@ Repo install:
 
 - `.agents/skills/loopwright-{flow,fix,park,explore,tidy,plan,test,build,review,done}/SKILL.md` (`flow`, `fix` and `explore` also with `agents/openai.yaml`, which keeps Codex from starting them by itself), and `.claude/skills` as a symlink to `../.agents/skills` (existing directories or other symlinks are prompted about unless `--force`)
 - `.claude/agents/loopwright-<role>.md` and `.codex/agents/loopwright-<role>.toml` for `scout`, `tester`, `implementer`, `reviewer`
-- for pi (WIP): `.pi/agents/loopwright-<role>.md` for the same roles, and `.pi/extensions/loopwright/` with loopwright's protections (unless `--no-hook`); pi reads the skills from `.agents/skills/`
+- for pi: `.pi/agents/loopwright-<role>.md` for the same roles, and `.pi/extensions/loopwright/` with loopwright's protections (unless `--no-hook`); pi reads the skills from `.agents/skills/`
 - `.agents/loopwright/` with `hooks/`, `prompts/reviewer.md`, `prompts/standards.md`, `prompts/glossary.md`, `prompts/user-messages.md`, `prompts/decision-labels.md`, `prompts/commit-and-pr.md`, `prompts/blocked-branch.md`, `prompts/remote-operations.md`, `prompts/user-overrides.md`, `prompts/pi-sessions.md`, `prompts/instruction-files.md`, `schemas/verdict.json`
 - hook wiring (unless `--no-hook`): entries in `.claude/settings.json`, and a `# BEGIN loopwright` ... `# END loopwright` block in `.codex/config.toml`
 - `.loopwright/` in the main worktree with its own `.gitignore` (`*`), `config.json`, `manifest.json`, `tasks/` (a file and a folder per task), `state/`

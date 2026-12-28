@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 import { expect, it } from 'vitest';
 import { headingsOf } from './docs-text.js';
@@ -19,8 +19,15 @@ const leadsSomewhere = (page: string, target: string): boolean => {
   return isFile && (!anchor || headingsOf(readRepoFile(file)).map(anchorOf).includes(anchor));
 };
 
-it('every relative link and image of the README and the support page leads to a file and heading that exist', () => {
-  const broken = ['README.md', 'docs/support.md'].flatMap((page) =>
+const pages = [
+  'README.md',
+  ...readdirSync(repoPath('docs'), { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => `docs/${name.replaceAll('\\', '/')}`),
+];
+
+it('every relative link and image of the README and the docs pages leads to a file and heading that exist', () => {
+  const broken = pages.flatMap((page) =>
     [...readRepoFile(page).matchAll(/(?:\]\(|(?:src|href)=")([^)"\s]+)/g)]
       .map(([, target]) => target!)
       .filter((target) => !/^[a-z]+:/i.test(target) && !leadsSomewhere(page, target))

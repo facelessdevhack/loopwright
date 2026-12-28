@@ -37,6 +37,8 @@ Both hold → do the operation, then step 4 of "Asking". It already ran → only
 
    `git push --no-follow-tags --recurse-submodules=no <remote> <commit id>:refs/heads/<branch>`
 
+   Write the commit id out, or use `"${C}:refs/heads/…"` with braces when it is in a variable: zsh reads `$C:r` as a modifier and cuts the text.
+
    Set no upstream (no `-u`): the checks for new commits on the default branch need the branch left as it is.
 
 ## PR

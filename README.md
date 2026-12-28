@@ -126,7 +126,7 @@ Run a single stage, or the whole loop with `flow`. `flow`, `fix` and `explore` s
 
 ### Does it work in a repo I already have?
 
-Yes. Plan reads your repo first and follows its conventions and check commands. A session that uses no loopwright command is left alone. If the codebase is new to you, `/loopwright-explore` writes a verified walkthrough of it.
+Yes. Plan first restates your goal, then reads your repo before it asks you about the code, and follows the repo's conventions and check commands. A session that uses no loopwright command is left alone. If the codebase is new to you, `/loopwright-explore` writes a verified walkthrough of it.
 
 ### What does it cost in time and tokens?
 
@@ -142,7 +142,7 @@ Yes, you have the final say. Insist on something a rule refuses, and the agent g
 
 ### Which coding tools does it work with?
 
-It is tested on Claude Code, and you can try it in pi and Codex. [Support by tool](docs/support.md) says what works in each and how to start.
+It is tested on Claude Code and used on real tasks in pi, and Codex support is work in progress. [Support by tool](docs/support.md) says what works in each and how to start.
 
 ### How do I remove it?
 
@@ -150,7 +150,7 @@ Run `npx loopwright uninstall` in the repo, or `npx loopwright uninstall --globa
 
 ## Support
 
-Tested on Claude Code. pi support is in active development, and Codex support is work in progress. See [Support by tool](docs/support.md).
+Tested on Claude Code and used on real tasks in pi. Codex support is work in progress. See [Support by tool](docs/support.md).
 
 ## Learn more
 
