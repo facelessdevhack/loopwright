@@ -28,8 +28,8 @@ describe('Codex model family names in the configuration doc', () => {
     expect(familyLines).toMatch(/benchmark/i);
   });
 
-  it('says agent files pick up a newer model only at the next update', () => {
-    expect(familyLines).toMatch(/next `?update`?|only[^\n]*update|re-?run `?update/i);
+  it('says a newer model needs no update', () => {
+    expect(familyLines).toMatch(/need no `update`/);
   });
 
   it('tells old installs to change gpt-6.2-astra to astra', () => {

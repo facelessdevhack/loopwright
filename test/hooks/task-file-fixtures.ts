@@ -16,6 +16,10 @@ export const SETTING_ICONS: Record<string, string> = {
   'base commit': '⚓',
   'found while': '🔗',
   blocks: '⛔',
+  'scout model': '🔭',
+  'tester model': '🧫',
+  'implementer model': '🔨',
+  'reviewer model': '🧐',
 };
 
 export const HEADING_ICONS: Record<string, string> = {

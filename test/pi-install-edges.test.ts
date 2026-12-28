@@ -52,5 +52,5 @@ it('a pi agent file leaves out tools pi does not have', () => {
 
 it('the install summary names pi among the tools that set the effort profile per task', () => {
   const summary = piTarget('repo').run(['init', '--profile', 'lean']);
-  expect(summary).toMatch(/Effort profile: lean\. Claude Code and pi can also set it per task/);
+  expect(summary).toMatch(/Effort profile: lean\. Claude Code, Codex and pi can also set it per task/);
 });

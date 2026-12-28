@@ -155,7 +155,7 @@ Tested on Claude Code and used on real tasks in pi. Codex support is work in pro
 ## Learn more
 
 - [Installation](docs/installation.md): flags, files written, update, uninstall, worktrees.
-- [Configuration](docs/configuration.md): models, fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
+- [Configuration](docs/configuration.md): models (also for one task only), fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
 - [Support by tool](docs/support.md): what works in Claude Code, Codex and pi, and how to start in pi.
 - [Workflow in detail](docs/workflow.md): the full flow with charts: slices, the Plan and Review stages, and where it waits for you.
 - [Enforcement and its limits](docs/enforcement.md): what the hooks block, and what they cannot.

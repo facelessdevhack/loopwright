@@ -326,6 +326,14 @@ GUARD="$HOME/.pi/agent/extensions/loopwright"
 PROMPT="Task file: $ROOT/.loopwright/$(node "$LW" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
 ```
 
+`lw.mjs model` answers in JSON with the model that the task or [`models.pi`](configuration.md#helper-models-in-pi) names for a role. This function prints that model, or nothing when pi takes your default one, and fails when the model the task names cannot run:
+
+```bash
+pi_model() {
+  node "$LW" model "$1" --tool pi | node -pe 'const a = JSON.parse(require("fs").readFileSync(0, "utf8")); if (a.problem) throw new Error(a.problem); a.model ?? ""'
+}
+```
+
 Directly before each launch, check that the locked tests are unchanged and record the working tree:
 
 ```bash
@@ -335,12 +343,12 @@ BEFORE=$(git status --porcelain && node "$LW" fingerprint) || exit 1
 
 ### pi launch per role
 
-`-ne`, `-ns` and `-np` leave out your other extensions, skills and prompt templates, and `-e` then loads the one protection the role needs, also when pi does not trust the project. pi stops before the model runs when that file is missing. `lw.mjs model` prints the model [`models.pi`](configuration.md) names for the role; when it prints none, pi uses your default model. The role's last message goes to `$OUT/report.txt`.
+`-ne`, `-ns` and `-np` leave out your other extensions, skills and prompt templates, and `-e` then loads the one protection the role needs, also when pi does not trust the project. pi stops before the model runs when that file is missing. The role's last message goes to `$OUT/report.txt`.
 
 The scout only reads, so it has no edit tools and needs no protection:
 
 ```bash
-MODEL=$(node "$LW" model scout --tool pi) || exit 1
+MODEL=$(pi_model scout) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-scout.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np \
   --tools read,grep,find,bash \
@@ -352,7 +360,7 @@ pi -p --no-session -ne -ns -np \
 The tester writes and locks the tests:
 
 ```bash
-MODEL=$(node "$LW" model tester --tool pi) || exit 1
+MODEL=$(pi_model tester) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-tester.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/tester.js" \
   --tools read,grep,find,edit,write,bash \
@@ -364,7 +372,7 @@ pi -p --no-session -ne -ns -np -e "$GUARD/tester.js" \
 The implementer edits the code and saves its report, which `node "$LW" saved report` prints afterwards:
 
 ```bash
-MODEL=$(node "$LW" model implementer --tool pi) || exit 1
+MODEL=$(pi_model implementer) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-implementer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/implementer.js" \
   --tools read,grep,find,edit,write,bash \
@@ -377,7 +385,7 @@ The reviewer returns its verdict as JSON. Its prompt replaces the one above, bec
 
 ```bash
 PROMPT="Do not open the task file, its task folder or the files under .loopwright/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
-MODEL=$(node "$LW" model reviewer --tool pi) || exit 1
+MODEL=$(pi_model reviewer) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-reviewer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/reviewer.js" \
   --tools read,grep,find,bash \

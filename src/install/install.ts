@@ -9,7 +9,6 @@ import { listContent, readContent, renderTemplate } from '../core/content.js';
 import { parseAgentSource, renderClaudeAgent, renderCodexAgent, renderPiAgent } from '../generate/agents.js';
 import { hookCommand, hookSpecs } from './hook-wiring.js';
 import { mergeClaudeHooks } from './claude-settings.js';
-import { codexModelResolver } from './codex-models.js';
 import { renderCodexHookBlock, upsertCodexBlock } from './codex-config.js';
 import { applyLink, SymlinkUnavailableError, type LinkAction } from './symlink.js';
 import { pruneEmptyDirs, pruneStops } from '../utils/fs.js';
@@ -55,14 +54,6 @@ export function planWiring(targets: Targets, opts: CommandOptions): WiringPlan[]
   return plans;
 }
 
-/** One codex resolver for a run that installs twice (preview, then apply): codex is asked and warned about once. */
-export const newCodexResolver = (targets: Targets, config: LoopwrightConfig) =>
-  codexModelResolver(
-    targets.root,
-    Object.values(config.models.codex).filter((v): v is string => typeof v === 'string'),
-    (role, why) => log.warn(`Codex ${role} agent gets no model line: ${why}`),
-  );
-
 /** `to` as a file in the folder `from` names it, on every system. */
 const relativeTo = (from: string, to: string): string => relative(from, to).replaceAll(sep, '/');
 
@@ -81,7 +72,6 @@ export async function installAll(
   config: LoopwrightConfig,
   opts: CommandOptions,
   link: LinkAction = 'skip',
-  resolveCodex = newCodexResolver(targets, config),
 ): Promise<{ changed: boolean; piReplaced: boolean }> {
   const wiring = planWiring(targets, opts);
   let changed = false;
@@ -122,11 +112,7 @@ export async function installAll(
       join(targets.claudeAgentsDir, `${src.name}.md`),
       renderClaudeAgent(src, config.models.claude[role] ?? 'inherit', config.models.claude.effort?.[role]),
     );
-    const codex = resolveCodex(role, config.models.codex[role] ?? 'inherit');
-    await put(
-      join(targets.codexAgentsDir, `${src.name}.toml`),
-      renderCodexAgent(src, codex.model ?? 'inherit', config.models.codex.effort?.[role]),
-    );
+    await put(join(targets.codexAgentsDir, `${src.name}.toml`), renderCodexAgent(src));
     await put(
       join(targets.piAgentsDir, `${src.name}.md`),
       renderPiAgent(

@@ -49,11 +49,10 @@ function multilineBasic(s: string): string {
   return `"""\n${esc}\n"""`;
 }
 
-export function renderCodexAgent(src: AgentSource, model: string, effort?: string): string {
+/** Without a model or effort line: in Codex either one wins over the one a session passes when it starts the helper. */
+export function renderCodexAgent(src: AgentSource): string {
   const instructions = src.body.includes("'''") ? multilineBasic(src.body) : `'''\n${src.body}\n'''`;
   const lines = [`name = ${basicString(src.name)}`, `description = ${basicString(src.description)}`];
-  if (model !== 'inherit') lines.push(`model = ${basicString(model)}`);
-  if (effort) lines.push(`model_reasoning_effort = ${basicString(effort)}`);
   lines.push(`developer_instructions = ${instructions}`, '');
   return lines.join('\n');
 }

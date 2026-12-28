@@ -5,7 +5,6 @@ import { createTempGitRepo, runCli } from './helpers.js';
 
 const fm = (p: string) => /^---\n([\s\S]*?)\n---/.exec(readFileSync(p, 'utf8'))![1]!;
 const claude = (repo: string, r: string) => fm(join(repo, `.claude/agents/loopwright-${r}.md`));
-const codex = (repo: string, r: string) => readFileSync(join(repo, `.codex/agents/loopwright-${r}.toml`), 'utf8');
 const manifest = (repo: string) => readFileSync(join(repo, '.loopwright/manifest.json'), 'utf8');
 
 describe('--profile flag', () => {
@@ -52,7 +51,6 @@ describe('--profile never writes config.json', () => {
     const p = join(repo, '.loopwright/config.json');
     const c = JSON.parse(readFileSync(p, 'utf8'));
     c.models.claude.effort = { scout: 'low', tester: 'bogus' };
-    c.models.codex.effort = { reviewer: 'nonsense' };
     c.models.crossAgentReviewer.effort = { claude: 'bogus' };
     writeFileSync(p, JSON.stringify(c));
     expect(runCli(repo, ['update', '--profile', 'deep']).exitCode).toBe(0);
@@ -71,43 +69,6 @@ describe('rendered agents', () => {
     for (const r of ['scout', 'tester', 'implementer', 'reviewer']) {
       expect(claude(repo, r)).toMatch(/^effort: high$/m);
     }
-  });
-  it.each([
-    ['lean', ['low', 'low', 'low', 'medium']],
-    ['balanced', ['medium', 'medium', 'medium', 'high']],
-    ['thorough', ['high', 'high', 'high', 'high']],
-    ['deep', ['xhigh', 'xhigh', 'xhigh', 'xhigh']],
-  ] as const)('profile %s renders codex model_reasoning_effort per role', (name, efforts) => {
-    const repo = createTempGitRepo();
-    expect(runCli(repo, ['init', '--profile', name]).exitCode).toBe(0);
-    ['scout', 'tester', 'implementer', 'reviewer'].forEach((r, i) => {
-      expect(codex(repo, r)).toMatch(new RegExp(`^model_reasoning_effort = "${efforts[i]}"$`, 'm'));
-    });
-  });
-  it('codex without --profile renders balanced efforts', () => {
-    const repo = createTempGitRepo();
-    runCli(repo, ['init']);
-    expect(codex(repo, 'scout')).toMatch(/^model_reasoning_effort = "medium"$/m);
-    expect(codex(repo, 'reviewer')).toMatch(/^model_reasoning_effort = "high"$/m);
-  });
-  it('update --profile re-renders codex efforts', () => {
-    const repo = createTempGitRepo();
-    runCli(repo, ['init', '--profile', 'deep']);
-    expect(runCli(repo, ['update', '--profile', 'lean']).exitCode).toBe(0);
-    expect(codex(repo, 'scout')).toMatch(/^model_reasoning_effort = "low"$/m);
-    expect(codex(repo, 'reviewer')).toMatch(/^model_reasoning_effort = "medium"$/m);
-  });
-  it('models.codex.effort in config.json (even invalid) is ignored', () => {
-    const repo = createTempGitRepo();
-    runCli(repo, ['init']);
-    const p = join(repo, '.loopwright/config.json');
-    const c = JSON.parse(readFileSync(p, 'utf8'));
-    c.models.codex.effort = { scout: 'low', reviewer: 'bogus' };
-    writeFileSync(p, JSON.stringify(c));
-    expect(runCli(repo, ['update', '--profile', 'thorough']).exitCode).toBe(0);
-    expect(codex(repo, 'scout')).toMatch(/^model_reasoning_effort = "high"$/m);
-    expect(codex(repo, 'reviewer')).toMatch(/^model_reasoning_effort = "high"$/m);
-    expect(codex(repo, 'reviewer')).not.toMatch(/bogus/);
   });
 });
 

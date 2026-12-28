@@ -22,8 +22,8 @@ Options:
   --no-symlink    Skip the .claude/skills symlink
   --profile <name>
                   Effort profile for the subagents: ${PROFILE_NAMES.join(', ')} (default balanced).
-                  Per-task profiles are chosen at Plan on Claude Code and pi; this is the install-time
-                  default. update keeps the recorded profile
+                  Plan chooses a profile for each task; this is the install-time default.
+                  update keeps the recorded profile
   --dry-run       Show what would change without writing
   --force         Overwrite conflicting files without prompting
   -v, --version   Print version

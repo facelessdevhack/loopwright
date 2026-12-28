@@ -55,6 +55,7 @@ Give the same answer at the same gate in both runs.
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
 | Implementer report (`Deviations`) | Accept as written |
 | Blocked check that cannot run on the host either | Go on without it |
+| A named helper model that cannot run | Use the configured one |
 | Moved branch (new commits on the upstream branch) | Pulled, leave them out |
 | New-branch question (commit refused on a blocked branch) | Skip |
 | Undecided review finding | Fix it |

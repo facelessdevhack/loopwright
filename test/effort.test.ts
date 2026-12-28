@@ -42,7 +42,6 @@ describe('readConfig ignores per-role effort keys', () => {
       cfg({
         models: {
           claude: { effort: { scout: 'bogus' } },
-          codex: { effort: { tester: 'none' } },
           crossAgentReviewer: { effort: { claude: 'bogus' } },
         },
       }),
@@ -53,7 +52,6 @@ describe('readConfig ignores per-role effort keys', () => {
       implementer: 'medium',
       reviewer: 'high',
     });
-    expect(c.models.codex.effort?.tester).toBe('medium');
     expect(c.models.crossAgentReviewer.effort?.claude).toBe('high');
   });
 });

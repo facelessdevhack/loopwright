@@ -119,6 +119,12 @@ import { readConversation } from './conversation.mjs';
 const STAGES = ['plan', 'test', 'build', 'review', 'done'];
 const BRIEF_STAGES = { tester: 'test', implementer: 'build', reviewer: 'review' };
 const REVIEW_PASSES = ['blind', 'change'];
+const SETTING_VALUES = {
+  profile: [...Object.keys(PROFILES), 'pending'],
+  tier: ['small', 'standard', 'large', 'pending'],
+};
+// The only model names a helper start inside Claude Code takes: https://code.claude.com/docs/en/sub-agents (model)
+const CLAUDE_SHORT_NAMES = ['opus', 'sonnet', 'haiku', 'fable'];
 const SAVED_KINDS = ['report', 'findings', 'note', 'answers'];
 /** The words `save` takes, in the order of `SAVED_KINDS`: it adds one answer at a time. */
 const SAVE_WORDS = ['report', 'findings', 'note', 'answer'];
@@ -239,6 +245,14 @@ function requireState() {
   return { dir, id, state };
 }
 
+/** The value of the `key` line in the active task's header; undefined before there is one. */
+function taskSetting(key) {
+  const dir = loopwrightDir(cwd);
+  const state = dir && readState(dir, worktreeId(cwd));
+  if (!state?.task || !existsSync(join(dir, state.task))) return undefined;
+  return settingValue(header(readFileSync(join(dir, state.task), 'utf8')), key);
+}
+
 /**
  * Effort for a role: a `--profile` name, else the task header's `profile:` (`pending` means not chosen yet), else the manifest's recorded profile, else balanced.
  * An unknown profile goes to `badProfile`, which fails by default; if it returns, there is no effort.
@@ -249,11 +263,9 @@ function effortFor(role, badProfile = fail, flagged) {
   // Works before `start` (Plan's scout spawn): no task or repo state just means no header.
   let name = flagged;
   try {
-    const dir = !name && loopwrightDir(cwd);
-    const state = dir && readState(dir, worktreeId(cwd));
-    if (state?.task && existsSync(join(dir, state.task))) {
-      name = settingValue(readFileSync(join(dir, state.task), 'utf8').split(/^## /m)[0], 'profile');
-      if (name === 'pending') name = undefined;
+    if (!name) {
+      const chosen = taskSetting('profile');
+      if (chosen !== 'pending') name = chosen;
     }
   } catch {
     // Unreadable task or state: fall through to the manifest profile.
@@ -304,17 +316,18 @@ function codexNotReady() {
 
 const CODEX_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 /**
- * The Codex model and reasoning effort for the reviewer, or `why` it cannot review: the configured model when
+ * The Codex model and reasoning effort for the model `name`, or `why` Codex cannot run it: that model when
  * `codex debug models` lists it, else the newest listed model of its family (a family name such as `astra` picks the newest); the profile's effort, else the nearest lower one the
- * model supports. `inherit` keeps Codex's own model and checks nothing.
+ * model supports. `inherit` keeps Codex's own model and checks nothing. With `asWritten`, for a name the task or the
+ * user gave, a full name runs only as listed.
  */
-function codexSettings(configured, profileEffort) {
+function codexSettings(name, profileEffort, asWritten) {
   const wanted = profileEffort === 'max' ? 'xhigh' : profileEffort;
-  if (configured === 'inherit') return { effort: wanted };
+  if (name === 'inherit') return { effort: wanted };
   const { models: listed, why } = listCodexModels(cwd);
-  if (why) return { why };
-  const chosen = pickCodexModel(listed, configured);
-  if (!chosen) return { why: `codex lists no model for ${configured}` };
+  if (why) return { why, effort: wanted };
+  const chosen = pickCodexModel(listed, name, asWritten);
+  if (!chosen) return { why: `codex lists no model for ${name}`, effort: wanted };
   const levels = (Array.isArray(chosen.supported_reasoning_levels) ? chosen.supported_reasoning_levels : [])
     .map((l) => CODEX_EFFORTS.indexOf(l?.effort))
     .filter((i) => i !== -1)
@@ -325,18 +338,6 @@ function codexSettings(configured, profileEffort) {
   return { model: chosen.slug, effort };
 }
 
-/** The model a helper starts with in a pi session, or `why` it takes the main session's model. */
-function piHelperModel(role) {
-  const configured = configOrDefault('model').models?.pi?.[role] ?? defaultConfig().models.pi[role];
-  if (configured === 'inherit') return { why: `models.pi.${role} is inherit` };
-  if (isPiModelName(configured)) return { model: configured };
-  const { models, why } = listPiModels(cwd);
-  if (why) return { why };
-  // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Shell Tool Session Environment)
-  const newest = pickPiModel(models, configured, process.env.PI_PROVIDER);
-  return newest ? { model: `${newest.provider}/${newest.id}` } : { why: `pi lists no ${configured} model` };
-}
-
 /** Which CLI writes the review: Codex when `crossAgentReview` is codex and it is ready, else Claude with the reason. */
 function pickReviewer(cfg, profileEffort) {
   const why = (cfg.crossAgentReview ?? 'codex') === 'codex' ? codexNotReady() : 'crossAgentReview is not codex';
@@ -344,6 +345,56 @@ function pickReviewer(cfg, profileEffort) {
   const model = cfg.models?.crossAgentReviewer?.codex ?? defaultConfig().models.crossAgentReviewer.codex;
   const settings = codexSettings(model, profileEffort);
   return settings.why ? { cli: 'claude', reason: settings.why } : { cli: 'codex', reason: 'ready', ...settings };
+}
+
+const isClaudeName = (name) => CLAUDE_SHORT_NAMES.includes(name) || name.split('/').at(-1).startsWith('claude');
+
+// One per session tool: what runs the helper `role` on the model `named` for it, or on the configured one without it.
+const SESSION_MODELS = {
+  claude(role, named, cfg, effort) {
+    // Without a named model, a helper other than the reviewer takes the one in its agent file.
+    if (named === undefined) return role === 'reviewer' ? pickReviewer(cfg, effort()) : { cli: 'claude' };
+    if (CLAUDE_SHORT_NAMES.includes(named)) return { cli: 'claude', model: named };
+    if (role !== 'reviewer' || named === 'inherit' || isClaudeName(named)) {
+      const takes = CLAUDE_SHORT_NAMES.join(', ');
+      return { problem: `Claude Code cannot run the ${role} on ${named}: it passes a helper only ${takes}` };
+    }
+    const why = codexNotReady();
+    const found = why ? { why } : codexSettings(named, effort(), true);
+    return found.why ? { problem: found.why } : { cli: 'codex', ...found };
+  },
+  codex(role, named, cfg, effort) {
+    if (named !== undefined && isClaudeName(named))
+      return { problem: `Codex cannot run the ${role} on the Claude model ${named}` };
+    const model = named ?? cfg.models?.codex?.[role] ?? defaultConfig().models.codex[role];
+    const found = codexSettings(model, effort(), named !== undefined);
+    if (!found.why) return { cli: 'codex', ...found };
+    return named === undefined ? { cli: 'codex', effort: found.effort, reason: found.why } : { problem: found.why };
+  },
+  pi(role, named, cfg) {
+    const model = named ?? cfg.models?.pi?.[role] ?? defaultConfig().models.pi[role];
+    // Without a model, the helper runs on the main session's.
+    if (model === 'inherit')
+      return { cli: 'pi', ...(named === undefined && { reason: `models.pi.${role} is inherit` }) };
+    if (named === undefined && isPiModelName(model)) return { cli: 'pi', model };
+    const { models, why } = listPiModels(cwd);
+    // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Shell Tool Session Environment)
+    const found = models && pickPiModel(models, model, process.env.PI_PROVIDER);
+    if (found) return { cli: 'pi', model: `${found.provider}/${found.id}` };
+    const failed = why ?? `pi lists no ${model} model`;
+    return named === undefined ? { cli: 'pi', reason: failed } : { problem: failed };
+  },
+};
+const TOOLS = Object.keys(SESSION_MODELS);
+
+/**
+ * The `lw.mjs model` answer: the program (`cli`) and model for the helper `role` in a `tool` session. A model that
+ * `name` or the task names runs or gives `problem`; a configured one that cannot run is left out with its `reason`.
+ */
+function helperModel(role, tool, cfg, { name, configured, profile } = {}) {
+  const named = name ?? (configured ? undefined : taskSetting(`${role} model`));
+  const answer = SESSION_MODELS[tool](role, named, cfg, () => effortFor(role, warn, profile));
+  return { ...answer, from: name !== undefined ? 'name' : named !== undefined ? 'task' : 'config' };
 }
 
 const fitsVerdict = (v) => fits(v, JSON.parse(readFileSync(VERDICT_SCHEMA, 'utf8')));
@@ -490,8 +541,11 @@ async function codexReview(prompt, active) {
   const timeout = Number(process.env.LOOPWRIGHT_CODEX_TIMEOUT_MS) || 20 * 60_000;
   const top = gitTopLevel(cwd);
   try {
-    const reviewer = pickReviewer(configOrDefault('codex-review'), effortFor('reviewer', warn));
-    if (reviewer.cli !== 'codex') return { error: `codex cannot review: ${reviewer.reason}` };
+    const reviewer = helperModel('reviewer', 'claude', configOrDefault('codex-review'));
+    if (reviewer.cli !== 'codex') {
+      const why = reviewer.problem ?? reviewer.reason ?? `the task names the Claude model ${reviewer.model}`;
+      return { error: `codex cannot review: ${why}` };
+    }
     rmSync(verdictFile, { force: true });
     // The user's config and the repository's both carry exclusions; Codex takes the nearer list, so keep both.
     const excludes = configExcludes([
@@ -1621,6 +1675,9 @@ try {
       if (unset !== (value === undefined) || more.length)
         fail('loopwright: usage: set <key> <value> | set <key> --unset [--file <path>]');
       refuseFlagWord(cmd, value);
+      const known = SETTING_VALUES[key];
+      if (!unset && known && !known.includes(value))
+        fail(`loopwright: set: unknown ${key} '${value}' (allowed: ${known.join(', ')})`);
       editTask(file, (t) => setSetting(t, key, unset ? null : value));
       break;
     }
@@ -2320,7 +2377,8 @@ try {
       // A bad profile or an unreadable config.json costs only that field (warned on stderr), not the whole brief.
       const tool = flag(rest, '--tool');
       refuseUnused(cmd, rest.slice(1));
-      if (tool !== undefined && !(rest[0] === 'reviewer' && tool === 'claude')) refuseUnused(cmd, ['--tool']);
+      if (tool !== undefined && !(Object.hasOwn(BRIEF_STAGES, rest[0] ?? '') && TOOLS.includes(tool)))
+        refuseUnused(cmd, ['--tool']);
       const effort =
         rest[0] === undefined ? undefined : effortFor(rest[0], (msg) => warn(`${msg}; brief has no effort`));
       const dir = loopwrightDir(cwd);
@@ -2329,7 +2387,8 @@ try {
       const cfg = configOrDefault('brief');
       const { maxFixRounds, docsDir, models } = cfg;
       const crossAgentReview = cfg.crossAgentReview ?? 'codex';
-      const reviewer = tool === 'claude' && rest[0] === 'reviewer' ? pickReviewer(cfg, effort) : undefined;
+      const helper = tool === undefined ? undefined : helperModel(rest[0], tool, cfg);
+      const reviewer = rest[0] === 'reviewer' ? helper : undefined;
       const flags = lockFlags(history);
       const flaggedLocks =
         flags.lockedAfterBuild.length || flags.forcedRestartAfterBuild
@@ -2374,11 +2433,13 @@ try {
         nothingToBuild: state && rest[0] === 'implementer' ? nothingToBuild(dir, state) : undefined,
         config: {
           maxFixRounds,
-          crossAgentReview,
+          // A reviewer model the task names gives exactly one reviewer.
+          crossAgentReview: reviewer?.from === 'task' && crossAgentReview === 'claude' ? 'off' : crossAgentReview,
           docsDir,
           crossAgentReviewer: models?.crossAgentReviewer,
         },
         effort,
+        helper: reviewer ? undefined : helper,
         reviewer,
       });
       break;
@@ -2503,13 +2564,22 @@ try {
     }
     case 'model': {
       const tool = flag(rest, '--tool');
+      const name = flag(rest, '--name');
+      const profile = flag(rest, '--profile');
+      const configured = rest.includes('--configured');
+      if (configured) rest.splice(rest.indexOf('--configured'), 1);
       const [role, ...more] = rest;
-      refuseUnused(cmd, [...more, ...(tool === undefined || tool === 'pi' ? [] : ['--tool', tool])]);
+      refuseUnused(cmd, [...more, ...(tool === undefined || TOOLS.includes(tool) ? [] : ['--tool', tool])]);
       const roles = Object.keys(PROFILES.balanced);
-      if (!tool || !roles.includes(role)) fail(`loopwright: usage: model <${roles.join('|')}> --tool pi`);
-      const { model, why } = piHelperModel(role);
-      if (model) process.stdout.write(`${model}\n`);
-      else warn(`loopwright: no model for the ${role}, so it uses the main session's model: ${why}`);
+      if (!tool || !roles.includes(role))
+        fail(
+          `loopwright: usage: model <${roles.join('|')}> --tool <${TOOLS.join('|')}> [--name <model> | --configured] [--profile <name>]`,
+        );
+      if (name !== undefined && configured) fail('loopwright: model takes --name or --configured, not both');
+      refuseFlagWord(cmd, name);
+      if (profile !== undefined && !Object.hasOwn(PROFILES, profile))
+        fail(`loopwright: unknown profile '${profile}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+      out(helperModel(role, tool, configOrDefault('model'), { name, configured, profile }));
       break;
     }
     case 'park': {
