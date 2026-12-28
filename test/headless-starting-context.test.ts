@@ -12,7 +12,6 @@ const LAUNCHES: [Role, string[], string[]][] = [
   ['tester', ['context tester', 'show D1 AC2'], OTHERS_TEXTS],
   ['implementer', ['context implementer', 'show D1 W2', "save report <<'LW_TEXT'"], []],
   ['reviewer', REVIEWER_NEEDS, OTHERS_TEXTS],
-  ['cross-agent reviewer', REVIEWER_NEEDS, OTHERS_TEXTS],
 ];
 
 describe('headless command rules for the starting context', () => {
@@ -24,13 +23,10 @@ describe('headless command rules for the starting context', () => {
     },
   );
 
-  it.each(['reviewer', 'cross-agent reviewer'] as const)(
-    'the %s may not save findings, which its caller does',
-    (role) => {
-      const saves = ['save findings', "save findings <<'LW_TEXT'"];
-      expect(sorted(HEADLESS[role], saves).denied).toEqual(saves);
-    },
-  );
+  it('the reviewer may not save findings, which its caller does', () => {
+    const saves = ['save findings', "save findings <<'LW_TEXT'"];
+    expect(sorted(HEADLESS.reviewer, saves).denied).toEqual(saves);
+  });
 });
 
 describe('a reviewer whose output is held to the verdict schema and that has no starting context', () => {

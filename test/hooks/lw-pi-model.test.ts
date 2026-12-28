@@ -1,17 +1,12 @@
-import { chmodSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readRepoFile } from '../helpers.js';
 import { codexEnv } from './fake-codex.js';
+import { PI_LISTED as LISTED, ROLES, fakePi } from './helper-model-fixtures.js';
 import { makeRepo, runLw } from './helpers.js';
 import { EXTRA, refusesWith, taskRepo } from './refusal-helpers.js';
 
-// Printed by the real `pi --list-models` 1.11.0 with keys for four providers; only the openrouter rows are cut, to the
-// families used here and names close to them.
-// https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md (--list-models)
-const LISTED = readRepoFile('test/fixtures/pi/list-models-1.11.0.txt');
 const NO_MODELS = 'No models available. Use /login to log into a provider via OAuth or API key. See:\n';
-const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
 
 const rows = (keep: (row: string) => boolean) =>
   LISTED.split('\n')
@@ -33,18 +28,7 @@ function modelFor(role: string, { models, provider, list = LISTED, exit = 0 }: S
   const repo = makeRepo();
   if (models) writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi: models } }));
   const { PATH } = codexEnv(false);
-  if (list !== null) {
-    const pi = join(PATH, 'pi');
-    writeFileSync(
-      pi,
-      `#!/usr/bin/env node
-if (!process.argv.includes('--list-models')) process.exit(1);
-process.exitCode = ${exit};
-process.stdout.write(${JSON.stringify(list)});
-`,
-    );
-    chmodSync(pi, 0o755);
-  }
+  if (list !== null) fakePi(PATH, list, exit);
   // pi gives each bash command the provider the session uses now:
   // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md (Shell Tool Session Environment)
   const r = runLw(repo, ['model', role, '--tool', 'pi'], undefined, { PATH, PI_PROVIDER: provider ?? '' });
@@ -81,6 +65,14 @@ describe.skipIf(process.platform === 'win32')('the model of a helper in a pi ses
   it("is the newest one in the list even when the main session's provider has only an older one", () => {
     const list = rows((row) => /^azure|^openai/.test(row) && !/^openai +gpt-6\.3-astra /.test(row));
     expect(reviewer('astra', { provider: 'openai', list }).names).toEqual(['azure/gpt-6.3-astra']);
+  });
+
+  it.each([
+    ['chat-latest', 'openai', 'openai/chat-latest'],
+    ['chat-latest', 'azure', 'azure/chat-latest'],
+    ['gpt-daybreak-blue-latest', 'anthropic', 'azure/gpt-daybreak-blue-latest'],
+  ])('takes %s as the listed id, in a %s session', (name, provider, expected) => {
+    expect(reviewer(name, { provider }).names).toEqual([expected]);
   });
 
   it('compares versions as numbers', () => {

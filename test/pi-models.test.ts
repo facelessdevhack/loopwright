@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, readConfig } from '../src/core/config.js';
 import { readContent } from './helpers.js';
-import { piFields, piTarget, ROLES } from './pi-install-helpers.js';
+import { installedByEarlierVersion, piFields, piTarget, ROLES } from './pi-install-helpers.js';
 
 const DEFAULTS = { scout: 'sol', tester: 'sol', implementer: 'sol', reviewer: 'astra' };
 
@@ -39,40 +39,41 @@ describe('models.pi', () => {
 });
 
 describe('the model line of a pi agent file', () => {
+  const FULL = {
+    scout: 'gpt-6.2-sol',
+    tester: 'openai/chat-latest',
+    implementer: 'anthropic/claude-opus-5-6',
+    reviewer: 'claude-fable-5',
+  };
+  const NONE = Object.fromEntries(ROLES.map((role) => [role, undefined]));
+
   /** A repo with `pi` as its models.pi, and the model line of each agent file after `command`. */
   function install() {
-    const { repo, run, agent } = piTarget('repo');
+    const target = piTarget('repo');
+    const { repo, run, agent } = target;
     mkdirSync(join(repo, '.loopwright'));
-    return (command: string, pi: object) => {
+    const after = (command: string, pi: object) => {
       writeFileSync(join(repo, '.loopwright/config.json'), JSON.stringify({ models: { pi } }));
       run([command]);
       return Object.fromEntries(ROLES.map((role) => [role, piFields(agent(role)).model]));
     };
+    return { target, after };
   }
 
-  it('is a full model name as written', () => {
-    const models = {
-      scout: 'gpt-6.2-sol',
-      tester: 'openai/chat-latest',
-      implementer: 'anthropic/claude-opus-5-6',
-      reviewer: 'claude-fable-5',
-    };
-    expect(install()('init', models)).toEqual(models);
+  it('is left out for a full name, a family name and inherit', () => {
+    const { after } = install();
+    expect(after('init', FULL)).toEqual(NONE);
+    expect(after('update', { scout: 'inherit', tester: 'opus', implementer: 'sol', reviewer: 'fable' })).toEqual(NONE);
   });
 
-  it('is left out for a family name and for inherit', () => {
-    const none = Object.fromEntries(ROLES.map((role) => [role, undefined]));
-    const modelsAfter = install();
-    expect(modelsAfter('init', {})).toEqual(none);
-    expect(modelsAfter('update', { scout: 'inherit', tester: 'opus', implementer: 'sol', reviewer: 'fable' })).toEqual(
-      none,
-    );
-  });
-
-  it('follows a changed setting on update', () => {
-    const modelsAfter = install();
-    expect(modelsAfter('init', { reviewer: 'openai/gpt-6.3-astra' }).reviewer).toBe('openai/gpt-6.3-astra');
-    expect(modelsAfter('update', { reviewer: 'openai/gpt-6.4-astra' }).reviewer).toBe('openai/gpt-6.4-astra');
-    expect(modelsAfter('update', { reviewer: 'astra' }).reviewer).toBeUndefined();
+  it('is removed by update from the files of an older install', () => {
+    const { target, after } = install();
+    after('init', FULL);
+    // An older install wrote the line.
+    for (const role of ROLES) {
+      const old = target.agent(role).replace('---\n', `---\nmodel: ${FULL[role as keyof typeof FULL]}\n`);
+      installedByEarlierVersion(target, 'repo', target.agentPath(role), old);
+    }
+    expect(after('update', FULL)).toEqual(NONE);
   });
 });

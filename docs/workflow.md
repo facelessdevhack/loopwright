@@ -221,14 +221,15 @@ After Plan, the main thread only dispatches subagents and passes on their result
 claude --model sonnet "/loopwright-flow"
 ```
 
-Start a new session this way rather than typing `/model` inside the old one: `/model` rewrites the whole conversation cache and can also change the default model for later sessions (observed, not documented). Subagents keep their configured models, and a role set to `inherit` follows the session model, so it also runs on the cheaper one. Leave Plan on the stronger model, where the decisions are made. loopwright never switches the model itself, and Codex and pi get no such offer.
+Start a new session this way rather than typing `/model` inside the old one: `/model` rewrites the whole conversation cache and can also change the default model for later sessions (observed, not documented). Subagents keep their configured models, or the ones the task names, and a role set to `inherit` follows the session model, so it also runs on the cheaper one. Leave Plan on the stronger model, where the decisions are made. loopwright never switches the model itself, and Codex and pi get no such offer.
 
 ## Where loopwright stops and waits for you
 
-- The goal restatement and the effort profile before the scout, each high-impact question, the low-impact batch, the tier and settings proposal, and the final plan confirmation.
+- The goal restatement and the effort profile before the scout (one line above that prompt names the helper models that will run, which you can change for this task; it is no question), each high-impact question, the low-impact batch, the tier and settings proposal, and the final plan confirmation.
 - The keep-or-stub question: when an answer, or something Plan proposes itself, goes beyond the goal, you choose whether to keep it in this task or save it as a stub to plan later.
 - Tester `Uncovered` or `Needs` items, and implementer `Deviations` (accept, have it fixed, or go back to Plan or Test; an accepted one and a go-back are recorded as decisions before the task goes on).
 - A blocked check that cannot run on the host either, in Test, Build or Review: make it runnable, or decide how to go on without it.
+- A model that you or the task named for a helper agent and that cannot run, that the tool rejects, whose run through `codex` or `claude` fails, or whose review returns no valid verdict: you see why before another helper starts, and choose to try again, name another model or use the configured one (see [Models for one task](configuration.md#models-for-one-task)).
 - In a pi session, before the first helper agent: when nothing confirms that the helpers load loopwright's protections, or the agent files they start from do not list them (you see which), you choose whether to go on with unprotected helpers. When the session has no tool that starts helpers, it stops and says how to install one.
 - A tester, implementer or reviewer that could not load its starting context: you see the reason and deal with the cause before it is started again.
 - A missing task file: a new session, or one after compaction, asks you to restore it instead of going on with the task.

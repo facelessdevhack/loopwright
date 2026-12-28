@@ -50,6 +50,10 @@ export const TASK_FILE_ICONS = {
     'base commit': '⚓',
     'found while': '🔗',
     blocks: '⛔',
+    'scout model': '🔭',
+    'tester model': '🧫',
+    'implementer model': '🔨',
+    'reviewer model': '🧐',
   },
   headings: {
     Goal: '🎯',
@@ -102,10 +106,10 @@ export const USER_MESSAGES_RULES = promptFile('user-messages');
 export const LW_PATH = fileURLToPath(new URL('./lw.mjs', import.meta.url));
 export const LW_COMMAND = `node "${LW_PATH}"`;
 
-/** The `await-user` reason the Review skill gives while Codex runs: a wait for a background task, not for the user. */
+/** The `await-user` reason the Review skill gives while a review program runs: a wait for a background task, not for the user. */
 export const CODEX_REVIEW_WAIT = 'codex review running';
 export const CODEX_REVIEW_WAIT_NOTE =
-  'A background Codex review (lw.mjs codex-review) is running: no user answer is pending. Resume when its completion notice arrives (run lw.mjs resume).';
+  'A background review (lw.mjs codex-review or claude-run) is running: no user answer is pending. Resume when its completion notice arrives (run lw.mjs resume).';
 
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
 export const TIDY_WAIT = 'tidying the instruction files';
@@ -144,11 +148,12 @@ const newerFirst = (a, b) => {
  * The entry of `codex debug models` (`listed`, entries with a string slug) that `configured` names: a model slug
  * listed exactly (hidden or not), else the newest visible model of a family. A name without a digit is a family
  * (`astra` matches gpt-6.3-astra, not gpt-6.3-astral); a slug not listed falls back to the family named by its last
- * digit-free dash part (gpt-6.9-sol: sol). Undefined when nothing matches.
+ * digit-free dash part (gpt-6.9-sol: sol), except with `asWritten`: then only the exact entry counts. Undefined when
+ * nothing matches.
  */
-export function pickCodexModel(listed, configured) {
+export function pickCodexModel(listed, configured, asWritten) {
   const exact = listed.find((m) => m.slug === configured);
-  if (exact) return exact;
+  if (exact || (asWritten && /\d/.test(configured))) return exact;
   const family = /\d/.test(configured)
     ? configured
         .split('-')
@@ -163,11 +168,16 @@ export function pickCodexModel(listed, configured) {
 export const isPiModelName = (configured) => /[\d/]/.test(configured);
 
 /**
- * The newest model of `family` that pi lists (`listed`, from `listPiModels`), of `provider` when several offer it. Only
- * a name of the family and a version counts (gpt-6.3-astra, claude-opus-5-6), never a variant (gpt-6.3-astra-healthcare,
- * claude-opus-4-5-20251101). Undefined when nothing matches.
+ * The model that `name` names among those pi lists (`listed`, from `listPiModels`), of `provider` when several offer it:
+ * a listed `provider/id` or id is that model, any other name without a digit or slash is a family and means its newest
+ * model. Only a name of the family and a version counts (gpt-6.3-astra, claude-opus-5-6), never a variant
+ * (gpt-6.3-astra-healthcare, claude-opus-4-5-20251101). Undefined when nothing matches.
  */
-export function pickPiModel(listed, family, provider) {
+export function pickPiModel(listed, name, provider) {
+  const ownFirst = (a, b) => (b.provider === provider) - (a.provider === provider);
+  const exact =
+    listed.find((m) => `${m.provider}/${m.id}` === name) ?? listed.filter((m) => m.id === name).sort(ownFirst)[0];
+  if (exact || isPiModelName(name)) return exact;
   return listed
     .map((model) => {
       const parts = model.id.split('/').at(-1).split('-');
@@ -178,8 +188,8 @@ export function pickPiModel(listed, family, provider) {
         slug: parts.filter(isVersion).join('.'),
       };
     })
-    .filter(({ words }) => words.length <= 2 && words.at(-1) === family)
-    .sort((a, b) => newerFirst(a, b) || (b.provider === provider) - (a.provider === provider))[0];
+    .filter(({ words }) => words.length <= 2 && words.at(-1) === name)
+    .sort((a, b) => newerFirst(a, b) || ownFirst(a, b))[0];
 }
 
 // Only git's own line ending is cut: whitespace at either end may belong to a path.

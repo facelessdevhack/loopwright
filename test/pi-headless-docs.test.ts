@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readRepoFile } from './helpers.js';
 import { GUARDED_ROLES, ROLES } from './pi-install-helpers.js';
@@ -34,6 +38,30 @@ describe('pi launches on the headless launch page', () => {
 
   it.each(GUARDED_ROLES)("load the %s's protection explicitly", (role) => {
     expect(launchOf(role).command).toMatch(new RegExp(`\\s(-e|--extension)[ =]"?[^"\\n]*\\b${role}\\.js`));
+  });
+});
+
+/** A pi launch of the scout up to its model, with the page's `pi_model` and a state tool that answers `answer`. */
+function modelOfLaunch(answer: object) {
+  const tool = join(mkdtempSync(join(tmpdir(), 'lw-pi-model-')), 'lw.mjs');
+  writeFileSync(tool, `console.log(${JSON.stringify(JSON.stringify(answer))});\n`);
+  const piModel = blocks.find((block) => block.startsWith('pi_model()'));
+  const script = `${piModel}\nMODEL=$(pi_model scout) || exit 1\nprintf %s "$MODEL"`;
+  return spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { ...process.env, LW: tool } });
+}
+
+describe.skipIf(process.platform === 'win32')("the page's pi_model", () => {
+  it.each([
+    ['the model of the answer', { cli: 'pi', model: 'openai/gpt-6.2-sol' }, 'openai/gpt-6.2-sol'],
+    ['nothing when the answer names no model', { cli: 'pi' }, ''],
+  ])('prints %s when pi runs the helper', (_what, answer, printed) => {
+    expect(modelOfLaunch(answer)).toMatchObject({ status: 0, stdout: printed });
+  });
+
+  it('stops the pi launch when claude runs the helper, and names the claude-run call', () => {
+    const run = modelOfLaunch({ cli: 'claude', model: 'opus' });
+    expect(run).toMatchObject({ status: 1, stdout: '' });
+    expect(run.stderr).toContain('claude-run scout --name opus');
   });
 });
 

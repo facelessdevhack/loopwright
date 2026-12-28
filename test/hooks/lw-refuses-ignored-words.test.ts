@@ -85,12 +85,13 @@ describe('review-diff refuses an unknown flag', () => {
 });
 
 describe('brief refuses --tool it would not use', () => {
-  it.each([[['brief', 'tester', '--tool', 'claude']], [['brief', 'reviewer', '--tool', 'codex']]])(
-    '%j names --tool',
-    (args) => {
-      refusesWith(taskRepo(), args, /--tool/);
-    },
-  );
+  it.each([
+    [['brief', 'scout', '--tool', 'claude']],
+    [['brief', 'reviewer', '--tool', 'zztool']],
+    [['brief', '--tool', 'pi']],
+  ])('%j names --tool', (args) => {
+    refusesWith(taskRepo(), args, /--tool/);
+  });
 });
 
 describe('refusals do not wait on stdin', () => {

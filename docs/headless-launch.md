@@ -4,6 +4,8 @@ Another tool or script can start one loopwright role (`loopwright-scout`, `loopw
 
 This page shows the rules each role needs, how to check them before a real launch, and how to see what was denied. The roles themselves are described in [Workflow in detail](workflow.md); what stops a role from editing locked tests is described in [Enforcement and its limits](enforcement.md).
 
+loopwright makes the Claude Code launch itself where a session runs a helper through the `claude` program: a pi session for a Claude model that pi does not run itself, a Codex session for a reviewer on a Claude model, and the extra review of `crossAgentReview: claude`. `lw.mjs claude-run <role>` takes the prompt on stdin, starts the role in the worktree root with the model of `--name`, the task or the config and the effort of `--profile` or the task's profile, and prints one JSON result: `text` (the reviewer: `verdict`) or `error`, and `denied`, the refused calls. It allows the [rules of the role](#rules-per-role), with your task's check commands in place of the example repo's, so a formatter that is none of them is refused unless your Claude Code settings allow it. It adds the implementer's deny rules, saves the verdict and a refused implementer report, gives an error for a reviewer that changed files, and stops after 60 minutes (`LOOPWRIGHT_CLAUDE_TIMEOUT_MS` sets the limit in milliseconds). It is not tested on Windows. The rest of this page is for starting a role by hand or from another script.
+
 ## Launch a role
 
 Requirements: Claude Code, loopwright installed (the role files in `.claude/agents/`), an active task, and a shell that runs `bash`.
@@ -326,6 +328,24 @@ GUARD="$HOME/.pi/agent/extensions/loopwright"
 PROMPT="Task file: $ROOT/.loopwright/$(node "$LW" status | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).task')"
 ```
 
+`lw.mjs model` answers in JSON with the program (`cli`) and the model that the task or [`models.pi`](configuration.md#helper-models-in-pi) names for a role. This function prints that model, or nothing when pi takes your default one. It fails when the model the task names cannot run, and when `cli` is `claude`:
+
+```bash
+pi_model() {
+  node "$LW" model "$1" --tool pi | node -pe 'const a = JSON.parse(require("fs").readFileSync(0, "utf8")); if (a.problem) throw new Error(a.problem); if (a.cli === "claude") throw new Error(`pi does not run ${a.model}: use claude-run ${process.argv[1]} --name ${a.model}`); a.model ?? ""' "$1"
+}
+```
+
+In the `claude` case, start the role with [`claude-run`](#start-a-loopwright-role-from-another-tool) in place of its `pi` launch below, with the role and model the message names and the same `$PROMPT` on stdin. For the scout on `opus`:
+
+```bash
+printf '%s' "$PROMPT" | node "$LW" claude-run scout --name opus > "$OUT/run.json" \
+  && node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(r); if (r.error) process.exit(1)' < "$OUT/run.json" \
+  && PI_EXIT=0 || PI_EXIT=$?
+```
+
+Then [check what the role did](#check-what-the-role-did-in-pi) as after a `pi` launch. `claude-run` saves the reviewer's verdict itself, so leave out `save findings` there.
+
 Directly before each launch, check that the locked tests are unchanged and record the working tree:
 
 ```bash
@@ -335,12 +355,12 @@ BEFORE=$(git status --porcelain && node "$LW" fingerprint) || exit 1
 
 ### pi launch per role
 
-`-ne`, `-ns` and `-np` leave out your other extensions, skills and prompt templates, and `-e` then loads the one protection the role needs, also when pi does not trust the project. pi stops before the model runs when that file is missing. `lw.mjs model` prints the model [`models.pi`](configuration.md) names for the role; when it prints none, pi uses your default model. The role's last message goes to `$OUT/report.txt`.
+`-ne`, `-ns` and `-np` leave out your other extensions, skills and prompt templates, and `-e` then loads the one protection the role needs, also when pi does not trust the project. pi stops before the model runs when that file is missing. The role's last message goes to `$OUT/report.txt`.
 
 The scout only reads, so it has no edit tools and needs no protection:
 
 ```bash
-MODEL=$(node "$LW" model scout --tool pi) || exit 1
+MODEL=$(pi_model scout) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-scout.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np \
   --tools read,grep,find,bash \
@@ -352,7 +372,7 @@ pi -p --no-session -ne -ns -np \
 The tester writes and locks the tests:
 
 ```bash
-MODEL=$(node "$LW" model tester --tool pi) || exit 1
+MODEL=$(pi_model tester) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-tester.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/tester.js" \
   --tools read,grep,find,edit,write,bash \
@@ -364,7 +384,7 @@ pi -p --no-session -ne -ns -np -e "$GUARD/tester.js" \
 The implementer edits the code and saves its report, which `node "$LW" saved report` prints afterwards:
 
 ```bash
-MODEL=$(node "$LW" model implementer --tool pi) || exit 1
+MODEL=$(pi_model implementer) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-implementer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/implementer.js" \
   --tools read,grep,find,edit,write,bash \
@@ -377,7 +397,7 @@ The reviewer returns its verdict as JSON. Its prompt replaces the one above, bec
 
 ```bash
 PROMPT="Do not open the task file, its task folder or the files under .loopwright/saved/: your starting context holds what you may see of them. The caller saves your result, so do not save it yourself."
-MODEL=$(node "$LW" model reviewer --tool pi) || exit 1
+MODEL=$(pi_model reviewer) || exit 1
 sed '1,/^---$/d' "$AGENTS/loopwright-reviewer.md" > "$OUT/role.md" || exit 1
 pi -p --no-session -ne -ns -np -e "$GUARD/reviewer.js" \
   --tools read,grep,find,bash \

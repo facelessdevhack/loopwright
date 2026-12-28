@@ -30,7 +30,6 @@ describe('headless command rules for the parts of a starting context', () => {
     ['tester', partsOf('context tester'), NOT_REVIEWER],
     ['implementer', partsOf('context implementer'), partsOf('context main')],
     ['reviewer', REVIEWER, NOT_REVIEWER],
-    ['cross-agent reviewer', REVIEWER, NOT_REVIEWER],
   ])('let the %s read its own parts and no part of another role', (role, needed, forbidden) => {
     expect(sorted(HEADLESS[role], needed).allowed).toEqual(needed);
     expect(sorted(HEADLESS[role], forbidden).denied).toEqual(forbidden);

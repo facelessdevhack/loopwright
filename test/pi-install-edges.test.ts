@@ -46,11 +46,11 @@ it('update --no-hook restores a deleted file of installed protections, which imp
 
 it('a pi agent file leaves out tools pi does not have', () => {
   const src = (tools: string) => parseAgentSource('r', `---\nname: n\ndescription: d\ntools: ${tools}\n---\nbody\n`);
-  expect(piTools(renderPiAgent(src('Glob, WebSearch, Edit, MultiEdit'), 'inherit'))).toEqual(['find', 'edit']);
-  expect(piFields(renderPiAgent(src('WebFetch'), 'inherit'))).not.toHaveProperty('tools');
+  expect(piTools(renderPiAgent(src('Glob, WebSearch, Edit, MultiEdit')))).toEqual(['find', 'edit']);
+  expect(piFields(renderPiAgent(src('WebFetch')))).not.toHaveProperty('tools');
 });
 
 it('the install summary names pi among the tools that set the effort profile per task', () => {
   const summary = piTarget('repo').run(['init', '--profile', 'lean']);
-  expect(summary).toMatch(/Effort profile: lean\. Claude Code and pi can also set it per task/);
+  expect(summary).toMatch(/Effort profile: lean\. Claude Code, Codex and pi can also set it per task/);
 });

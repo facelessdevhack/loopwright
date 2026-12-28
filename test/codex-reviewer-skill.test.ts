@@ -7,15 +7,14 @@ const section = (heading: string) => skill.split(heading)[1]!.split('\n## ')[0]!
 const codexSection = section('## Codex as the reviewer');
 
 describe('review skill brief calls', () => {
-  it('gives Claude Code the --tool claude line and Codex and pi the plain line', () => {
-    expect(skill).toMatch(/Claude Code[^`\n]*`node "[^"]*\/hooks\/lw\.mjs" brief reviewer --tool claude`/);
-    expect(skill).toMatch(/Codex and pi[^`\n]*`node "[^"]*\/hooks\/lw\.mjs" brief reviewer`/);
+  it('passes the tool of the session', () => {
+    expect(skill).toMatch(/`node "[^"]*\/hooks\/lw\.mjs" brief reviewer --tool <claude\|codex\|pi>`/);
   });
 
-  it('asks for --tool claude again at every rerun after a moved branch or pulled locks', () => {
+  it('asks for the same --tool at every rerun after a moved branch or pulled locks', () => {
     const reruns = [...skill.matchAll(/`brief reviewer` again/g)];
     expect(reruns.length).toBeGreaterThanOrEqual(3);
-    for (const m of reruns) expect(skill.slice(m.index, m.index! + 160)).toContain('--tool claude');
+    for (const m of reruns) expect(skill.slice(m.index, m.index! + 160)).toContain('same `--tool`');
   });
 });
 

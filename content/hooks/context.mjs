@@ -154,7 +154,7 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   if (fileGone) lines.push(missingFile(task, wait));
   if (wait === CODEX_REVIEW_WAIT)
     lines.push(
-      `${CODEX_REVIEW_WAIT_NOTE} Then read the result from the task output; if the notice was lost, check whether the codex-review result is in the background task output, then run lw.mjs resume.`,
+      `${CODEX_REVIEW_WAIT_NOTE} Then read the result from the task output; if the notice was lost, check whether the review result is in the background task output, then run lw.mjs resume.`,
     );
   else if (causeCheck(open)) {
     if (!fileGone) lines.push(causeCheck(open), ...nextLines(state, next, true, others));

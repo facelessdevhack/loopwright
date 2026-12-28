@@ -9,6 +9,7 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **locked test**: a test file fixed with a fingerprint so the implementer cannot change it to make it pass.
   Not: frozen, frozen test, frozen tests
 - **re-lock**: locking a test file again after it was edited, which is allowed only after you chose to go back, approved a pull or approved an edit of that test.
+- **configured model**: the model the config file names for a helper; it applies when the task names none.
 - **tier**: how big the task is (small, standard or large); it sets how much process the task gets.
 - **profile**: how much effort the helper agents spend (lean, balanced, thorough or deep); more effort costs more time and tokens.
 - **slice**: one separately built and checked piece of a large task.

@@ -38,17 +38,15 @@ describe('profiles table', () => {
 });
 
 describe('readConfig(path, profile)', () => {
-  it.each(Object.keys(MATRIX))('profile %s applies to claude, codex and cross-agent reviewer', (n) => {
+  it.each(Object.keys(MATRIX))('profile %s applies to claude and cross-agent reviewer', (n) => {
     const c = readConfig(cfg({}), n) as any;
     expect(c.models.claude.effort).toEqual(MATRIX[n]);
-    expect(c.models.codex.effort).toEqual(MATRIX[n]);
     expect(c.models.crossAgentReviewer.effort.claude).toBe(MATRIX[n]!.reviewer);
   });
   it('per-role effort keys in the file are ignored, even invalid ones', () => {
     const file = {
       models: {
         claude: { effort: { scout: 'bogus' } },
-        codex: { effort: { scout: 'bogus', reviewer: 'nonsense' } },
         crossAgentReviewer: { effort: { claude: 'bogus' } },
       },
     };
@@ -56,7 +54,6 @@ describe('readConfig(path, profile)', () => {
       const c = readConfig(cfg(file), prof) as any;
       const want = MATRIX[prof ?? 'balanced']!;
       expect(c.models.claude.effort).toEqual(want);
-      expect(c.models.codex.effort).toEqual(want);
       expect(c.models.crossAgentReviewer.effort).toEqual({ claude: want.reviewer });
     }
   });
@@ -66,17 +63,12 @@ describe('readConfig(path, profile)', () => {
   it('no profile equals today defaults (balanced)', () => {
     const c = readConfig(cfg({})) as any;
     expect(c.models.claude.effort).toEqual(MATRIX.balanced);
-    expect(c.models.codex.effort).toEqual(MATRIX.balanced);
     expect(c.models.crossAgentReviewer.effort).toEqual({ claude: 'high' });
   });
-  it('profile does not change codex models; a codex effort key (even invalid) is ignored', () => {
-    const c = readConfig(
-      cfg({ models: { codex: { reviewer: 'gpt-x', effort: { reviewer: 'bogus' } } } }),
-      'thorough',
-    ) as any;
+  it('profile does not change codex models', () => {
+    const c = readConfig(cfg({ models: { codex: { reviewer: 'gpt-x' } } }), 'thorough') as any;
     expect(c.models.codex.reviewer).toBe('gpt-x');
     expect(c.models.codex.scout).toBe(DEFAULT_CONFIG.models.codex.scout);
-    expect(c.models.codex.effort).toEqual(MATRIX.thorough);
     expect((readConfig(cfg({}), 'deep') as any).models.codex.tester).toBe(DEFAULT_CONFIG.models.codex.tester);
   });
   it('unknown profile argument throws naming allowed values', () => {
@@ -109,10 +101,9 @@ describe('defaults carry no efforts; config efforts are explicit', () => {
     noEffort(j);
     expect(j).toEqual(DEFAULT_CONFIG);
   });
-  it('readConfig with no profile yields balanced for claude, codex and cross-agent reviewer', () => {
+  it('readConfig with no profile yields balanced for claude and cross-agent reviewer', () => {
     for (const c of [readConfig(cfg({})), readConfig('/nonexistent/config.json')] as any[]) {
       expect(c.models.claude.effort).toEqual(MATRIX.balanced);
-      expect(c.models.codex.effort).toEqual(MATRIX.balanced);
       expect(c.models.crossAgentReviewer.effort).toEqual({ claude: 'high' });
     }
   });
@@ -121,14 +112,12 @@ describe('defaults carry no efforts; config efforts are explicit', () => {
       cfg({
         models: {
           claude: { effort: { scout: 'medium', reviewer: 'high' } },
-          codex: { effort: { tester: 'medium' } },
           crossAgentReviewer: { effort: { claude: 'high' } },
         },
       }),
       'deep',
     ) as any;
     expect(c.models.claude.effort).toEqual(MATRIX.deep);
-    expect(c.models.codex.effort).toEqual(MATRIX.deep);
     expect(c.models.crossAgentReviewer.effort.claude).toBe('xhigh');
   });
 });

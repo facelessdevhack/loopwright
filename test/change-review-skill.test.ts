@@ -28,11 +28,6 @@ describe('change reviews in the review skill', () => {
     expect(passes).toMatch(/the JSON that `saved findings` printed[^;\n]*without the `Dismissed by the user` lines/);
   });
 
-  it('lets the headless reviewer run review-diff', () => {
-    expect(passes).toContain(`'Bash(node "{{LW_HOME}}/hooks/lw.mjs" review-diff:*)'`);
-    expect(passes).toContain('"Bash(node {{LW_HOME}}/hooks/lw.mjs review-diff:*)"');
-  });
-
   it('tells the user and the log which rounds looked only at the changes', () => {
     expect(outcome).toMatch(/checked only what changed since the last review/);
     expect(outcome).toMatch(/plain words following the rules file/);
@@ -52,8 +47,7 @@ describe('change reviews in the review skill', () => {
 
   it('builds the headless prompt from a quoted heredoc, so quoted code in findings is not run', () => {
     const step = lineWith(passes, /^3\. \*\*Cross-agent pass/);
-    expect(step).toContain(`PROMPT="$(cat <<'EOF'`);
+    expect(step).toContain("`<<'LW_PROMPT'`");
     expect(step).toMatch(/never inside double quotes/);
-    expect(step).not.toContain('PROMPT="Follow');
   });
 });

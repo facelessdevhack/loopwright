@@ -19,23 +19,17 @@ describe('agent generation', () => {
   });
 
   it('renders the Codex reviewer golden and parses as TOML', () => {
-    const out = renderCodexAgent(reviewer(), 'inherit');
+    const out = renderCodexAgent(reviewer());
     expect(out).toBe(readRepoFile('test/fixtures/agents/reviewer.codex.toml'));
     const t = parse(out);
     expect(Object.keys(t).sort()).toEqual(['description', 'developer_instructions', 'name']);
     expect(t.name).toBe('loopwright-reviewer');
   });
 
-  it('emits model and effort for Codex when set', () => {
-    const t = parse(renderCodexAgent(reviewer(), 'gpt-5', 'high'));
-    expect(t.model).toBe('gpt-5');
-    expect(t.model_reasoning_effort).toBe('high');
-  });
-
   it("body containing ''' round-trips through smol-toml", () => {
     const body = `a '''quoted''' b\nback\\slash "q" """tri"""\nend`;
     const src = { ...reviewer(), body };
-    const t = parse(renderCodexAgent(src, 'inherit'));
+    const t = parse(renderCodexAgent(src));
     expect((t.developer_instructions as string).trimEnd()).toBe(body);
   });
 
@@ -60,7 +54,6 @@ describe('readConfig', () => {
       models: {
         ...c.models,
         claude: { ...c.models.claude, effort: undefined },
-        codex: { ...c.models.codex, effort: undefined },
         pi: { ...c.models.pi, effort: undefined },
         crossAgentReviewer: { ...c.models.crossAgentReviewer, effort: undefined },
       },
@@ -71,7 +64,6 @@ describe('readConfig', () => {
           models: {
             ...DEFAULT_CONFIG.models,
             claude: { ...DEFAULT_CONFIG.models.claude, effort: undefined },
-            codex: { ...DEFAULT_CONFIG.models.codex, effort: undefined },
             pi: { ...DEFAULT_CONFIG.models.pi, effort: undefined },
             crossAgentReviewer: { ...DEFAULT_CONFIG.models.crossAgentReviewer, effort: undefined },
           },

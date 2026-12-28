@@ -52,6 +52,8 @@ For each run, check:
 - [ ] A subagent starts from `lw.mjs context` for its role, not the whole task file; the implementer and reviewer save their result and reply with a short line
 - [ ] On main (or any branch the configuration doc lists as blocked), the commit question is replaced by the new-branch question: create a working branch with a suggested name, commit on the blocked branch anyway after one warning, or skip; skipping leaves the changes uncommitted and the task goes on
 - [ ] Ask for a push or a PR, mid-task and again after Close: the agent names every commit, the remote and the branch (for a PR also the title, description and target branch) and acts only after your yes; a force push gets one warning and is done after your yes to it
+- [ ] Models for one task: the goal prompt has one line above it that names the helper models, with no extra question; "use haiku for the scout" is saved in the task file and the next scout runs on it, and a later session does too
+- [ ] A model for one task that cannot run (such as `terra9` for the reviewer): the agent stops before the helper starts, says why, and asks to try again, name another model or use the configured one; nothing runs on another model in its place
 - [ ] Moved branch: pull upstream commits by hand mid-task; Build and Review list the new commits and ask once whether they are pulled (left out of the review) or this task's own; the same HEAD is not asked again
 - [ ] Plain words: every message you see (stage updates, questions, the assumption list, the plan, relayed review findings, proposed code cuts, deviations) makes sense without knowing loopwright or the code; a task id such as `AC3` or a term such as "re-lock" never stands alone, and the plain description comes first
 - [ ] Claude Code only, question check: a gate question never reaches you with a bare task id; if the agent tried one, the transcript shows it sent back once and asked again in plain words, and a third attempt after 2 denials in a row goes through
@@ -105,7 +107,7 @@ To measure what a task costs on the main thread before and after a change to the
 Codex support is work in progress; only install and discovery checks are listed. No end-to-end run has been done.
 
 - [ ] `npx loopwright init` completes in a scratch repo
-- [ ] `.codex/agents/loopwright-{scout,tester,implementer,reviewer}.toml` exist
+- [ ] `.codex/agents/loopwright-{scout,tester,implementer,reviewer}.toml` exist and hold no `model` and no `model_reasoning_effort` line
 - [ ] `.codex/config.toml` contains the `# BEGIN loopwright` block
 - [ ] `codex features list` shows `hooks` enabled
 - [ ] `$loopwright-flow` is discovered in Codex; hooks appear in `/hooks` for approval

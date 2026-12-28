@@ -2,6 +2,7 @@
 
 - Fake output of an external CLI in tests (such as `codex doctor --json` or `codex debug models`) is copied from a real run, never written from docs or memory: guessed shapes passed every test while the real CLI crashed the code.
 - The vitest global setup puts a `codex` stand-in that always fails first on PATH, so no test reaches a real Codex; a test that needs a working Codex passes the PATH from `codexEnv` in `test/hooks/fake-codex.ts`.
+- A stand-in program in a test leaves no timer running after its work (call `.unref()` on it): otherwise every run waits for the timer, and tests pass the 5-second limit although the code is right.
 - Hook tests that run `lw.mjs commit` switch to a working branch first: `makeRepo()` creates a repo on main, where commits are refused.
 - Hook tests get their repository from `makeRepo` or `makeBareRepo`, never their own `git init`: both copy one ready-made repository, which on Windows takes about a tenth of the time of building one.
 - A test that needs a sample task built with several state tool commands gets it from `copiedTask(key, build)` in `test/hooks/copied-task.ts`, which runs `build` once per key in a test file and hands out copies; the shared builders already do. The commands a test checks run after the copy, never inside `build`. When the first build alone comes close to the test time limit, run it in `beforeAll`.
