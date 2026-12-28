@@ -66,7 +66,15 @@ export const newCodexResolver = (targets: Targets, config: LoopwrightConfig) =>
 /** `to` as a file in the folder `from` names it, on every system. */
 const relativeTo = (from: string, to: string): string => relative(from, to).replaceAll(sep, '/');
 
-/** Install every file under content/ plus agents and hook wiring. Returns whether anything changed. */
+export const restartPiWarning = (extension: 'old' | 'removed', verb: 'replace' | 'unload'): string =>
+  `If pi is running, quit it and start it again: it still runs the ${extension} loopwright extension, and \`/new\` and \`/reload\` do not ${verb} it.`;
+
+export const inPiExtension = (targets: Targets, abs: string): boolean => abs.startsWith(targets.piExtensionDir + sep);
+
+/**
+ * Install every file under content/ plus agents and hook wiring. Returns whether anything changed, and whether files of
+ * an already installed pi extension did.
+ */
 export async function installAll(
   targets: Targets,
   writer: InstallWriter,
@@ -74,19 +82,20 @@ export async function installAll(
   opts: CommandOptions,
   link: LinkAction = 'skip',
   resolveCodex = newCodexResolver(targets, config),
-): Promise<boolean> {
+): Promise<{ changed: boolean; piReplaced: boolean }> {
   const wiring = planWiring(targets, opts);
   let changed = false;
   const vars = { LW_HOME: targets.lwHomeRef };
 
-  const put = async (abs: string, content: string): Promise<void> => {
+  const put = async (abs: string, content: string): Promise<boolean> => {
     const outcome = await writer.writeFile(abs, content);
     if (outcome === 'created' || outcome === 'updated') {
       changed = true;
       log.dim(`  ${opts.dryRun ? 'Would ' : ''}${outcome === 'created' ? 'create' : 'update'} ${abs}`);
-    } else if (outcome === 'kept') {
-      log.warn(`Kept your modified ${abs}`);
+      return true;
     }
+    if (outcome === 'kept') log.warn(`Kept your modified ${abs}`);
+    return false;
   };
 
   for (const f of listContent('skills')) {
@@ -99,6 +108,11 @@ export async function installAll(
   const shippedPi = listContent('pi');
   const guardPi = opts.hook || shippedPi.some((f) => writer.isInstalled(join(targets.piExtensionDir, f)));
   const piFiles = guardPi ? shippedPi : [];
+  // Asked before any write. A repo goes by the disk alone: a clone has no manifest, a new worktree the main checkout's.
+  const piPresent = shippedPi.some((f) => {
+    const abs = join(targets.piExtensionDir, f);
+    return existsSync(abs) || (targets.mode === 'global' && writer.isRecorded(abs));
+  });
 
   for (const f of listContent('agents')) {
     if (!f.endsWith('.md')) continue;
@@ -129,9 +143,10 @@ export async function installAll(
   // Relative in a repo, which can be checked out anywhere; absolute in the home folder, where ~/.pi may be a link.
   const hooks = join(targets.lwHome, 'hooks');
   const piHooks = targets.mode === 'repo' ? relativeTo(targets.piExtensionDir, hooks) : pathToFileURL(hooks).href;
+  let piWritten = false;
   for (const f of piFiles) {
     const text = readContent(`pi/${f}`).replace("'../hooks/'", () => JSON.stringify(`${piHooks}/`));
-    await put(join(targets.piExtensionDir, f), text);
+    if (await put(join(targets.piExtensionDir, f), text)) piWritten = true;
   }
 
   for (const sub of ['hooks', 'prompts', 'schemas']) {
@@ -168,5 +183,6 @@ export async function installAll(
     mkdirSync(dirname(w.file), { recursive: true });
     writeFileSync(w.file, w.out, 'utf8');
   }
-  return changed;
+  const piReplaced = (piPresent && piWritten) || stale.removed.some((p) => inPiExtension(targets, p));
+  return { changed, piReplaced };
 }

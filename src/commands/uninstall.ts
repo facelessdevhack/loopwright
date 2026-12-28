@@ -6,6 +6,7 @@ import { keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../cor
 import { readManifest, sha256, type Manifest } from '../core/manifest.js';
 import { removeClaudeHooks, SettingsParseError } from '../install/claude-settings.js';
 import { removeCodexBlock } from '../install/codex-config.js';
+import { inPiExtension, restartPiWarning } from '../install/install.js';
 import { confirm } from '../utils/prompt.js';
 import { log } from '../utils/log.js';
 
@@ -36,6 +37,7 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
   const would = dry ? 'Would remove' : 'Removed';
   const abs = (k: string): string => keyToAbs(targets, k);
   const dirsToPrune = new Set<string>();
+  let removedPi = false;
 
   for (const f of manifest.files) {
     const p = abs(f.path);
@@ -47,6 +49,7 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     log.dim(`  ${would} ${p}`);
     if (!dry) unlinkSync(p);
     dirsToPrune.add(dirname(p));
+    if (inPiExtension(targets, p)) removedPi = true;
   }
 
   // Manifest entries plus the target's default paths: hint-based removal is safe on any file,
@@ -98,6 +101,7 @@ export async function runUninstall(opts: CommandOptions): Promise<number> {
     if (targets.stateDir) stops.add(resolve(targets.stateDir));
     for (const d of dirsToPrune) pruneEmptyDirs(d, stops);
     log.success('loopwright uninstalled.');
+    if (removedPi) log.warn(restartPiWarning('removed', 'unload'));
   } else {
     log.dim(`  Would remove ${targets.manifestPath}`);
   }

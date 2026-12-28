@@ -86,8 +86,13 @@ export class InstallWriter {
 
   /** Whether an earlier run installed `abs` and it is still there. */
   isInstalled(abs: string): boolean {
+    return existsSync(abs) && this.isRecorded(abs);
+  }
+
+  /** Whether the manifest lists `abs` as installed by an earlier run. */
+  isRecorded(abs: string): boolean {
     const key = this.opts.toKey(abs);
-    return existsSync(abs) && (this.opts.manifest?.files.some((f) => f.path === key) ?? false);
+    return this.opts.manifest?.files.some((f) => f.path === key) ?? false;
   }
 
   /** Record a wired config file (absolute path); stored under the same key scheme as files. */

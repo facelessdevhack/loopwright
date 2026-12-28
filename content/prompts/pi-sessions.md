@@ -37,6 +37,8 @@ When `resume` prints an `awaitingUser`, the interrupted question is open again: 
 
 The protections hand the size of the conversation to bash commands, so `stage` and `conversation` of the state tool know it; without them it is unknown.
 
+When the size is unknown and the reason (`reason` of `freshSession`, or `unknown` of `conversation`) says that pi may have to be started again, tell the user that hint: only they can restart pi.
+
 ## Talk to the user
 
 - A question: numbered plain-text options, your recommendation first, then end the turn.

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, readdirSync, realpathSync, statSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from 'vitest';
-import { createTempGitRepo, runCli } from './helpers.js';
+import { createTempGitRepo, lines, runCli } from './helpers.js';
 import { expectNoTrouble, PiSession } from './hooks/fake-pi.js';
 
 export const MODES = ['repo', 'global'] as const;
@@ -38,6 +38,8 @@ export async function expectLockedTestBlocked(repo: string, file: string): Promi
   expect(await pi.toolCall('edit', 'a.txt')).toBeNull();
   expectNoTrouble(pi);
 }
+
+export const restartLines = (out: string) => lines(out, 'If pi is running');
 
 /** Every file under `dir` with its text. */
 export const filesIn = (dir: string): Record<string, string> =>
