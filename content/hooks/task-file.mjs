@@ -895,6 +895,7 @@ const LOG_PARTS = {
     const at = answersAt(log).at(-1);
     return at === undefined ? [] : log.slice(at, blockEnd(log, at));
   },
+  'from-answer': (log) => log.slice(answersAt(log).at(-1) ?? log.length),
 };
 export const LOG_PART_NAMES = Object.keys(LOG_PARTS);
 

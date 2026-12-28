@@ -42,7 +42,7 @@ describe('where the review log is read', () => {
     ['the rounds that count for the fix round', 'Fix round `k`', 'log'],
     ['the siblings of every round', 'take the merged `siblings` of this verdict', 'log sibling'],
     ['the minor findings not asked about yet', 'New ones →', 'log new-minor'],
-    ['the picked findings a review checks', '**Picked minor findings.**', 'log answer'],
+    ['the picked findings a review checks', '**Picked minor findings.**', 'log from-answer'],
     ['the picked findings after a new session', 'Its next step names the picked minor findings', 'log answer'],
   ])('Review reads %s through the state tool', (_what, needle, command) => {
     expect(step('review', needle)).toContain(`lw.mjs" ${command}`);
@@ -94,6 +94,7 @@ describe('docs on the folder of a task', () => {
 
   it('describe the log command and every part it prints', () => {
     const log = lines(reference, 'lw.mjs log').join('\n');
-    for (const part of ['rounds', 'minor', 'sibling', 'answer']) expect(log).toMatch(new RegExp(`\\b${part}\\b`));
+    for (const part of ['rounds', 'minor', 'sibling', 'answer', 'from-answer'])
+      expect(log).toMatch(new RegExp(`\\b${part}\\b`));
   });
 });
