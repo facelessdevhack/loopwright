@@ -8,7 +8,7 @@ import { runInit } from './commands/init.js';
 import { runUpdate } from './commands/update.js';
 import { runUninstall } from './commands/uninstall.js';
 
-const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP) and pi (WIP)
+const HELP = `loopwright - agent workflow installer for Claude Code, Codex (WIP) and pi
 
 Usage:
   loopwright init        Install the workflow into the current repo (or globally)

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readRepoFile } from './helpers.js';
-import { piSection } from './pi-docs-helpers.js';
 import { GUARDED_ROLES, ROLES } from './pi-install-helpers.js';
 
-const section = piSection(readRepoFile('docs/headless-launch.md').replace(/\\\n\s*/g, ' '));
+const page = readRepoFile('docs/headless-launch.md').replace(/\\\n\s*/g, ' ');
+const section = (page.split(/^## .*\bpi\b.*\(WIP\).*$/m)[1] ?? '').split('\n## ')[0]!;
 const blocks = [...section.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]!);
 
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md (--print, --mode, --extension)

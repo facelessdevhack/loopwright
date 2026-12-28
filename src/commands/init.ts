@@ -105,7 +105,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
     if (targets.mode === 'repo' && opts.hook)
       log.info('Codex: trust this project and approve loopwright hooks via /hooks.');
     log.info(
-      `pi (WIP): start the workflow with /skill:loopwright-flow. The helper agents need an extension that starts them, such as subagents from https://github.com/xuansontrinh/pi-extensions.${targets.mode === 'repo' ? " Start pi in the repo's top folder and trust the project." : ''}`,
+      `pi: start the workflow with /skill:loopwright-flow. The helper agents need an extension that starts them, such as subagents from https://github.com/xuansontrinh/pi-extensions.${targets.mode === 'repo' ? " Start pi in the repo's top folder and trust the project." : ''}`,
     );
     if (opts.profile)
       log.info(

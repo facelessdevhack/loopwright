@@ -33,6 +33,10 @@ describe('instructions for a push the user asks for', () => {
     expect(exact).not.toEqual([]);
   });
 
+  it('warn that zsh cuts a commit id held in a variable without braces', () => {
+    expect(lines(text(), /write the commit id out/i, '"${C}:refs/heads/', /zsh/, '$C:r', /modifier/i)).not.toEqual([]);
+  });
+
   it('set no upstream', () => {
     expect(lines(text(), /upstream/i, /\b(never|no|not|without)\b/i)).not.toEqual([]);
   });

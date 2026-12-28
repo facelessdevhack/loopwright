@@ -153,6 +153,12 @@ describe('README FAQ', () => {
     for (const question of questions) expect(question).toMatch(/\?$/);
   });
 
+  it('says Plan restates the goal before it reads an existing repo, and follows its rules', () => {
+    const repo = answers()[0]!;
+    expect(repo).toMatch(/restates your goal\b.*\breads your repo before it asks you about the code/);
+    expect(repo).toMatch(/conventions and check commands/);
+  });
+
   it('explains the cost without a number and links the configuration page', () => {
     const cost = answers()[1];
     expect(cost).toContain('](docs/configuration.md');

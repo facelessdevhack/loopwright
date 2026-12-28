@@ -110,7 +110,7 @@ Codex support is work in progress; only install and discovery checks are listed.
 - [ ] `codex features list` shows `hooks` enabled
 - [ ] `$loopwright-flow` is discovered in Codex; hooks appear in `/hooks` for approval
 
-## pi (WIP)
+## pi
 
 A short run of the workflow in the real pi with a real model. The automated check covers the protections with a scripted model, so run it first from a loopwright checkout. It runs pi in an empty temporary home, where no extension is installed, so it needs the path to the code of an extension that starts helpers. Pass the folder of your copy of the [TaskCrew](https://github.com/xuansontrinh/pi-extensions) extension, for example `../pi-extensions/taskcrew` when you cloned that repository next to this one:
 

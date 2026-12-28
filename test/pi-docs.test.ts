@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config.js';
 import { docSection, tableRows } from './docs-text.js';
 import { lines, readRepoFile, runCli } from './helpers.js';
-import { piSection } from './pi-docs-helpers.js';
 import { MODES, piTarget } from './pi-install-helpers.js';
 
 const installation = readRepoFile('docs/installation.md');
@@ -86,7 +85,7 @@ describe('workflow reference', () => {
 });
 
 describe('dogfood checklist', () => {
-  const run = piSection(readRepoFile('docs/dogfood-checklist.md'));
+  const run = docSection('docs/dogfood-checklist.md', 'pi');
   const steps = lines(run, /^- \[ \] /);
 
   it('has a short run of the workflow in the real pi with a real model', () => {
@@ -106,17 +105,21 @@ describe('dogfood checklist', () => {
 });
 
 describe('command line', () => {
-  it('names pi as work in progress in --help', () => {
-    expect(about(runCli(process.cwd(), ['--help']).stdout, WIP)).not.toBe('');
+  it('does not call pi work in progress in --help, and still marks Codex', () => {
+    const help = runCli(process.cwd(), ['--help']).stdout;
+    expect(about(help)).not.toBe('');
+    expect(help).toContain('Codex (WIP)');
+    expect(about(help.replace('Codex (WIP)', 'Codex'), WIP)).toBe('');
   });
 
-  it.each(MODES)('says after a %s install that pi is work in progress, needs an extension and how to start', (mode) => {
-    const summary = about(piTarget(mode).run(['init']), WIP);
+  it.each(MODES)('says after a %s install how to start pi and that the helpers need an extension', (mode) => {
+    const out = piTarget(mode).run(['init']);
+    const summary = about(out, '/skill:loopwright-flow');
     expect(summary).toMatch(/extension/i);
-    expect(summary).toContain('/skill:loopwright-flow');
+    expect(about(out, WIP)).toBe('');
   });
 
   it('says after a repo install that pi has to trust the project', () => {
-    expect(about(piTarget('repo').run(['init']), WIP)).toMatch(/\btrust/i);
+    expect(about(piTarget('repo').run(['init']), '/skill:loopwright-flow')).toMatch(/\btrust/i);
   });
 });

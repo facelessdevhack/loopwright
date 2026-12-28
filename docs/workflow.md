@@ -1,6 +1,6 @@
 # Workflow in detail
 
-The full flow behind `/loopwright-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi (WIP), write `/skill:loopwright-flow` for `/loopwright-flow`, and the other skills the same way.
+The full flow behind `/loopwright-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi, write `/skill:loopwright-flow` for `/loopwright-flow`, and the other skills the same way.
 
 Legend: rounded boxes are steps, diamonds are decisions, hexagons are points where loopwright stops and waits for you. "Main thread" means your session; subagents run in their own isolated context.
 

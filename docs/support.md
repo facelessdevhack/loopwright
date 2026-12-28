@@ -1,6 +1,6 @@
 # Support by tool
 
-What works in Claude Code, Codex and pi. loopwright is tested on Claude Code. pi support is in active development, and Codex support is work in progress (WIP).
+What works in Claude Code, Codex and pi. Tested on Claude Code and used on real tasks in pi. Codex support is work in progress.
 
 | Feature | Claude Code | Codex | pi |
 |---|---|---|---|
@@ -19,8 +19,8 @@ You need pi 1.11.0 or later. Whole tasks are run in pi with real models as part 
 
 - Start it with `/skill:loopwright-flow add rate limiting to the login endpoint`.
 - pi starts the helper agents through an extension. loopwright is tested with [TaskCrew](https://github.com/xuansontrinh/pi-extensions). Another extension works too when it starts a helper by name from an agent file, loads the extensions that file lists, and confirms this in answer to the `subagents:capabilities` event; check that yours does. Without such an extension, the workflow stops before the first helper.
-- After a repo install, start pi in the repo's top folder and trust the project; otherwise [nothing is enforced](enforcement.md#pi-protections-wip).
-- Each helper runs on the model you name for it, from any vendor you are logged in to in pi. By default the scout, tester and implementer run on GPT Sol and the reviewer on GPT Astra. [Configuration](configuration.md#helper-models-in-pi-wip) has a setup with Claude helpers to copy.
+- After a repo install, start pi in the repo's top folder and trust the project; otherwise [nothing is enforced](enforcement.md#pi-protections).
+- Each helper runs on the model you name for it, from any vendor you are logged in to in pi. By default the scout, tester and implementer run on GPT Sol and the reviewer on GPT Astra. [Configuration](configuration.md#helper-models-in-pi) has a setup with Claude helpers to copy.
 
 ## Codex
 

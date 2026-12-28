@@ -109,7 +109,7 @@ describe('a global run that asks first', () => {
 function expectNoWarning(out: string, done: string) {
   expect(restartLines(out)).toEqual([]);
   expect(out).toContain(done);
-  expect(out).toContain('pi (WIP): start the workflow');
+  expect(out).toContain('pi: start the workflow');
 }
 
 describe.each(MODES)('a %s install that leaves the pi extension of a running pi as it was', (mode) => {
@@ -141,7 +141,7 @@ describe.each(MODES)('a %s install that leaves the pi extension of a running pi 
     installedByEarlierVersion(target, mode, join(target.extension, 'protections.mjs'));
     const out = target.run(['update', '--dry-run']);
     expect(out).toContain('Would update');
-    expectNoWarning(out, 'pi (WIP)');
+    expectNoWarning(out, 'pi: start');
   });
 });
 
