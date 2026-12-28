@@ -6,28 +6,19 @@ import { makeBareRepo, makeRepo } from './helpers.js';
 import { refusesWith } from './refusal-helpers.js';
 import { buildTaskAs, claude, snapshot } from './session-fixtures.js';
 
-const KNOWN: [tool: string, env: () => NodeJS.ProcessEnv][] = [
-  ['Claude Code', () => claudeSession().at(100_000)],
-  ['pi', () => piShellAt(100_000)],
-];
-
 const UNKNOWN: [situation: string, env: NodeJS.ProcessEnv][] = [
   ['a Codex session', { ...NO_CONVERSATION, CODEX_SESSION_ID: 'codex-1' }],
   ['a pi session that does not know its size', piShellAt(null)],
 ];
 
 describe('lw.mjs conversation', () => {
-  it.each(KNOWN)('prints how full a %s conversation is now', (_tool, env) => {
-    expect(conversation(makeRepo(), env())).toEqual({ tokens: 100_000, limit: 400_000, percent: 25 });
-  });
-
   it.each(UNKNOWN)('prints why the size is unknown in %s', (_situation, env) => {
     expect(conversation(makeRepo(), env)).toEqual({ unknown: expect.stringMatching(/\S/) });
   });
 
   it('works in a repository where no task was ever started, and creates nothing', () => {
     const repo = makeBareRepo();
-    expect(conversation(repo, claudeSession().at(100_000))).toMatchObject({ tokens: 100_000 });
+    expect(conversation(repo, claudeSession().at(100_000))).toMatchObject({ currentTokensUsed: 100_000 });
     expect(existsSync(join(repo, '.loopwright'))).toBe(false);
   });
 

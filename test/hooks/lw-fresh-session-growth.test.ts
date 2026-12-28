@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { claudeSession, COMPACTION, freshSession, NO_CONVERSATION, piShellAt, reply } from './conversation-fixtures.js';
+import {
+  claudeSession,
+  COMPACTION,
+  expectedGrowth,
+  NO_CONVERSATION,
+  piShellAt,
+  reply,
+} from './conversation-fixtures.js';
 import { failedReview, inBuild, largeSession, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
 import { lw } from './session-fixtures.js';
 
 /** Moves the task through `stages`, each with the shell of a session at the given size, and returns each expected growth. */
 const growths = (repo: string, stages: [stage: string, env: () => NodeJS.ProcessEnv][]): number[] =>
-  stages.map(([stage, env]) => freshSession(repo, stage, env()).growth);
+  stages.map(([stage, env]) => expectedGrowth(repo, stage, env()));
 
 /** Marks the first slice passed, as a passing review of it would, without moving on to another stage. */
 function passFirstSlice(repo: string) {
@@ -31,21 +38,21 @@ describe('the expected growth before three stages are measured', () => {
   it('counts the stages of the next slice when a slice has just passed', () => {
     const s = largeSession();
     passSlice(s, 1);
-    expect(freshSession(s.repo, 'test', claudeSession().at(100_000))).toMatchObject({ growth: 60_000 });
+    expect(expectedGrowth(s.repo, 'test', claudeSession().at(100_000))).toBe(60_000);
   });
 
   it('counts Build and Review for the fix round after a failed review', () => {
     const s = largeSession();
     inBuild(s);
     failedReview(s, 1);
-    expect(freshSession(s.repo, 'build', claudeSession().at(100_000))).toMatchObject({ growth: 40_000 });
+    expect(expectedGrowth(s.repo, 'build', claudeSession().at(100_000))).toBe(40_000);
   });
 
   it('counts the one review of the whole branch after the last slice', () => {
     const s = largeSession();
     passSlice(s, 1);
     passSlice(s, 2);
-    expect(freshSession(s.repo, 'review', claudeSession().at(100_000))).toMatchObject({ growth: 20_000 });
+    expect(expectedGrowth(s.repo, 'review', claudeSession().at(100_000))).toBe(20_000);
   });
 });
 
@@ -85,7 +92,7 @@ describe('the expected growth once three stages are measured', () => {
       ]),
     ).toEqual([60_000, 60_000, 40_000, 40_000, 20_000, 20_000]);
     passFirstSlice(repo);
-    expect(freshSession(repo, 'test', session.at(220_000))).toMatchObject({ growth: 120_000 });
+    expect(expectedGrowth(repo, 'test', session.at(220_000))).toBe(120_000);
   });
 
   it('measures the stages of a pi session', () => {
@@ -97,7 +104,7 @@ describe('the expected growth once three stages are measured', () => {
       ['review', at(80_000)],
     ]);
     passFirstSlice(repo);
-    expect(freshSession(repo, 'test', piShellAt(130_000))).toMatchObject({ growth: 120_000 });
+    expect(expectedGrowth(repo, 'test', piShellAt(130_000))).toBe(120_000);
   });
 
   it('does not measure a stage that began in another session', () => {
@@ -129,7 +136,7 @@ describe('the expected growth once three stages are measured', () => {
       ['review', at(180_000)],
     ]);
     passFirstSlice(repo);
-    expect(freshSession(repo, 'test', session.at(210_000))).toMatchObject({ growth: 60_000 });
+    expect(expectedGrowth(repo, 'test', session.at(210_000))).toBe(60_000);
   });
 
   it('does not measure a stage in which the size of a pi conversation went down', () => {
@@ -141,6 +148,6 @@ describe('the expected growth once three stages are measured', () => {
       ['review', at(85_000)],
     ]);
     passFirstSlice(repo);
-    expect(freshSession(repo, 'test', piShellAt(130_000))).toMatchObject({ growth: 60_000 });
+    expect(expectedGrowth(repo, 'test', piShellAt(130_000))).toBe(60_000);
   });
 });
