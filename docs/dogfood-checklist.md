@@ -112,13 +112,15 @@ Codex support is work in progress; only install and discovery checks are listed.
 
 ## pi (WIP)
 
-A short run of the workflow in the real pi with a real model. The automated check covers the protections with a scripted model, so run it first from a loopwright checkout, with the path to your copy of the [`subagents`](https://github.com/xuansontrinh/pi-extensions) extension:
+A short run of the workflow in the real pi with a real model. The automated check covers the protections with a scripted model, so run it first from a loopwright checkout. It runs pi in an empty temporary home, where no extension is installed, so it needs the path to the code of an extension that starts helpers. Pass the folder of your copy of the [TaskCrew](https://github.com/xuansontrinh/pi-extensions) extension, for example `../pi-extensions/taskcrew` when you cloned that repository next to this one:
 
 ```bash
-npm run check:pi -- --subagents ../pi-extensions/subagents
+npm run check:pi -- --subagents <path to the TaskCrew folder>
 ```
 
-You need pi 1.11.0 or later, logged in, with the `subagents` extension installed. In a scratch repo with a test runner, run `npx loopwright init`, start `pi` in its top folder, trust the project with `/trust` and start pi again. Then type:
+In normal use no path is needed: pi loads the installed extension.
+
+You need pi 1.11.0 or later, logged in, with the TaskCrew extension installed. In a scratch repo with a test runner, run `npx loopwright init`, start `pi` in its top folder, trust the project with `/trust` and start pi again. Then type:
 
 ```text
 /skill:loopwright-flow add a slug generator with edge cases

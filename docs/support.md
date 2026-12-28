@@ -4,23 +4,23 @@ What works in Claude Code, Codex and pi. loopwright is tested on Claude Code. pi
 
 | Feature | Claude Code | Codex | pi |
 |---|---|---|---|
-| Skills install | Supported, tested | WIP: installed, not tested end-to-end | WIP: reads `.agents/skills` |
-| Subagents (scout, tester, implementer, reviewer) | Supported, tested | WIP: installed, not tested end-to-end | WIP: `.pi/agents`; needs an extension that starts them |
-| Hook enforcement (locked-test guard, stop gate, context restore; on Claude Code also the question check and the compaction instructions) | Supported, tested | WIP: installed, not tested end-to-end | WIP: as a pi extension, `.pi/extensions/loopwright` |
-| Plain-words rules for messages to you | Supported | WIP: installed, not tested end-to-end | WIP: reads `.agents/skills` |
+| Skills install | Supported, tested | WIP: installed, not tested end-to-end | Supported, used on real tasks: reads `.agents/skills` |
+| Subagents (scout, tester, implementer, reviewer) | Supported, tested | WIP: installed, not tested end-to-end | Supported, used on real tasks: `.pi/agents`; needs an extension that starts them (tested with TaskCrew) |
+| Hook enforcement (locked-test guard, stop gate, context restore; on Claude Code also the question check and the compaction instructions) | Supported, tested | WIP: installed, not tested end-to-end | Supported, used on real tasks: as a pi extension, `.pi/extensions/loopwright` |
+| Plain-words rules for messages to you | Supported | WIP: installed, not tested end-to-end | Supported: reads `.agents/skills` |
 | Structured questions | `AskUserQuestion` | Plain-text fallback (numbered options) | Plain-text fallback (numbered options) |
-| Codex as the reviewer instead of the Claude reviewer (falls back to Claude; see [`crossAgentReview`](configuration.md)) | Supported; untested on Windows, where a failure falls back to the Claude reviewer | Not applicable | Not supported |
+| Codex as the reviewer instead of the Claude reviewer (falls back to Claude; see [`crossAgentReview`](configuration.md)) | Supported; untested on Windows, where a failure falls back to the Claude reviewer | Not applicable | Not needed: each helper runs on the model you name, of any vendor |
 | Cross-agent review (an extra review through `claude -p`; see [`crossAgentReview`](configuration.md)) | Supported, tested | WIP: untested | WIP: untested |
-| Global install | Supported, tested | WIP: installed, not tested end-to-end | WIP: `~/.pi/agent` |
+| Global install | Supported, tested | WIP: installed, not tested end-to-end | Supported, used on real tasks: `~/.pi/agent` |
 
 ## pi
 
-You need pi 1.11.0 or later. The protections were checked in the real pi with a scripted model; no real model has run the workflow yet.
+You need pi 1.11.0 or later. Whole tasks are run in pi with real models as part of loopwright's own development, on Linux so far; macOS and Windows are not verified yet. The protections are also checked in the real pi with a scripted model.
 
 - Start it with `/skill:loopwright-flow add rate limiting to the login endpoint`.
-- pi starts the helper agents through an extension, such as [`subagents`](https://github.com/xuansontrinh/pi-extensions). Without one, the workflow stops before the first helper.
+- pi starts the helper agents through an extension. loopwright is tested with [TaskCrew](https://github.com/xuansontrinh/pi-extensions). Another extension works too when it starts a helper by name from an agent file, loads the extensions that file lists, and confirms this in answer to the `subagents:capabilities` event; check that yours does. Without such an extension, the workflow stops before the first helper.
 - After a repo install, start pi in the repo's top folder and trust the project; otherwise [nothing is enforced](enforcement.md#pi-protections-wip).
-- The helpers run on GPT models by default. [Configuration](configuration.md#helper-models-in-pi-wip) has a setup with Claude helpers to copy.
+- Each helper runs on the model you name for it, from any vendor you are logged in to in pi. By default the scout, tester and implementer run on GPT Sol and the reviewer on GPT Astra. [Configuration](configuration.md#helper-models-in-pi-wip) has a setup with Claude helpers to copy.
 
 ## Codex
 

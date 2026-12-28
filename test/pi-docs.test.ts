@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config.js';
-import { tableRows } from './docs-text.js';
+import { docSection, tableRows } from './docs-text.js';
 import { lines, readRepoFile, runCli } from './helpers.js';
 import { piSection } from './pi-docs-helpers.js';
 import { MODES, piTarget } from './pi-install-helpers.js';
@@ -14,11 +14,19 @@ const WIP = /\bWIP\b|work in progress/i;
 const about = (text: string, ...needles: (string | RegExp)[]) => lines(text, PI, ...needles).join('\n');
 
 describe('support page', () => {
-  it('marks the installed parts as work in progress in the pi column', () => {
+  it('marks the installed parts as supported and used on real tasks in the pi column', () => {
     const [header, ...rows] = tableRows(readRepoFile('docs/support.md'));
     const column = header!.indexOf('pi');
     for (const feature of ['Skills install', 'Subagents', 'Hook enforcement', 'Global install'])
-      expect(rows.find(([cell]) => cell!.startsWith(feature))![column], feature).toMatch(WIP);
+      expect(rows.find(([cell]) => cell!.startsWith(feature))![column], feature).toMatch(
+        /^Supported, used on real tasks\b/,
+      );
+  });
+
+  it('names TaskCrew as the tested extension and says what another one has to do', () => {
+    const helpers = lines(docSection('docs/support.md', 'pi'), 'TaskCrew').join('\n');
+    expect(helpers).toMatch(/tested with/i);
+    expect(helpers).toContain('`subagents:capabilities`');
   });
 });
 
