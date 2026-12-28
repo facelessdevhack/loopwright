@@ -12,10 +12,9 @@ describe.each(TOOLS)('a large task in a %s session', (_tool, shellAt) => {
     expect(freshSession(largeSession().repo, 'test', shellAt(220_000))).toMatchObject({
       ask: true,
       long: true,
-      tokens: 220_000,
-      growth: 60_000,
-      limit: 400_000,
-      percent: 70,
+      currentTokensUsed: 220_000,
+      expectedTokensUsed: 280_000,
+      compactsAt: 400_000,
     });
   });
 
@@ -23,32 +22,22 @@ describe.each(TOOLS)('a large task in a %s session', (_tool, shellAt) => {
     expect(freshSession(largeSession().repo, 'test', shellAt(219_999))).toMatchObject({
       ask: false,
       long: false,
-      tokens: 219_999,
-      growth: 60_000,
-      limit: 400_000,
+      currentTokensUsed: 219_999,
+      expectedTokensUsed: 279_999,
+      compactsAt: 400_000,
     });
-  });
-});
-
-it('prints the share of the limit that the size and the expected growth make together', () => {
-  expect(freshSession(largeSession().repo, 'build', claudeSession().at(100_000))).toMatchObject({
-    ask: false,
-    tokens: 100_000,
-    growth: 40_000,
-    percent: 35,
   });
 });
 
 it('asks by the compaction window the user set in Claude Code', () => {
   const env = { ...claudeSession().at(80_000), CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' };
-  expect(freshSession(largeSession().repo, 'test', env)).toMatchObject({ ask: true, limit: 200_000, percent: 70 });
+  expect(freshSession(largeSession().repo, 'test', env)).toMatchObject({ ask: true, compactsAt: 200_000 });
 });
 
 it('asks by the compaction point pi reports', () => {
   expect(freshSession(largeSession().repo, 'test', piShellAt(50_000, 100_000))).toMatchObject({
     ask: true,
-    limit: 100_000,
-    percent: 110,
+    compactsAt: 100_000,
   });
 });
 

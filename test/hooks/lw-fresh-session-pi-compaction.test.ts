@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { freshSession, piShellAt } from './conversation-fixtures.js';
+import { expectedGrowth, freshSession, piShellAt } from './conversation-fixtures.js';
 import { largeSession } from './progress-trail-fixtures.js';
 import { lw } from './session-fixtures.js';
 
@@ -18,5 +18,5 @@ it('does not measure a stage in which a pi conversation was compacted and grew p
   lw(repo, ['verdict', 'pass', '--round', '1'], piShellAfter(1, 20_000));
   lw(repo, ['mark', 'S1', 'passed'], piShellAfter(1, 20_000));
   // Two stages are measured, so the estimate of 20,000 for each stays.
-  expect(freshSession(repo, 'test', piShellAfter(1, 30_000))).toMatchObject({ growth: 60_000 });
+  expect(expectedGrowth(repo, 'test', piShellAfter(1, 30_000))).toBe(60_000);
 });

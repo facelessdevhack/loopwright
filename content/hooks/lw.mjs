@@ -869,21 +869,19 @@ function stageGrowths(history) {
   return growths;
 }
 
-const percentOf = (tokens, limit) => Math.floor((tokens * 100) / limit);
-
 /** What `stage` tells the skills about a fresh session: whether to ask, and what that goes by. */
 function freshSession(state, stage, text, { tokens, limit, unknown }) {
   const history = taskHistory(state);
   const measured = stageGrowths(history);
   const perStage = measured.length < 3 ? GROWTH_PER_STAGE : measured.reduce((a, b) => a + b) / measured.length;
-  const growth = Math.round((STAGES_LEFT[stage] ?? 3) * perStage);
-  const long = unknown ? null : (tokens + growth) * 100 >= limit * ASK_PERCENT;
+  const expectedTokensUsed = tokens + Math.round((STAGES_LEFT[stage] ?? 3) * perStage);
+  const long = unknown ? null : expectedTokensUsed * 100 >= limit * ASK_PERCENT;
   // Once the last review has passed, only picked minor findings and Done are left, until a go-back to Plan.
   const late =
     history.findLastIndex(finalPass(text)) > history.findLastIndex((e) => e.event === 'reopen' && e.detail === 'plan');
   const ask = settingValue(header(text), 'tier') === 'large' && !late && long !== false;
-  const percent = unknown ? undefined : percentOf(tokens + growth, limit);
-  return { ask, long, tokens, growth, limit, percent, reason: unknown };
+  if (unknown) return { ask, long, reason: unknown };
+  return { ask, long, currentTokensUsed: tokens, expectedTokensUsed, compactsAt: limit };
 }
 
 /**
@@ -2074,7 +2072,7 @@ try {
     case 'conversation': {
       refuseUnused(cmd, rest);
       const { tokens, limit, unknown } = readConversation(cwd);
-      out(unknown ? { unknown } : { tokens, limit, percent: percentOf(tokens, limit) });
+      out(unknown ? { unknown } : { currentTokensUsed: tokens, compactsAt: limit });
       break;
     }
     case 'fingerprint': {

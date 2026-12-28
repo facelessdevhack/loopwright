@@ -107,5 +107,11 @@ export const piShellAt = (tokens: number | null, limit = 400_000, id = 'pi-1'): 
 export const freshSession = (repo: string, stage: string, env: NodeJS.ProcessEnv) =>
   JSON.parse(lw(repo, ['stage', stage], env).stdout).freshSession;
 
+/** The growth `freshSession` expects until the slice ends. */
+export function expectedGrowth(repo: string, stage: string, env: NodeJS.ProcessEnv): number {
+  const { currentTokensUsed, expectedTokensUsed } = freshSession(repo, stage, env);
+  return expectedTokensUsed - currentTokensUsed;
+}
+
 export const conversation = (repo: string, env: NodeJS.ProcessEnv) =>
   JSON.parse(lw(repo, ['conversation'], env).stdout);

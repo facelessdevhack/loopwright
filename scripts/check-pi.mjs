@@ -210,7 +210,11 @@ const CHECKS = {
     const command = `node "${join(setup.home, '.config/loopwright/hooks/lw.mjs')}" conversation`;
     const { main } = await setup.pi(repo, ['Start.'], { main: [{ tokens: 5000, call: ['bash', { command }] }] });
     // pi compacts 16,384 tokens below the window unless its settings say otherwise.
-    assert.match(main[1] ?? '', /"tokens": 5\d{3},\s+"limit": 83616,/, 'bash did not see the size and the limit');
+    assert.match(
+      main[1] ?? '',
+      /"currentTokensUsed": 5\d{3},\s+"compactsAt": 83616\b/,
+      'bash did not see the size and the compaction point',
+    );
   },
 
   async 'tells no helper how full the main conversation is'(setup) {

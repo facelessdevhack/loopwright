@@ -25,16 +25,16 @@ function sizeAfter(...entries: object[]) {
 
 describe('the size of a Claude Code conversation', () => {
   it('is what the request of the last reply held, cached or not', () => {
-    expect(sizeAfter(reply(50_000), USER_MESSAGE, reply(123_456))).toMatchObject({ tokens: 123_456 });
+    expect(sizeAfter(reply(50_000), USER_MESSAGE, reply(123_456))).toMatchObject({ currentTokensUsed: 123_456 });
   });
 
   it('counts a reply written as several entries once', () => {
     const parts = ['one', 'two', 'three'].map((text) => reply(90_000, { id: 'msg_split', text }));
-    expect(sizeAfter(...parts)).toMatchObject({ tokens: 90_000 });
+    expect(sizeAfter(...parts)).toMatchObject({ currentTokensUsed: 90_000 });
   });
 
   it('leaves out the replies of a side thread', () => {
-    expect(sizeAfter(reply(100_000), reply(5_000, { sidechain: true }))).toMatchObject({ tokens: 100_000 });
+    expect(sizeAfter(reply(100_000), reply(5_000, { sidechain: true }))).toMatchObject({ currentTokensUsed: 100_000 });
   });
 
   it('leaves out the replies in the files of subagents', () => {
@@ -43,15 +43,15 @@ describe('the size of a Claude Code conversation', () => {
     const subagents = join(dirname(file), 'session-1', 'subagents');
     mkdirSync(subagents, { recursive: true });
     writeFileSync(join(subagents, 'agent-a1.jsonl'), `${JSON.stringify(reply(5_000, { sidechain: true }))}\n`);
-    expect(conversation(repo, session.env)).toMatchObject({ tokens: 100_000 });
+    expect(conversation(repo, session.env)).toMatchObject({ currentTokensUsed: 100_000 });
   });
 
   it('leaves out a message Claude Code wrote itself without asking the model', () => {
-    expect(sizeAfter(reply(100_000), reply(0, { model: '<synthetic>' }))).toMatchObject({ tokens: 100_000 });
+    expect(sizeAfter(reply(100_000), reply(0, { model: '<synthetic>' }))).toMatchObject({ currentTokensUsed: 100_000 });
   });
 
   it('is that of a reply after the last compaction, not of one before it', () => {
-    expect(sizeAfter(reply(300_000), ...COMPACTION, reply(40_000))).toMatchObject({ tokens: 40_000 });
+    expect(sizeAfter(reply(300_000), ...COMPACTION, reply(40_000))).toMatchObject({ currentTokensUsed: 40_000 });
   });
 
   it('is unknown until the first reply after a compaction', () => {
@@ -63,19 +63,19 @@ describe('the size of a Claude Code conversation', () => {
     session.add(reply(100_000));
     sessionFile(session.config, 'session-2', [reply(300_000)]);
     sessionFile(session.config, 'session-3', [reply(200_000)], '-work-other');
-    expect(conversation(repo, session.env)).toMatchObject({ tokens: 100_000 });
+    expect(conversation(repo, session.env)).toMatchObject({ currentTokensUsed: 100_000 });
   });
 
   it('is read under the .claude folder of the home folder when no config folder is set', () => {
     const home = tempDir();
     sessionFile(join(home, '.claude'), 'session-1', [reply(100_000)]);
     const env = { ...NO_CONVERSATION, HOME: home, USERPROFILE: home, CLAUDE_CODE_SESSION_ID: 'session-1' };
-    expect(conversation(repo, env)).toMatchObject({ tokens: 100_000 });
+    expect(conversation(repo, env)).toMatchObject({ currentTokensUsed: 100_000 });
   });
 
   it('does not come from a value a pi session left in the environment', () => {
     const env = { ...claudeSession().at(100_000), LOOPWRIGHT_PI_CONVERSATION: '{"tokens":5,"limit":10}' };
-    expect(conversation(repo, env)).toMatchObject({ tokens: 100_000, limit: 400_000 });
+    expect(conversation(repo, env)).toMatchObject({ currentTokensUsed: 100_000, compactsAt: 400_000 });
   });
 });
 
@@ -99,7 +99,7 @@ function limitWith(
     [join(settings, 'settings.local.json'), local],
   ] as const)
     if (content) writeFileSync(file, JSON.stringify(content));
-  return conversation(repo, { ...session.env, ...env }).limit;
+  return conversation(repo, { ...session.env, ...env }).compactsAt;
 }
 
 describe('the limit of a Claude Code conversation', () => {
@@ -120,7 +120,7 @@ describe('the limit of a Claude Code conversation', () => {
   it('follows the model of the last reply', () => {
     const session = claudeSession();
     session.add(reply(10_000), reply(10_000, { model: 'claude-haiku-4-5-20251001' }));
-    expect(conversation(repo, session.env)).toMatchObject({ limit: 200_000 });
+    expect(conversation(repo, session.env)).toMatchObject({ compactsAt: 200_000 });
   });
 
   it('is 200,000 when the user turned the 1M window off', () => {
