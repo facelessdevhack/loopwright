@@ -182,8 +182,10 @@ const LENGTH_WARNING = /\s*\n.*\b250\b.*/;
  * One task in a main file with a folder and in a single file. `run` runs a command on both and expects the same output,
  * progress block (their lengths differ, so not the length warning) and, with `sameStep`, next step.
  */
-export function bothTasks(body: string) {
-  const repos = [plannedTask(body), plannedTask(body, { oneFile: true })] as const;
+export function bothTasks(
+  body: string,
+  repos: readonly [string, string] = [plannedTask(body), plannedTask(body, { oneFile: true })],
+) {
   const [folder, oneFile] = repos;
   const same = (what: string, read: (repo: string) => string) =>
     expect(comparable(folder, read(folder)), what).toBe(comparable(oneFile, read(oneFile)));

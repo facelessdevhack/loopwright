@@ -104,7 +104,7 @@ The folder is written before the main file. A command that stops halfway can lea
 
 A task that an older version started keeps its single file until its next review passes. The state tool then saves `full-copy.md`, moves out everything already finished and puts the open questions after the goal. A task that is done, stopped, dropped or moved is never switched.
 
-`lw.mjs log` prints the whole review log, from the main file and the folder, in its original order; `lw.mjs log rounds` prints only the round lines, `log minor` and `log sibling` the minor and sibling findings, each after its round, and `log new-minor` the minor findings added after your latest answer about them (all of them before the first), and `log answer` that latest answer with the ones you picked. Any other word is refused.
+`lw.mjs log` prints the whole review log, from the main file and the folder, in its original order; `lw.mjs log rounds` prints only the round lines, `log minor` and `log sibling` the minor and sibling findings, each after its round, and `log new-minor` the minor findings added after your latest answer about them (all of them before the first), `log answer` that latest answer with the ones you picked, and `log from-answer` the same followed by every later line. Any other word is refused.
 
 When the main file is longer than 250 lines, a line under its Now line gives its length, the target of 250 and the section with the most lines. It is the same at every task size, has no setting, blocks nothing, is not part of any starting context, and goes away once the file is short enough.
 
