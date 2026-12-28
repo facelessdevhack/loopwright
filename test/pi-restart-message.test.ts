@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readJson, runCli } from './helpers.js';
-import { MODES, piTarget, restartLines } from './pi-install-helpers.js';
+import { runCli } from './helpers.js';
+import { installedByEarlierVersion, MODES, piTarget, restartLines } from './pi-install-helpers.js';
 
 const RESTART =
   '⚠ If pi is running, quit it and start it again: it still runs the old loopwright extension, and `/new` and `/reload` do not replace it.';
@@ -18,25 +17,6 @@ const installed = (mode: Mode, ...flags: string[]) => {
   target.run(['init', ...flags]);
   return target;
 };
-
-/** Writes `path` and records it in the manifest, as an earlier version that shipped this text would have. */
-function installedByEarlierVersion({ repo, home }: Target, mode: Mode, path: string) {
-  const manifestPath = join(
-    mode === 'repo' ? join(repo, '.loopwright') : join(home, '.config/loopwright'),
-    'manifest.json',
-  );
-  const manifest = readJson(manifestPath);
-  const text = '// an earlier version\n';
-  writeFileSync(path, text);
-  const sha256 = createHash('sha256').update(text).digest('hex');
-  const entry = manifest.files.find(
-    (f: { path: string }) => (isAbsolute(f.path) ? f.path : join(repo, f.path)) === path,
-  );
-  if (entry) entry.sha256 = sha256;
-  else
-    manifest.files.push({ path: mode === 'repo' ? path.slice(repo.length + 1).replaceAll('\\', '/') : path, sha256 });
-  writeFileSync(manifestPath, JSON.stringify(manifest));
-}
 
 const CHANGES: [change: string, make: (target: Target, mode: Mode) => void][] = [
   ['has older content', (t, mode) => installedByEarlierVersion(t, mode, join(t.extension, 'protections.mjs'))],

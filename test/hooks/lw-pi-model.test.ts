@@ -67,6 +67,14 @@ describe.skipIf(process.platform === 'win32')('the model of a helper in a pi ses
     expect(reviewer('astra', { provider: 'openai', list }).names).toEqual(['azure/gpt-6.3-astra']);
   });
 
+  it.each([
+    ['chat-latest', 'openai', 'openai/chat-latest'],
+    ['chat-latest', 'azure', 'azure/chat-latest'],
+    ['gpt-daybreak-blue-latest', 'anthropic', 'azure/gpt-daybreak-blue-latest'],
+  ])('takes %s as the listed id, in a %s session', (name, provider, expected) => {
+    expect(reviewer(name, { provider }).names).toEqual([expected]);
+  });
+
   it('compares versions as numbers', () => {
     const list = LISTED.replace(/^(openai +)gpt-6\.2-sol /m, '$1gpt-6.10-sol');
     expect(reviewer('sol', { provider: 'azure', list }).names).toEqual(['openai/gpt-6.10-sol']);

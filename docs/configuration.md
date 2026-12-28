@@ -1,8 +1,8 @@
 # Configuration
 
-`.loopwright/config.json` is created with these defaults (by `init`, or by the first task start) and never overwritten. `init`/`update` render the Claude Code and pi model settings into the generated agent files, so re-run `update` after editing those. The Codex helper models are read at each helper start.
+`.loopwright/config.json` is created with these defaults (by `init`, or by the first task start) and never overwritten. `init`/`update` render the Claude Code model settings into the generated agent files, so re-run `update` after editing those. The Codex and pi helper models are read at each helper start.
 
-Global installs read `~/.config/loopwright/config.json` if you create it (it is optional and not written by `init --global`): its Claude Code and pi model settings go into the global agent files, and it seeds the `config.json` of each repo's new `.loopwright/`.
+Global installs read `~/.config/loopwright/config.json` if you create it (it is optional and not written by `init --global`): its Claude Code model settings go into the global agent files, and it seeds the `config.json` of each repo's new `.loopwright/`.
 
 ```json
 {
@@ -34,10 +34,10 @@ Global installs read `~/.config/loopwright/config.json` if you create it (it is 
 `models.pi` names one model for each helper agent:
 
 - A family name, such as `sol`, `astra`, `opus` or `fable`: the newest model of that family that `pi --list-models` lists. It is looked up in the session each time a helper starts, so a newer model needs no config change and no `update`. When several providers offer that model, the main session's provider is used.
-- A full model name, such as `openai/gpt-6.3-astra`: used as written. It is also written into the agent file, so run `update` after changing it. A full Claude name is looked up in pi's list first, like a family name.
+- A full model name, such as `openai/gpt-6.3-astra`: used as written. A full Claude name is looked up in pi's list first, like a family name.
 - `inherit`: the main session's model.
 
-A Claude name that `pi` does not list runs through the `claude` program, see below. Otherwise, when `pi` lists no model of a family in `models.pi`, that helper uses the main session's model, so the shipped default also works without GPT models. The model and the effort are passed with each helper start when the tool that starts helpers takes them.
+A Claude name that `pi` does not list runs through the `claude` program, see below. Otherwise, when `pi` lists no model of a family in `models.pi`, that helper uses the main session's model, so the shipped default also works without GPT models. The model and the effort are passed with each helper start when the tool that starts helpers takes them. The installed `.pi/agents/*.md` files name no model, so a changed model needs no `update`, and a helper started without one runs on the main session's model.
 
 For Claude helpers, with Opus for the scout, tester and implementer and Fable for the reviewer, put this into `.loopwright/config.json`:
 
@@ -72,7 +72,7 @@ The names that work depend on the tool of the session:
 | Codex | an OpenAI family or full name that `codex debug models` lists; for the reviewer also a Claude name, run through the `claude` program (installed and signed in) |
 | pi | a family or full name that `pi --list-models` lists; a Claude name pi does not list runs through the `claude` program (installed and signed in) |
 
-`inherit` means the main session's model, which Claude Code cannot pass to a helper. When the named model cannot run, the tool rejects it, or its run through `codex` or `claude` fails, loopwright starts no other model in its place, says why, and asks you to try again, name another model or use the configured one.
+`inherit` means the main session's model, which Claude Code cannot pass to a helper. When the named model cannot run, the tool rejects it, its run through `codex` or `claude` fails, or a review on it returns no valid verdict, loopwright starts no other model in its place, says why, and asks you to try again, name another model or use the configured one.
 
 ## Where commits are made
 

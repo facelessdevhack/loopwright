@@ -256,7 +256,7 @@ function taskHeader() {
   const dir = loopwrightDir(cwd);
   const state = dir && readState(dir, worktreeId(cwd));
   if (!state?.task || !existsSync(join(dir, state.task))) return '';
-  return header(readFileSync(join(dir, state.task), 'utf8'));
+  return header(readTaskText(join(dir, state.task)));
 }
 
 /** The value of the `key` line in the active task's header; undefined before there is one. */
@@ -1704,8 +1704,7 @@ try {
       const titled = task ? '' : (given[0] ?? '');
       if (!task && !titled) fail('loopwright: start: give a task path, or a title on stdin');
       if (kind !== 'feature' && kind !== 'fix') fail(`loopwright: start: kind must be feature or fix, not '${kind}'`);
-      if (profile !== undefined && !Object.hasOwn(PROFILES, profile))
-        fail(`loopwright: unknown profile '${profile}' (allowed: ${Object.keys(PROFILES).join(', ')})`);
+      refuseUnknownProfile(profile);
       // A task file belongs to the worktree its header names; starting it elsewhere would split its state.
       const named = namedWorktree(header)?.path;
       if (named && realpathLoose(named) !== realpathLoose(gitTopLevel(cwd)))

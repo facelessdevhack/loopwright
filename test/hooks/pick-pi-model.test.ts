@@ -1,7 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
-import { readRepoFile } from '../helpers.js';
 
 const { pickPiModel } = await import(pathToFileURL(resolve(__dirname, '../../content/hooks/lib.mjs')).href);
 
@@ -13,18 +12,4 @@ it.each([
 ])('the newest pi model of a family with %s', (_case, family, ids, expected) => {
   const listed = ids.map((id) => ({ provider: 'p', id }));
   expect(pickPiModel(listed, family, 'p')?.id).toBe(expected);
-});
-
-// The rows of a real `pi --list-models`, without its header.
-const REAL = [...readRepoFile('test/fixtures/pi/list-models-1.11.0.txt').matchAll(/^(\S+) +(\S+)/gm)]
-  .slice(1)
-  .map(([, provider, id]) => ({ provider, id }));
-
-it.each([
-  ['chat-latest', 'openai', 'openai/chat-latest'],
-  ['chat-latest', 'azure', 'azure/chat-latest'],
-  ['gpt-daybreak-blue-latest', 'anthropic', 'azure/gpt-daybreak-blue-latest'],
-])('takes %s as the listed id, in a %s session', (name, provider, expected) => {
-  const found = pickPiModel(REAL, name, provider);
-  expect(found && `${found.provider}/${found.id}`).toBe(expected);
 });

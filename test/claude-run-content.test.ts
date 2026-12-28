@@ -49,6 +49,22 @@ describe('the stage skills for a helper claude runs', () => {
     expect(lines(rules, '`denied`', /user/i)).not.toEqual([]);
   });
 
+  it('review runs a call the Codex sandbox stopped claude in again outside it, before any rule for its result', () => {
+    const rule = lines(
+      review.replaceAll('. ', '.\n'),
+      /Codex/,
+      'claude auth status failed',
+      '`brief`',
+      '`claude-run`',
+      /outside the sandbox/i,
+      /approv/i,
+      /\bbefore\b.*cannot run/i,
+      /\bbefore\b.*fallback/i,
+      /\bbefore\b.*\bskip/i,
+    );
+    expect(rule).not.toEqual([]);
+  });
+
   it('plan passes the named scout model and the profile to claude-run', () => {
     expect(readSkill('plan')).toMatch(/claude-run (scout|<role>)(?=[^\n]*--name)(?=[^\n]*--profile)/);
   });

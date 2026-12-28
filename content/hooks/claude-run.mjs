@@ -4,7 +4,7 @@
 // --allowedTools, --disallowedTools) and https://code.claude.com/docs/en/permissions (Bash and Edit rules)
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { cliSync } from './lib.mjs';
 
 /** Why `claude` cannot run a helper right now, or null when it is installed and signed in. */
@@ -70,7 +70,7 @@ const ROLE_RULES = {
  */
 function lockRule(top, path) {
   const root = top
-    .replaceAll('\\', '/')
+    .replaceAll(sep, '/')
     .replace(/^([A-Za-z]):/, (_, drive) => drive.toLowerCase())
     .replace(/^\//, '');
   return `Edit(//${`${root}/${path}`.replace(/[[\]\\)]/g, '?')})`;

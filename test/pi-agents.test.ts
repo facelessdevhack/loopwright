@@ -9,14 +9,14 @@ import { GUARDED_ROLES, MODES, piFields, piTarget, piTools, ROLES } from './pi-i
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/index.ts (ToolName)
 const PI_TOOLS = ['read', 'bash', 'powershell', 'edit', 'write', 'grep', 'find', 'ls'];
 // https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents)
-const PI_FIELDS = ['name', 'description', 'model', 'thinkingLevel', 'tools', 'extensions'];
+const PI_FIELDS = ['name', 'description', 'thinkingLevel', 'tools', 'extensions'];
 
 const source = (role: string) => parseAgentSource(role, readContent(`agents/${role}.md`));
 
 describe('renderPiAgent', () => {
   it.each(ROLES)('gives the %s its name, description and instructions, and only fields pi agents have', (role) => {
     const src = source(role);
-    const md = renderPiAgent(src, 'openai/gpt-6.3-astra', 'high');
+    const md = renderPiAgent(src, 'high');
     const fields = piFields(md);
     expect(fields).toMatchObject({ name: `loopwright-${role}`, description: src.description });
     for (const field of Object.keys(fields)) expect(PI_FIELDS).toContain(field);
@@ -29,24 +29,24 @@ describe('renderPiAgent', () => {
     ['implementer', ['read', 'grep', 'find', 'edit', 'write', 'bash']],
     ['reviewer', ['read', 'grep', 'find', 'bash']],
   ])("gives the %s pi's own tools, each once", (role, needed) => {
-    const tools = piTools(renderPiAgent(source(role), 'inherit'));
+    const tools = piTools(renderPiAgent(source(role)));
     expect(tools).toEqual(expect.arrayContaining(needed));
     for (const tool of tools) expect(PI_TOOLS).toContain(tool);
     expect(new Set(tools).size).toBe(tools.length);
   });
 
   it.each(['scout', 'reviewer'])('gives the %s no tool that changes files', (role) => {
-    const tools = piTools(renderPiAgent(source(role), 'inherit'));
+    const tools = piTools(renderPiAgent(source(role)));
     expect(tools).toContain('read');
     for (const tool of ['edit', 'write']) expect(tools).not.toContain(tool);
   });
 
   it.each(['low', 'medium', 'high', 'xhigh'])('writes the level %s as thinkingLevel', (level) => {
-    expect(piFields(renderPiAgent(source('tester'), 'inherit', level)).thinkingLevel).toBe(level);
+    expect(piFields(renderPiAgent(source('tester'), level)).thinkingLevel).toBe(level);
   });
 
   it('writes no thinkingLevel without a level', () => {
-    expect(piFields(renderPiAgent(source('tester'), 'inherit'))).not.toHaveProperty('thinkingLevel');
+    expect(piFields(renderPiAgent(source('tester')))).not.toHaveProperty('thinkingLevel');
   });
 });
 

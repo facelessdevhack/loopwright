@@ -117,7 +117,6 @@ export async function installAll(
       join(targets.piAgentsDir, `${src.name}.md`),
       renderPiAgent(
         src,
-        config.models.pi[role] ?? 'inherit',
         config.models.pi.effort?.[role],
         piFiles.includes(`${role}.js`)
           ? relativeTo(targets.piAgentsDir, join(targets.piExtensionDir, `${role}.js`))

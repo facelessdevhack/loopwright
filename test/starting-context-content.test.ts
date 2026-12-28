@@ -71,6 +71,10 @@ describe('stage skills start from the starting context', () => {
     expect(lines(review, /saved? findings/i, /\bagain\b/i)).not.toEqual([]);
   });
 
+  it("review does not start a reviewer on the task's model again without asking", () => {
+    expect(lines(readSkill('review'), /saved? findings/i, /`task` → do not start that reviewer again/)).not.toEqual([]);
+  });
+
   it('review takes the earlier findings and the report from disk, not from the conversation', () => {
     const review = readSkill('review');
     expect(review).not.toContain('still in this conversation word for word');

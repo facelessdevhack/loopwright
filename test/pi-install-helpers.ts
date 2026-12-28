@@ -1,8 +1,9 @@
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { expect } from 'vitest';
-import { createTempGitRepo, lines, runCli } from './helpers.js';
+import { createTempGitRepo, lines, readJson, runCli } from './helpers.js';
 import { expectNoTrouble, PiSession } from './hooks/fake-pi.js';
 
 export const MODES = ['repo', 'global'] as const;
@@ -28,6 +29,29 @@ export function piTarget(mode: (typeof MODES)[number], repo = createTempGitRepo(
     agent: (role: string) => readFileSync(agentPath(role), 'utf8'),
     extension: join(dir, 'extensions/loopwright'),
   };
+}
+
+/** Writes `path` and records it in the manifest, as an earlier version that shipped `text` would have. */
+export function installedByEarlierVersion(
+  { repo, home }: ReturnType<typeof piTarget>,
+  mode: (typeof MODES)[number],
+  path: string,
+  text = '// an earlier version\n',
+): void {
+  const manifestPath = join(
+    mode === 'repo' ? join(repo, '.loopwright') : join(home, '.config/loopwright'),
+    'manifest.json',
+  );
+  const manifest = readJson(manifestPath);
+  writeFileSync(path, text);
+  const sha256 = createHash('sha256').update(text).digest('hex');
+  const entry = manifest.files.find(
+    (f: { path: string }) => (isAbsolute(f.path) ? f.path : join(repo, f.path)) === path,
+  );
+  if (entry) entry.sha256 = sha256;
+  else
+    manifest.files.push({ path: mode === 'repo' ? path.slice(repo.length + 1).replaceAll('\\', '/') : path, sha256 });
+  writeFileSync(manifestPath, JSON.stringify(manifest));
 }
 
 /** Starts pi in `repo` with one installed extension file and expects its edit of the locked test to be blocked. */
