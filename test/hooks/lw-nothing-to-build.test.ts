@@ -4,6 +4,7 @@ import {
   NONE_PICKED,
   ONE_PICKED,
   answerMinor,
+  expectLeftOut,
   finalReview,
   nothingToBuild,
   reviewRound,
@@ -36,12 +37,6 @@ describe.each([
   const addWorkItem = (s: Session, ...source: string[]) =>
     write(s.repo, ['add', 'work-item', ...source, ...wholeBranch], 'Show an empty name once [src/widget.ts]\n');
 
-  /** Compared with a Build that has the field: a state tool that never prints it would otherwise pass. */
-  function expectLeftOut(s: Session) {
-    expect(nothingToBuild(answeredAndTested(ONE_PICKED), 'implementer')).toBe(true);
-    expect(nothingToBuild(s, 'implementer')).toBeUndefined();
-  }
-
   function throughTest(s: Session) {
     if (large) return inBuild(s);
     s.lw('stage', 'test');
@@ -60,37 +55,37 @@ describe.each([
     answerMinor(s, ONE_PICKED);
     addWorkItem(s, '--from', 'Reviewer');
     backThroughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is left out once a work item is added for a failed check', () => {
     const s = answeredAndTested(ONE_PICKED);
     addWorkItem(s, '--from', 'Main thread');
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is left out after a second return to Test', () => {
     const s = answeredAndTested(ONE_PICKED);
     backThroughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is left out after the review of the minor fixes failed', () => {
     const s = answeredAndTested(ONE_PICKED);
     reviewRound(s, 'fail', 2, scope);
     s.lw('stage', 'build');
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is left out when the task returns to Test after the review of the minor fixes passed', () => {
     const s = answeredAndTested(ONE_PICKED);
     reviewRound(s, 'pass', 2, scope);
     backThroughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is left out when the user picked no minor finding', () => {
-    expectLeftOut(answeredAndTested(NONE_PICKED));
+    expectLeftOut(answeredAndTested(NONE_PICKED), answeredAndTested(ONE_PICKED));
   });
 
   it('is left out when siblings were included with the picked findings, also after a return to Test', () => {
@@ -99,9 +94,9 @@ describe.each([
     write(s.repo, ['add', 'scope-change'], 'siblings included\n');
     s.lw('reopen', 'plan', 'include the siblings', ...(large ? ['--slice', 'S1'] : []));
     throughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
     backThroughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it.each(['pending', 'npm test'])(
@@ -109,14 +104,14 @@ describe.each([
     (checks) => {
       const s = answeredAndTested(ONE_PICKED);
       s.lw('set', 'checks', checks);
-      expectLeftOut(s);
+      expectLeftOut(s, answeredAndTested(ONE_PICKED));
     },
   );
 
   it('is left out in the first Build', () => {
     const s = large ? largeSession() : trailSession();
     throughTest(s);
-    expectLeftOut(s);
+    expectLeftOut(s, answeredAndTested(ONE_PICKED));
   });
 
   it('is printed for no other role', () => {

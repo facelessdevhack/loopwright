@@ -794,6 +794,22 @@ const sliceName = (label) =>
   /^S\d+(,S\d+)*$/.test(label) ? slicesText(label.split(',').map((id) => id.slice(1))) : label;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
+/** The part of the work item list that belongs to `slice`, a slice pick of `currentSlice`, as written in the task file. */
+function scopeWork(text, slice) {
+  const work = sectionsText(text, ID_SECTIONS.W);
+  const blockUnder = (line) => new RegExp(`^${line}(?:\\n {2}.*)*`, 'm').exec(work)?.[0] ?? '';
+  if (slice && slice !== WHOLE_BRANCH)
+    return slice
+      .split(',')
+      .map((id) => blockUnder(`- ${id} .*`))
+      .join('\n');
+  if (fixesMinors(text)) return latestMinorWork(text).join('\n');
+  return sliceEntries(text).length ? blockUnder(WHOLE_BRANCH_LINE) : work.replace(blockUnder(MINOR_FIXES_LINE), '');
+}
+
+/** The work item lines among `lines`, without the replaced ones. */
+const workItemLines = (lines) => lines.filter((l) => /^ *- W\d+ /.test(l) && !replacedBy(l));
+
 /** Trail steps from the history since the task started. The last one stands for the current stage. */
 function trailSteps(history, state, finished) {
   const steps = [];
@@ -962,24 +978,44 @@ function inFixRound(state, slice) {
   return (last?.detail.startsWith('fail') && last.slice === slice) || undefined;
 }
 
+/** Whether the tester already fixed every minor finding the user picked. */
+function picksFixedInTest(history, text) {
+  if (!fixesMinors(text)) return false;
+  // One go-back since the final pass: the return to Test for the picks. A second one, or a failed review, has other work.
+  const events = pickEvents(history, finalPass(text), pickedMinors(text)) ?? [];
+  const [, back, ...later] = events.filter((e) => ['verdict', 'reopen'].includes(e.event));
+  // Work beyond the tester's: a work item of the latest pick, open or done (a pick outside locked tests, or a failed
+  // check), or any open one.
+  const hasWork =
+    latestMinorWork(text).length > 0 ||
+    workItemLines(sectionsText(text, ID_SECTIONS.W).split('\n')).some((l) => !FINISHED_ITEM.test(l));
+  return back?.detail === 'test' && !later.length && !hasWork;
+}
+
 /**
- * Whether the tester already fixed every minor finding the user picked, so Build only has checks to run; undefined
- * otherwise, so `brief` leaves it out.
+ * Whether the latest go-back went from Build to Test and left only a locked test to correct: a test file was locked or
+ * unlocked since, no review came between, and every work item of the current slice pick is done.
  */
+function testsCorrectedMidBuild(history, text) {
+  const back = history.findLastIndex((e) => e.event === 'reopen');
+  if (history[back]?.detail !== 'test') return false;
+  if (history.slice(0, back).findLast((e) => e.event === 'stage')?.detail !== 'build') return false;
+  const since = history.slice(back + 1);
+  if (since.some((e) => e.event === 'verdict') || !since.some((e) => e.event === 'lock' || e.event === 'unlock'))
+    return false;
+  const items = workItemLines(scopeWork(text, currentSlice(text, history, 'build')).split('\n'));
+  // No work item at all leaves nothing to show that the code was written.
+  return items.length > 0 && items.every((l) => FINISHED_ITEM.test(l));
+}
+
+/** Whether Build only has checks to run; undefined otherwise, so `brief` leaves it out. */
 function nothingToBuild(dir, state) {
   const file = join(dir, state.task);
   if (state.stage !== 'build' || !existsSync(file)) return undefined;
   const text = readTaskText(file);
-  if (!fixesMinors(text)) return undefined;
-  // One go-back since the final pass: the return to Test for the picks. A second one, or a failed review, has other work.
-  const events = pickEvents(taskHistory(state), finalPass(text), pickedMinors(text)) ?? [];
-  const [, back, ...later] = events.filter((e) => ['verdict', 'reopen'].includes(e.event));
-  const work = sectionsText(text, ID_SECTIONS.W).split('\n');
-  // The heading is there once a pick outside locked tests, or a failed check, got a work item, open or done.
-  const hasWork =
-    latestMinorWork(text).length > 0 ||
-    work.some((l) => /^ *- W\d+ /.test(l) && !FINISHED_ITEM.test(l) && !replacedBy(l));
-  return (back?.detail === 'test' && !later.length && !hasWork && checkCommands(header(text)).length > 0) || undefined;
+  if (!checkCommands(header(text)).length) return undefined;
+  const history = taskHistory(state);
+  return picksFixedInTest(history, text) || testsCorrectedMidBuild(history, text) || undefined;
 }
 
 /** Reviewers save before `add round` assigns the round's id, so the mark takes the id the scope gets next. */
@@ -1149,21 +1185,13 @@ function progressLines(state, text) {
     fixing && slices.length
       ? WHOLE_BRANCH
       : verdicts.findLast((e) => e.slice && e.slice !== live && e.detail.startsWith('pass'))?.slice;
-  const work = sectionsText(text, ID_SECTIONS.W);
-  const blockUnder = (line) => new RegExp(`^${line}(?:\\n {2}.*)*`, 'm').exec(work)?.[0] ?? '';
-  const scope = ids.length
-    ? ids.map((id) => blockUnder(`- ${id} .*`)).join('\n')
-    : fixesMinors(text)
-      ? latestMinorWork(text).join('\n')
-      : slices.length
-        ? blockUnder(WHOLE_BRANCH_LINE)
-        : work.replace(blockUnder(MINOR_FIXES_LINE), '');
-  const items = scope.match(new RegExp(`^ *- W\\d+ (?!${REPLACED})`, 'gm'))?.length;
-  const doneItems = scope.match(new RegExp(`^ *- W\\d+ ${TASK_FILE_ICONS.tags.passed}`, 'gm'))?.length ?? 0;
+  const scope = scopeWork(text, live);
+  const items = workItemLines(scope.split('\n'));
+  const doneItems = items.filter((l) => FINISHED_ITEM.test(l)).length;
   const facts = [
     state.stage === 'build' && fixRound ? `fix round ${fixRound}${cap ? ` of ${cap}` : ''}` : null,
-    state.stage === 'build' && items
-      ? `${doneItems} of ${items} work items done${slices.length && live !== WHOLE_BRANCH ? ' in this slice' : ''}`
+    state.stage === 'build' && items.length
+      ? `${doneItems} of ${items.length} work items done${slices.length && live !== WHOLE_BRANCH ? ' in this slice' : ''}`
       : null,
     userWait ? `waiting for you (${wait})` : wait || null,
     prev ? `${sliceName(prev)} ${howPassed(text, prev)}` : null,
