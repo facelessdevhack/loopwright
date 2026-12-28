@@ -150,7 +150,7 @@ The [fresh session offer](workflow.md#taking-a-fresh-session-at-a-safe-point) go
 - **pi**: the extension hands each bash command of the main session how full pi says the conversation is, in `LOOPWRIGHT_PI_CONVERSATION`. The limit is the model window minus `compaction.reserveTokens` of pi's settings (16,384 unless set). The variable is there only while such a command starts, so a helper gets no numbers.
 - **Codex**: the size is unknown.
 
-It is also unknown when a command has the session ids of two tools, from a compaction until the next reply, and when a size or a limit is no number, such as a mistyped compaction window in your settings. An unknown size is never an error.
+It is also unknown when a command has the session ids of two tools, from a compaction until the next reply, and when a size or a limit is no number, such as a mistyped compaction window in your settings. In pi, an extension that is still the old one because pi stayed open through an [update](installation.md#update-and-uninstall) can also report no size. An unknown size is never an error.
 
 ## Questions that are interrupted
 

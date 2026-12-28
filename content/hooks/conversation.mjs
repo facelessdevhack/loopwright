@@ -23,7 +23,11 @@ export function readConversation(cwd) {
 /** pi's extension puts what pi reports in the environment of its bash commands (`pi/protections.mjs`). */
 function piConversation(session) {
   const reported = process.env.LOOPWRIGHT_PI_CONVERSATION;
-  if (!reported) return { unknown: "loopwright's pi extension reports no size in this session" };
+  if (!reported)
+    return {
+      unknown:
+        "loopwright's pi extension reports no size in this session; if loopwright was updated while pi was open, quit pi and start it again (`/new` and `/reload` are not enough)",
+    };
   const { tokens, limit, compactions } = JSON.parse(reported);
   if (tokens === null) return { unknown: 'pi does not know the size until the model replies again' };
   if (!Number.isFinite(tokens) || !(limit > 0)) return { unknown: 'pi reports a size or a limit that is no number' };

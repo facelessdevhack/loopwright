@@ -4,7 +4,7 @@ import { keyToAbs, NotAGitRepoError, resolveTargets, type Targets } from '../cor
 import { readConfig } from '../core/config.js';
 import { readManifest, writeManifest, type Manifest } from '../core/manifest.js';
 import { InstallWriter } from '../core/writer.js';
-import { installAll, newCodexResolver, planWiring } from '../install/install.js';
+import { installAll, newCodexResolver, planWiring, restartPiWarning } from '../install/install.js';
 import { planLink } from '../install/symlink.js';
 import { scaffoldLoopwrightDir } from '../install/loopwright-dir.js';
 import { SettingsParseError } from '../install/claude-settings.js';
@@ -73,7 +73,14 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
     if (targets.mode === 'global' && !opts.dryRun && !opts.force) {
       log.info('The following changes would be made to your user configuration:');
       const preview = { ...opts, dryRun: true };
-      const any = await installAll(targets, makeWriter(targets, preview), config, preview, 'skip', resolveCodex);
+      const { changed: any } = await installAll(
+        targets,
+        makeWriter(targets, preview),
+        config,
+        preview,
+        'skip',
+        resolveCodex,
+      );
       if (!any) log.dim('  (no changes)');
       if (!(await confirm('Apply these changes to your user configuration?', false))) {
         log.dim('No changes made.');
@@ -82,7 +89,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
     }
 
     const writer = makeWriter(targets, opts);
-    const changed = await installAll(targets, writer, config, opts, link, resolveCodex);
+    const { changed, piReplaced } = await installAll(targets, writer, config, opts, link, resolveCodex);
     if (!opts.dryRun)
       writeManifest(targets.manifestPath, {
         ...writer.result(),
@@ -104,6 +111,7 @@ export async function runInstall(opts: CommandOptions, doneVerb: string, isInit 
       log.info(
         `Effort profile: ${opts.profile}. Claude Code and pi can also set it per task at Plan; run \`npx loopwright update\` after changing it.`,
       );
+    if (piReplaced && !opts.dryRun) log.warn(restartPiWarning('old', 'replace'));
     return 0;
   } catch (e) {
     if (e instanceof SettingsParseError) {
