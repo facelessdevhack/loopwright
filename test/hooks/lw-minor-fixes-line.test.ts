@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ONE_PICKED, answerMinor, passedSlices, reviewRound } from './minor-fixes-fixtures.js';
-import { HARD_BREAK, nowOf, sessionCopy, sliceLine, trailSession } from './progress-trail-fixtures.js';
-
-const trailOf = (progress: string[]) =>
-  progress.filter((l) => l && !l.includes('Now:')).map((l) => l.replace(HARD_BREAK, ''));
+import { nowOf, sessionCopy, sliceLine, trailOf, trailSession } from './progress-trail-fixtures.js';
 
 const UP_TO_THE_SLICES = [
   'Plan ✅',

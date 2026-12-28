@@ -264,9 +264,10 @@ describe('content', () => {
       ).toHaveLength(1);
     });
 
-    it('review makes new minor findings follow-ups when it logs any round after the answer', () => {
+    it('review records new minor findings without making them follow-ups when it logs a round', () => {
       const [log] = lines(readSkill('review'), 'lw.mjs" add round', 'lw.mjs" add minor');
-      expect(log).toMatch(/Once the user answered the minor findings[^\n]*add followup[^\n]*failed or passed/);
+      expect(log).toMatch(/minor` findings of every round, failed or passed/);
+      expect(log).not.toContain('add followup');
     });
 
     for (const [n, list] of Object.entries(phrases)) {

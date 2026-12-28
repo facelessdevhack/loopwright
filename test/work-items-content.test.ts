@@ -24,7 +24,7 @@ describe('plan skill', () => {
   });
 
   it('proposal writes each work item with add work-item, under its slice for a large task, and shows them', () => {
-    const proposal = between(plan, '## 6. Proposal', '## 7. Confirm');
+    const proposal = between(plan, '## 6. Proposal', '## Fix tasks');
     expect(proposal).toContain('add work-item');
     expect(proposal).toContain('--slice');
     expect(proposal).toMatch(/work items/i);

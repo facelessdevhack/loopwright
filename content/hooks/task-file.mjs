@@ -271,7 +271,7 @@ const ORIGIN_FLAGS = ['from', 'round'];
 /**
  * `flags`: the options an entry type takes (`from` marks one that gets an origin label); `tags`: its allowed `--tag`
  * values; `section`: where it is appended; `nested`: it goes under the latest review round, after its `label` when it
- * has no id; `once`: a second one is refused.
+ * has no id.
  */
 const ENTRY_TYPES = {
   decision: {
@@ -298,7 +298,7 @@ const ENTRY_TYPES = {
   finding: { section: 'Review log', flags: [], nested: true },
   sibling: { section: 'Review log', flags: [], nested: true, label: 'Sibling' },
   minor: { section: 'Review log', flags: [], nested: true, label: 'Minor' },
-  'minor-answer': { section: 'Review log', flags: ['none'], prefix: MINOR_ANSWER, once: true },
+  'minor-answer': { section: 'Review log', flags: ['none'], prefix: MINOR_ANSWER },
   'scope-change': { section: 'Review log', flags: [], prefix: `${SCOPE_CHANGE} ` },
   followup: { section: 'Follow-ups', flags: ORIGIN_FLAGS, prefix: '- ' },
 };
@@ -320,19 +320,41 @@ const SLICE_ENTRY = new RegExp(
 export const sliceEntries = (t) => [...sectionsText(t, ID_SECTIONS.S).matchAll(SLICE_ENTRY)];
 export const sliceMarks = (entries) => new Map(entries.map((m) => [m[1], m[2]]));
 
+const reviewLog = (t) => sectionsText(t, ['Review log']).split('\n');
+/** Where the answers about minor findings are among Review log `lines`. */
+const answersAt = (lines) => lines.flatMap((l, at) => (l.startsWith(MINOR_ANSWER) ? [at] : []));
+
 /**
- * Undefined when the user picked no minor finding, or included siblings in the same answer: then the picks are ordinary
- * work of the new plan. Else `closing` is the pass round after the answer, which reviewed their fixes, if any.
+ * The answers that picked minor findings for minor fixes, oldest first. Not one that included siblings too: then the
+ * picks are ordinary work of the new plan. `nth` counts all answers from 0; `closing` is the pass round after the
+ * answer, which reviewed its fixes, if any.
  */
-export function pickedMinors(t) {
-  const log = sectionsText(t, ['Review log']).split('\n');
-  const answer = log.findIndex((l) => l.startsWith(MINOR_ANSWER));
-  // The picked findings are the answer's sub-lines.
-  if (answer === -1 || !log[answer + 1]?.startsWith('  ')) return undefined;
-  const after = log.slice(answer + 1);
-  if (after.find((l) => l.startsWith('- '))?.startsWith(SCOPE_CHANGE)) return undefined;
-  const rounds = scopeRounds(after, sliceEntries(t).length ? 'whole' : undefined);
-  return { closing: rounds.find((r) => r.text.startsWith('pass')) };
+export function minorPicks(t) {
+  const log = reviewLog(t);
+  const scope = sliceEntries(t).length ? 'whole' : undefined;
+  return answersAt(log).flatMap((at, nth) => {
+    const after = log.slice(at + 1);
+    // The picked findings are the answer's sub-lines.
+    if (!after[0]?.startsWith('  ')) return [];
+    if (after.find((l) => l.startsWith('- '))?.startsWith(SCOPE_CHANGE)) return [];
+    return [{ nth, closing: scopeRounds(after, scope).find((r) => r.text.startsWith('pass')) }];
+  });
+}
+
+/** The latest of `minorPicks`, undefined when there is none. */
+export const pickedMinors = (t) => minorPicks(t).at(-1);
+
+/**
+ * Under the "Minor fixes" line, above the work items of a further pick. Their origin labels cannot tell them from the
+ * earlier ones: a fix round of an earlier pick names the same rounds as the findings picked now.
+ */
+export const LATER_PICK = '  <!-- later pick -->';
+
+/** The work item lines of the latest minor fixes. */
+export function latestMinorWork(t) {
+  const work = sectionsText(t, ID_SECTIONS.W);
+  const items = new RegExp(`^${MINOR_FIXES_LINE}((?:\\n {2}.*)*)`, 'm').exec(work)?.[1].split('\n').slice(1) ?? [];
+  return items.slice(items.lastIndexOf(LATER_PICK) + 1);
 }
 
 /** Whether work on the whole task now fixes the picked minor findings. */
@@ -501,8 +523,12 @@ export function addEntry(t, type, opts, input) {
     const kind = Object.keys(REPLACEABLE).find((k) => REPLACEABLE[k] === type);
     refuseReplaced(`add ${type}`, opts.replaces, lineOf(t, `add ${type}`, kind, opts.replaces));
   }
-  if (spec.once && findLine(t, [spec.section], (l) => l.startsWith(spec.prefix)) !== -1)
-    throw new Error(`add ${type}: the task file already holds one`);
+  if (type === 'minor-answer') {
+    const log = reviewLog(t);
+    const last = answersAt(log).at(-1);
+    if (last !== undefined && !log.slice(last + 1).some(roundOf))
+      throw new Error('add minor-answer: the task file already holds one, and no review round came after it');
+  }
   const [first, ...more] = input;
   if (type === 'minor-answer' && (opts.none ? more.length : !more.length))
     throw new Error(
@@ -575,6 +601,10 @@ export function addEntry(t, type, opts, input) {
   let next = t;
   if (opts.resolves !== undefined)
     next = changeLines(t, 'Open questions', (lines) => withoutQuestion(`add ${type}`, lines, opts.resolves));
+  if (type === 'minor-answer' && more.length && next.split('\n').includes(MINOR_FIXES_LINE))
+    next = changeLines(next, hasSlices(next) ? 'Slices' : 'Work items', (lines) =>
+      placeUnder(lines, MINOR_FIXES_LINE, LATER_PICK),
+    );
   const added = changeLines(next, section, change);
   if (opts.replaces === undefined) return { text: added, id };
   return {
@@ -860,9 +890,10 @@ const LOG_PARTS = {
   rounds: (log) => log.filter(roundOf),
   minor: nestedOfRounds(ENTRY_TYPES.minor.label),
   sibling: nestedOfRounds(ENTRY_TYPES.sibling.label),
+  'new-minor': (log) => LOG_PARTS.minor(log.slice((answersAt(log).at(-1) ?? -1) + 1)),
   answer: (log) => {
-    const at = log.findIndex((l) => l.startsWith(MINOR_ANSWER));
-    return at === -1 ? [] : log.slice(at, blockEnd(log, at));
+    const at = answersAt(log).at(-1);
+    return at === undefined ? [] : log.slice(at, blockEnd(log, at));
   },
 };
 export const LOG_PART_NAMES = Object.keys(LOG_PARTS);

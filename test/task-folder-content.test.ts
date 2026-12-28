@@ -41,8 +41,7 @@ describe('where the review log is read', () => {
   it.each<[string, string, string]>([
     ['the rounds that count for the fix round', 'Fix round `k`', 'log'],
     ['the siblings of every round', 'take the merged `siblings` of this verdict', 'log sibling'],
-    ['the minor findings of every round', 'Not answered →', 'log minor'],
-    ['whether the minor findings were answered', 'asked about once in the whole task', 'log answer'],
+    ['the minor findings not asked about yet', 'New ones →', 'log new-minor'],
     ['the picked findings a review checks', '**Picked minor findings.**', 'log answer'],
     ['the picked findings after a new session', 'Its next step names the picked minor findings', 'log answer'],
   ])('Review reads %s through the state tool', (_what, needle, command) => {

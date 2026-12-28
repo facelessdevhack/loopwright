@@ -27,7 +27,7 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **review round**: one run of the reviewer over the change, counted from 1 per scope in the review log, and not restarted after a scope change.
 - **undecided finding**: a review concern the reviewer cannot settle alone, so you decide whether to fix it or dismiss it.
   Not: open finding, open findings
-- **minor finding**: a review concern that does not start a fix round, such as an unlikely case, cleanup or a weak test; you see them all once, as a list, and pick which to fix.
+- **minor finding**: a review concern that does not start a fix round, such as an unlikely case, cleanup or a weak test; after every final review with new ones you see those as a list and pick which to fix.
 - **minor fixes**: the fixing and reviewing of the minor findings you picked after the last review passed; the progress list shows it on a line of its own. Findings picked together with included siblings are ordinary work of the new plan instead.
 - **deviation**: something the implementer did differently from the plan or could not do as planned; you accept it, ask for a fix, or go back.
 - **instruction files**: the files that tell agents how to work in a repository: `AGENTS.md`, `CLAUDE.md` and the docs they link; the size limits count only those a tool loads when a session starts.

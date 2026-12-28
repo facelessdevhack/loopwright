@@ -40,7 +40,7 @@ describe('the fresh session offer in the flow skill', () => {
 });
 
 describe('the plan confirmation', () => {
-  const confirm = section(plan, /^## 7\. Confirm/);
+  const confirm = section(plan, /^## 6\. Proposal/);
 
   it('reads how full the conversation is', () => {
     expect(confirm).toContain('lw.mjs" conversation');

@@ -31,7 +31,7 @@ describe('when the agent may decide by itself', () => {
 describe('where the user sees the decisions the agent made', () => {
   it('lists them at the plan confirmation and still sends the low-impact batch', () => {
     const plan = readSkill('plan');
-    expect(linesOnTag(sectionOf(plan, '7. Confirm'))).toMatch(/\b(list|show|name)/i);
+    expect(linesOnTag(sectionOf(plan, '6. Proposal'))).toMatch(/\b(list|show|name)/i);
     expect(sectionOf(plan, '5. Low-impact batch')).toContain('Send all low-impact items in ONE numbered message');
   });
 

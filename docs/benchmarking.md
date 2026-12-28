@@ -43,14 +43,15 @@ The command lines also show the median run time. A few milliseconds between two 
 
 Give the same answer at the same gate in both runs.
 
+Earlier recorded results came from the flow with two questions about the plan (the proposal, then its confirmation).
+
 | Gate | Answer |
 |---|---|
 | Goal restatement | Confirm as written, with the recommended profile (`balanced`) |
 | Each high-impact question | The option marked recommended |
 | Keep-or-stub question (work beyond the goal) | Keep it in this task |
 | Low-impact batch | `ok` |
-| Tier and settings proposal | Tier `standard`, profile `balanced`, defaults for the rest |
-| Plan confirmation | Confirm. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
+| The one question about the proposal | Confirm, with tier `standard`, profile `balanced` and defaults for the rest. On the second run, when a fresh session is offered, take it, then follow the instruction it prints |
 | Fresh session offer after a stage (large tier only, and only when loopwright asks) | Continue here |
 | Tester report (`Uncovered`, `Needs`) | Accept as written |
 | Implementer report (`Deviations`) | Accept as written |

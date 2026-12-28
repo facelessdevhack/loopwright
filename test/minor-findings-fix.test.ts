@@ -24,9 +24,7 @@ describe('after the user answered the list', () => {
     expect(lines(review, /lw\.mjs" add minor-answer/)).not.toEqual([]);
   });
 
-  it('sends new minor findings straight to follow-ups without a question', () => {
-    expect(
-      lines(review, /new minor findings/i, /follow-?ups?/i, /without (a|another) question|not asked/i),
-    ).not.toEqual([]);
+  it('asks about the minor findings reported since that answer', () => {
+    expect(lines(review, /lw\.mjs" log new-minor/, /since the user's last answer/i, /one question/i)).not.toEqual([]);
   });
 });

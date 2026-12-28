@@ -5,7 +5,7 @@ import { slicedTask } from './hooks/work-items-fixtures.js';
 
 describe.each([
   ['the implementer', lines(readContent('agents/implementer.md'), 'You may add a work item')[0]!],
-  ['Plan', lines(readSkill('plan'), 'The user confirms or edits each item')[0]!],
+  ['Plan', lines(readSkill('plan'), 'After the yes, write the plan into the task file:')[0]!],
 ])('%s adding a work item in a large task', (_, rule) => {
   it('puts it under --slice whole when the current work is the whole branch', () => {
     const clauses = rule.split(/;|\.(?:\s|$)/);

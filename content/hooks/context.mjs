@@ -16,6 +16,7 @@ import {
 import {
   FINISHED_ITEM,
   ID_SECTIONS,
+  LATER_PICK,
   SETTING_KEYS,
   decisionsOf,
   entriesOf,
@@ -213,7 +214,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   const criteria = all('AC');
   const shownCriteria = criteria.filter((c) => !isReplaced(c) && (here.has(c.id) || !anywhere.has(c.id)));
   const work = (scope ? mine.flatMap((s) => s.lines) : sectionsText(text, ID_SECTIONS.W).split('\n')).filter(
-    (l) => l.trim() && !FINISHED_ITEM.test(l) && !replacedBy(l),
+    (l) => l.trim() && l !== LATER_PICK && !FINISHED_ITEM.test(l) && !replacedBy(l),
   );
   const items = all('W');
   const decisions = decisionsFor(text, scope);
