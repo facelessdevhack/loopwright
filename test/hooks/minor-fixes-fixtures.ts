@@ -1,7 +1,8 @@
 import { expect } from 'vitest';
 import { runLw } from './helpers.js';
-import { write } from './lw-write-helpers.js';
-import { largeSession, sessionCopy, trailSession } from './progress-trail-fixtures.js';
+import { lw } from './lw-save-helpers.js';
+import { taskText, write } from './lw-write-helpers.js';
+import { largeSession, sessionCopy, trailOf, trailSession } from './progress-trail-fixtures.js';
 import { passSlice } from './reopen-slice-fixtures.js';
 import { progressOf } from './task-file-fixtures.js';
 
@@ -13,6 +14,8 @@ export const NONE_PICKED = 'none to fix\n';
 
 export const minorAnswer = (answer: string) => ['add', 'minor-answer', ...(answer === NONE_PICKED ? ['--none'] : [])];
 
+export const writeMinorAnswer = (repo: string, answer: string) => write(repo, minorAnswer(answer), answer);
+
 /** One review as the Review stage records it: its round line in the Review log, then the verdict. */
 export function reviewRound(s: Session, result: 'pass' | 'fail', round: number, scope?: 'whole') {
   s.lw('stage', 'review');
@@ -23,7 +26,7 @@ export function reviewRound(s: Session, result: 'pass' | 'fail', round: number, 
 export function answerMinor(s: Session, answer: string) {
   s.lw('await-user', 'minor findings');
   s.lw('resume');
-  return progressOf(write(s.repo, minorAnswer(answer), answer));
+  return progressOf(writeMinorAnswer(s.repo, answer));
 }
 
 export function nothingToBuild(s: Session, ...role: string[]) {
@@ -51,4 +54,34 @@ export function finalReview(large: boolean, result: 'pass' | 'fail') {
     return s;
   });
   return { ...session, scope };
+}
+
+export const addFixItem = (s: Session & { scope?: 'whole' }, text: string): string =>
+  JSON.parse(
+    lw(s.repo, ['add', 'work-item', '--from', 'Reviewer', ...(s.scope ? ['--slice', s.scope] : [])], `${text}\n`),
+  ).id;
+
+/**
+ * A task whose user has just picked a minor finding in a second answer, after the fixes of the first answer, if it
+ * picked one, passed their review. `before` is the progress list from just before the second answer.
+ */
+export function secondPick(large: boolean, first = ONE_PICKED) {
+  const scope = large ? ('whole' as const) : undefined;
+  const session = sessionCopy(`second pick ${large} ${first}`, () => {
+    const s = { ...finalReview(large, 'pass'), scope };
+    answerMinor(s, first);
+    if (first !== NONE_PICKED) {
+      const item = addFixItem(s, 'first-fix-item [src/widget.ts]');
+      s.lw('stage', 'build');
+      write(s.repo, ['mark', item, 'done']);
+    }
+    // Also after an answer that picked nothing: a further review comes before the user is asked again.
+    reviewRound(s, 'pass', 2, scope);
+    write(s.repo, ['add', 'minor'], 'src/widget.ts:9 — a long name is cut off; proof\n');
+    return s;
+  });
+  const s = { ...session, scope };
+  const before = trailOf(progressOf(taskText(s.repo)));
+  answerMinor(s, '1 to fix\nsrc/widget.ts:9 — a long name is cut off; wrap it\n');
+  return { ...s, before };
 }

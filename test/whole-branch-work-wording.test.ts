@@ -3,7 +3,7 @@ import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
 
 describe('wording that covers all whole-branch work, not only fix rounds', () => {
   it('lets Plan learn from the implementer brief that work stays on the whole branch', () => {
-    expect(lines(readSkill('plan'), 'The user confirms or edits each item')[0]).toContain(
+    expect(lines(readSkill('plan'), 'After the yes, write the plan into the task file:')[0]).toContain(
       'as after a go-back that stays on the whole branch, where the `slice` that `node "{{LW_HOME}}/hooks/lw.mjs" brief implementer` prints is `whole branch`',
     );
   });

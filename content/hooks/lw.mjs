@@ -78,6 +78,7 @@ import {
   fenced,
   fillTask,
   fixesMinors,
+  latestMinorWork,
   header,
   markEntry,
   setSetting,
@@ -93,6 +94,7 @@ import {
   refuseTypedLabel,
   replacedBy,
   requireEntry,
+  minorPicks,
   pickedMinors,
   scopeRounds,
   SCOPE_CHANGE,
@@ -818,22 +820,25 @@ function finalPass(text) {
 }
 
 /**
- * The events that fix the picked minor findings: from the final pass they were asked at to the first go-back after the
- * pass of their review. Undefined when none was picked, or when one of these events is a go-back that named slices,
- * so its steps stay on the slice lines. Read from the history and the Review log: a history event for the answer would
- * make the go-back after it count as not chosen by the user.
+ * The events that fix the minor findings of one pick: from the final pass they were asked at to the first go-back after
+ * the pass of their review. Undefined when one of these events is a go-back that named slices, so its steps stay on the
+ * slice lines. Read from the history and the Review log: a history event for the answer would make the go-back after it
+ * count as not chosen by the user.
  */
-function minorFixesEvents(history, text) {
-  const picked = pickedMinors(text);
-  if (!picked) return undefined;
-  const { closing } = picked;
-  const isFinal = finalPass(text);
+function pickEvents(history, isFinal, { closing }) {
   const closed = closing ? history.findIndex((e) => isFinal(e) && e.detail === `pass round ${closing.n}`) : -1;
   const from = history.findLastIndex((e, i) => isFinal(e) && (closed === -1 || i < closed));
   if (from === -1) return undefined;
   const back = closed === -1 ? -1 : history.findIndex((e, i) => i > closed && e.event === 'reopen');
   const events = history.slice(from, back === -1 ? history.length : back);
-  return events.some((e) => e.event === 'reopen' && e.slice) ? undefined : new Set(events);
+  return events.some((e) => e.event === 'reopen' && e.slice) ? undefined : events;
+}
+
+/** The events of `pickEvents` for every pick, undefined when there are none. */
+function minorFixesEvents(history, text) {
+  const isFinal = finalPass(text);
+  const events = minorPicks(text).flatMap((pick) => pickEvents(history, isFinal, pick) ?? []);
+  return events.length ? new Set(events) : undefined;
 }
 
 // A large task asks about a fresh session from this share of the limit, the expected growth counted.
@@ -916,6 +921,12 @@ function nextStage(dir, state, text) {
     const current = report.slice === mark.slice && report.round === mark.round;
     return current && !history.some((e) => redone(e) && e.at > report.at) ? 'review' : 'build';
   }
+  if (state.stage === 'plan') {
+    const head = header(text);
+    if (settingValue(head, 'plan') !== 'confirmed') return 'plan';
+    // Plan is over; only its stage call has not run yet.
+    return settingValue(head, 'tier') === 'small' && settingValue(head, 'kind') !== 'fix' ? 'build' : 'test';
+  }
   const log = sectionsText(text, ['Review log']).split('\n');
   const openGoBack = openScopeChange(log) !== -1;
   if (state.stage === 'done') return openGoBack ? 'doneGoBack' : 'done';
@@ -963,14 +974,13 @@ function nothingToBuild(dir, state) {
   const text = readTaskText(file);
   if (!fixesMinors(text)) return undefined;
   // One go-back since the final pass: the return to Test for the picks. A second one, or a failed review, has other work.
-  const [, back, ...later] = [...(minorFixesEvents(taskHistory(state), text) ?? [])].filter((e) =>
-    ['verdict', 'reopen'].includes(e.event),
-  );
+  const events = pickEvents(taskHistory(state), finalPass(text), pickedMinors(text)) ?? [];
+  const [, back, ...later] = events.filter((e) => ['verdict', 'reopen'].includes(e.event));
   const work = sectionsText(text, ID_SECTIONS.W).split('\n');
   // The heading is there once a pick outside locked tests, or a failed check, got a work item, open or done.
-  const hasWork = work.some(
-    (l) => l === MINOR_FIXES_LINE || (/^ *- W\d+ /.test(l) && !FINISHED_ITEM.test(l) && !replacedBy(l)),
-  );
+  const hasWork =
+    latestMinorWork(text).length > 0 ||
+    work.some((l) => /^ *- W\d+ /.test(l) && !FINISHED_ITEM.test(l) && !replacedBy(l));
   return (back?.detail === 'test' && !later.length && !hasWork && checkCommands(header(text)).length > 0) || undefined;
 }
 
@@ -1146,7 +1156,7 @@ function progressLines(state, text) {
   const scope = ids.length
     ? ids.map((id) => blockUnder(`- ${id} .*`)).join('\n')
     : fixesMinors(text)
-      ? blockUnder(MINOR_FIXES_LINE)
+      ? latestMinorWork(text).join('\n')
       : slices.length
         ? blockUnder(WHOLE_BRANCH_LINE)
         : work.replace(blockUnder(MINOR_FIXES_LINE), '');

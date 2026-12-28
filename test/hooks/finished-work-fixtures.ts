@@ -162,10 +162,12 @@ export const firstSlicePassedTask = (): string =>
     return repo;
   });
 
+/** Answers the minor findings question with `text` as the picked finding; an empty `text` picks none. */
 export function pickMinor(run: Run, text: string): void {
   run(['await-user', 'minor findings']);
   run(['resume']);
-  run(['add', 'minor-answer'], `1 to fix\n${text}\n`);
+  if (text) run(['add', 'minor-answer'], `1 to fix\n${text}\n`);
+  else run(['add', 'minor-answer', '--none'], 'none to fix\n');
 }
 
 const comparable = (repo: string, text: string) =>

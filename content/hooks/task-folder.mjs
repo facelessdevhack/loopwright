@@ -21,7 +21,7 @@ import {
   header,
   labelOf,
   passedText,
-  pickedMinors,
+  minorPicks,
   replacedBy,
   roundOf,
   sectionBody,
@@ -195,15 +195,20 @@ export function joinTask(main, files) {
       .flat()
       .filter((b, i, all) => b.key && all.findIndex((other) => other.key === b.key) === i)
       .sort((a, b) => placeOf(a) - placeOf(b));
+    const inMain = new Set(blocks.map((b) => b.key));
     const back = new Set();
-    for (const entry of entries) {
+    for (const [i, entry] of entries.entries()) {
       const [placed, ...findings] = entry.lines;
       const line = placed.replace(PLACE, '');
       const key = logKey(line);
       const isSame = (b) => b?.key === key && !back.has(b);
       const at = placeOf(entry) - 1;
+      // An answer about minor findings moves out with the round after it, so only a stopped write leaves it in the main
+      // file, and that round with it. Without the round, a line there with the same text is a later answer.
+      const next = line.startsWith(MINOR_ANSWER) && entries.slice(i + 1).find((e) => roundOf(e.lines[0]));
+      const moved = next && !inMain.has(roundOf(next.lines[0]).name);
       // All entries before it are back, so the main file's copy is at its place, or elsewhere when a hand edit moved it.
-      let own = isSame(blocks[at]) ? blocks[at] : roundOf(line) && blocks.find(isSame);
+      let own = moved ? undefined : isSame(blocks[at]) ? blocks[at] : roundOf(line) && blocks.find(isSame);
       if (own) own.lines = withSubLines([own.lines[0], ...findings], own.lines);
       else blocks.splice(at, 0, (own = { key, lines: [line, ...findings] }));
       back.add(own);
@@ -218,22 +223,25 @@ export function joinTask(main, files) {
  */
 function logEntries(text) {
   const [scope, base] = hasSlices(text) ? ['whole', WHOLE] : [undefined, TASK];
-  const picked = pickedMinors(text);
+  const picks = minorPicks(text);
   let piece = base;
+  let answers = 0;
+  let closing;
   const entries = sectionBlocks(text, LOG, logKey).map((block, at) => {
     const [line] = block.lines;
     const round = roundOf(line);
-    const answer = picked && line.startsWith(MINOR_ANSWER);
-    if (answer) piece = MINORS;
+    const nth = line.startsWith(MINOR_ANSWER) ? answers++ : undefined;
+    const pick = picks.find((p) => p.nth === nth);
+    if (pick) [piece, closing] = [MINORS, pick.closing?.name];
     const owners = !round
-      ? answer && [MINORS]
+      ? pick && [MINORS]
       : round.scope === scope
         ? [piece]
         : /^S\d/.test(round.scope)
           ? round.scope.split(',')
           : [];
     const entry = { ...block, place: at + 1, round, owners, piece };
-    if (piece === MINORS && block.key === picked.closing?.name) piece = base;
+    if (piece === MINORS && block.key === closing) piece = base;
     return entry;
   });
   let next = [];
@@ -399,7 +407,9 @@ export function splitTask(text, main, files, folder, finished) {
   const result = (name) => {
     const count = (n, one, many) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
     const met = criteria.filter((b) => b.key && !replacedBy(b.lines[0]) && ownersOf(b).includes(name)).length;
-    const picked = name === MINORS && log.find((e) => e.lines[0].startsWith(MINOR_ANSWER))?.lines.length - 1;
+    const picked = log
+      .filter((e) => name === MINORS && e.owners.includes(name) && e.lines[0].startsWith(MINOR_ANSWER))
+      .reduce((sum, e) => sum + e.lines.length - 1, 0);
     const facts = [
       ...count(met, 'criterion met', 'criteria met'),
       ...count(picked, 'finding picked', 'findings picked'),

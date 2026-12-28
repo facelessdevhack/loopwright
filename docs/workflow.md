@@ -112,7 +112,7 @@ At Done, a new lesson is compared with the entries and linked docs you already h
 
 Plan runs in your main thread. Nothing is built until you confirm.
 
-The agent may decide a small detail itself, in any stage, when it follows from the goal, an earlier decision or the code; anything that changes what you see, a name others use or the scope is asked. You see these decisions without an extra stop: those of Plan at the plan confirmation, later ones in the message that ends their stage, and all of them again at Done. Say so when you want one changed.
+The agent may decide a small detail itself, in any stage, when it follows from the goal, an earlier decision or the code; anything that changes what you see, a name others use or the scope is asked. You see these decisions without an extra stop: those of Plan in the question about the proposal, later ones in the message that ends their stage, and all of them again at Done. Say so when you want one changed.
 
 When one of your answers, or something Plan proposes itself, adds work beyond the goal (something the goal neither asks for nor needs in order to work), Plan says roughly how much it adds and asks whether to keep it in this task or save it as a stub to plan later. Nothing is split off without asking. A criterion that only re-checks behavior an existing test already checks is left out, and the test is named.
 
@@ -125,11 +125,9 @@ flowchart TD
     hi -- "answer written to task file" --> more{"More high-impact<br/>items?"}
     more -- "yes, or a new one<br/>raised by an answer" --> hi
     more -- "no" --> lo{{"Low-impact batch<br/>reply ok, or override by number"}}
-    lo --> prop{{"Proposal: tier, profile,<br/>fix-round cap, check commands, acceptance criteria"}}
-    prop -- "you edit" --> prop
-    prop --> conf{{"Final confirmation"}}
-    conf -- "not yet" --> prop
-    conf -- "confirmed: plan: confirmed" --> next(["Test (standard, large, any fix)<br/>or Build (small) for a feature"])
+    lo --> prop{{"One question about the proposal: tier, profile,<br/>fix-round cap, check commands, acceptance criteria, short summary"}}
+    prop -- "change something" --> prop
+    prop -- "confirm: plan written, plan: confirmed" --> next(["Test (standard, large, any fix)<br/>or Build (small) for a feature"])
 ```
 
 ## Review, step by step
@@ -170,7 +168,7 @@ flowchart TD
     ask -- "go back" --> earlier(["Plan or Test again, with the<br/>same fix-round budget"])
     ask -- "all dismissed" --> pass
     u -- "no" --> pass["Record verdict pass<br/>bound to the working-tree fingerprint"]
-    pass --> last{"Final review, with minor<br/>findings not asked about yet?"}
+    pass --> last{"Final review, with new<br/>minor findings?"}
     last -- "no" --> after(["Done, or the next slice if large"])
     last -- "yes" --> pick{{"You pick which minor findings to fix;<br/>the rest become follow-ups"}}
     pick -- "none" --> after
@@ -180,9 +178,9 @@ flowchart TD
 The reviewer sorts each finding it can prove by whether it starts a fix round:
 
 - A fix round starts for a problem someone following normal, documented use would run into, when the reviewer can name the steps that lead there, the harm and the fix. A broken requirement or decision counts only when its ordinary case fails, not when its wording happens to cover a rare one. These start one without such steps: an acceptance criterion with no test at all, a security hole or lost data (even when unlikely), a changed locked test, or a failing check. A finding of this kind that the reviewer cannot confirm comes to you to fix or dismiss.
-- Minor findings start none: unlikely cases (even real bugs, and even when a requirement's wording covers them), cleanup such as repeated code, and weak tests. They are noted in the review log, and you see them all once, after the last review passes and before the commit question.
+- Minor findings start none: unlikely cases (even real bugs, and even when a requirement's wording covers them), cleanup such as repeated code, and weak tests. They are noted in the review log, and after every final review that passes with new ones, you see those in one list, before the commit question.
 
-The minor findings you pick go through Build and then a review of the changed lines. One inside a locked test takes the task back to Test first, which makes that review a full one; the list says so next to it. When every minor finding you pick is inside a locked test, the tester has already fixed them all, so Build runs the checks without the implementer and starts it only when one fails. At every task size, fixing them shows on its own "minor fixes" line of the progress list, every return to Test included; the line above ends at its passed review, and in a large task the slices stay passed. The reviewer gets the findings you picked and checks each against the code. One that is missing or only partly fixed is a blocking finding, so it goes back to Build under the usual fix-round cap. If you pick at least one, the main reviewer works alone from your answer until the next review that passes, even with the headless cross-agent review on; after that your settings apply again. The ones you leave become follow-ups in the task file and in the PR draft. You are asked once per task: minor findings that a later review reports go straight to the follow-ups. On a fix where you also include siblings, the ones you pick are ordinary work of the new plan instead, without a "minor fixes" line or a review of their own (see [Fixing a bug](#fixing-a-bug)).
+The minor findings you pick go through Build and then a review of the changed lines. One inside a locked test takes the task back to Test first, which makes that review a full one; the list says so next to it. When every minor finding you pick is inside a locked test, the tester has already fixed them all, so Build runs the checks without the implementer and starts it only when one fails. At every task size, fixing them shows on its own "minor fixes" line of the progress list, every return to Test included; the line above ends at its passed review, and in a large task the slices stay passed. The reviewer gets the findings you picked and checks each against the code. One that is missing or only partly fixed is a blocking finding, so it goes back to Build under the usual fix-round cap. If you pick at least one, the main reviewer works alone from your answer until the next review that passes, even with the headless cross-agent review on; after that your settings apply again. The ones you leave become follow-ups in the task file and in the PR draft. After the fixes pass their review, you are asked again when there are new minor findings, meaning those reported since your last answer, failed reviews included; picking none ends it. The same holds after a go-back from Done or after included siblings. The ones you did not pick are not asked about again. On a fix where you also include siblings, the ones you pick are ordinary work of the new plan instead, without a "minor fixes" line or a review of their own (see [Fixing a bug](#fixing-a-bug)).
 
 Each verdict carries one piece of advice from the reviewer: patch the findings, or go back to Plan because they cannot be fixed without reworking the plan's approach, with a reason. In a later round the reviewer leans toward going back to Plan when a blocking finding repeats the place or kind of an earlier one. Before a fix round starts, loopwright checks each blocking finding itself against the code it cites, its proof and any decision it names, without running the tests. A finding it doubts is real comes to you first, as fix or dismiss, one at a time, and a dismissal is logged with your reason. For the findings left, when the advice is to go back to Plan, or the check says the approach is wrong, you choose between going back to Plan, which reopens only the decisions those findings question, and patching; when both say patch, the fix round starts and the update states the advice. Round labels such as R3 are never reused; going back with a scope change only starts the fix-round limit again, and the fix round count in the Now line starts again there.
 
@@ -207,11 +205,11 @@ Every turn re-reads the whole conversation, so a long task gets more expensive w
 
 - **Large tasks**: after every stage (each slice's Test, Build and Review, a failed review before its fix round, and the whole-branch review) loopwright asks, continue here or in a fresh session, only when the conversation is long: its current size plus the growth expected until the slice ends reaches 70% of the point where the tool compacts the conversation. Below that, one line says it is safe to switch now and the work goes on. It also asks, and says that it could not read the size, when the size is unknown, which it always is in Codex. Once the last review has passed it never stops for this question: not for the minor fixes you picked, their tests and reviews, nor before Done. After a go-back to Plan the size counts again.
 - **Small and standard tasks**: after every stage one line says it is safe to switch now, recommending it when the conversation is long by the same rule, and the work goes on without a stop.
-- **Plan confirmation** is the offer for Plan on standard and large tasks and on fixes of those tiers: confirm and continue here, confirm and continue in a fresh session, or keep editing. Small tasks and a plan reopened after Build began keep the two-answer confirmation; a reopened large task is offered it right after, as after any stage. The confirmation also says how full the conversation is, when that is known.
+- **The question about the proposal** is the offer for Plan on standard and large tasks and on fixes of those tiers: confirm and continue here, confirm and continue in a fresh session, or change something. Small tasks and a plan reopened after Build began get only confirm or change something; a reopened large task is offered it right after, as after any stage. The question also says how full the conversation is, when that is known.
 
 The expected growth is 20,000 tokens for each stage left in the slice (the next one, when a slice has just finished), and the average of the task's own stages once three of them were measured. [How full the conversation is](enforcement.md#how-full-the-conversation-is) says where the size and the limit come from.
 
-On a large task, whether it asks or not, loopwright writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At plan confirmation only the handoff note of a large task is saved before the question; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/loopwright-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:loopwright-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
+On a large task, whether it asks or not, loopwright writes up to five lines of what it learned under `## Notes for Done` in the task file, which Done reads later, adds any decision the task file is missing, saves a short handoff note and moves the task to the next stage. At the question about the proposal only the handoff note of a large task is saved first; the notes and missing decisions are written once you confirm, whether you continue here or in a fresh session. If you choose a fresh session, type `/clear`, then `/loopwright-flow` on Claude Code (`/compact` also works and keeps a summary), or start a new session and run the flow on Codex. In pi, type `/new`, then `/skill:loopwright-flow`. If you keep typing in the same session instead, the flow carries on and nothing is lost.
 
 A new session does not read the whole task file. It reads a starting context: the next step, any question you have not answered, the goal, the current slice's criteria and open work items, the decisions that still apply, the latest review findings and the handoff note. A long one is printed in parts that the agent reads one after the other, and a decision labeled as a one-time step is listed by its id only once it is over. Each subagent gets the part its role may see; a blind reviewer gets no findings and no implementer report. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 
@@ -225,7 +223,7 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 
 ## Where loopwright stops and waits for you
 
-- The goal restatement and the effort profile before the scout (one line above that prompt names the helper models that will run, which you can change for this task; it is no question), each high-impact question, the low-impact batch, the tier and settings proposal, and the final plan confirmation.
+- The goal restatement and the effort profile before the scout (one line above that prompt names the helper models that will run, which you can change for this task; it is no question), each high-impact question, the low-impact batch, and one question about the proposal (tier, settings, criteria, work items and a short summary), which also confirms the plan.
 - The keep-or-stub question: when an answer, or something Plan proposes itself, goes beyond the goal, you choose whether to keep it in this task or save it as a stub to plan later.
 - Tester `Uncovered` or `Needs` items, and implementer `Deviations` (accept, have it fixed, or go back to Plan or Test; an accepted one and a go-back are recorded as decisions before the task goes on).
 - A blocked check that cannot run on the host either, in Test, Build or Review: make it runnable, or decide how to go on without it.
@@ -235,7 +233,7 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 - A missing task file: a new session, or one after compaction, asks you to restore it instead of going on with the task.
 - Each undecided review finding, each blocking finding loopwright doubts is real (fix or dismiss), and the fix-round cap being reached (raise it, fix by hand, accept the findings left, or go back to Plan).
 - While you fix findings by hand after the cap: say when you are done, and Review runs again.
-- Minor review findings, once per task, after the last review passes: you pick which to fix now, and the rest become follow-ups.
+- Minor findings, after every final review that passes with new ones: you pick which to fix now, and the rest become follow-ups.
 - On a fix, siblings of the bug, after the last review passes: include them in this fix or list them as follow-ups. With minor findings to ask about too, one prompt holds both questions.
 - Blocking review findings that show the approach is wrong: when the reviewer advises it or loopwright's own check says so, you choose between going back to Plan and patching.
 - On a large task, the slice commit question after each slice review passes (commit the files added to git's index with the shown message, or not; an untracked nested git repo or a linked worktree of this repo is left out and named, with a `git submodule add` hint).

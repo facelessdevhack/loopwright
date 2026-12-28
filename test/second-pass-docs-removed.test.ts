@@ -14,7 +14,7 @@ describe('docs without the second pass', () => {
     const sheet = readRepoFile(BENCHMARKING)
       .split(/^## /m)
       .find((part) => part.startsWith('Answer sheet'));
-    expect(sheet).toContain('Tier and settings proposal');
+    expect(sheet).toContain('The one question about the proposal');
     expect(sheet).not.toMatch(SECOND_PASS);
   });
 

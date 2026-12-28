@@ -6,7 +6,7 @@ const review = readSkill('review');
 const flow = readSkill('flow');
 const done = readSkill('done');
 
-const planConfirm = plan.split('## 7. Confirm')[1]!.split('## Fix tasks')[0]!;
+const planConfirm = plan.split('## 6. Proposal')[1]!.split('## Fix tasks')[0]!;
 const reviewAfterPass = review.split('## After a pass')[1]!;
 const flowOffer = flow.split('## Fresh session offer')[1]!.split('## Gates')[0]!;
 
@@ -53,7 +53,7 @@ describe('safe points in the skills', () => {
   it('saves the handoff note of a large task before the plan confirmation asks', () => {
     const note = planConfirm.indexOf('save the handoff note before you ask');
     expect(note).toBeGreaterThan(-1);
-    expect(note).toBeLessThan(planConfirm.indexOf('the confirmation offers three answers'));
+    expect(note).toBeLessThan(planConfirm.indexOf('Then ask one question'));
   });
 
   it('never adds a decision again that the starting context lists as left out', () => {

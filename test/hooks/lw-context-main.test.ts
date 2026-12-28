@@ -27,7 +27,10 @@ describe('context main', () => {
   });
 
   it.each(['plan', 'test', 'build', 'review'] as const)('names the next step of a task in %s', (stage) => {
-    expect(context(contextTask(stage).repo, 'main')).toContain(`loopwright-${stage}`);
+    const { repo } = contextTask(stage);
+    // A confirmed plan makes the next stage the next step.
+    if (stage === 'plan') lw(repo, ['set', 'plan', 'draft']);
+    expect(context(repo, 'main')).toContain(`loopwright-${stage}`);
   });
 
   it("prints the current slice's criteria and open work items and no other slice's", () => {

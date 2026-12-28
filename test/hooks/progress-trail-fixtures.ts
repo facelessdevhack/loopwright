@@ -43,6 +43,10 @@ export const sliceLine = (lines: string[], label: string): string => {
   return line!.replace(HARD_BREAK, '');
 };
 
+/** The trail lines of a progress block, without the Now line. */
+export const trailOf = (lines: string[]) =>
+  lines.filter((l) => l && !l.includes('Now:')).map((l) => l.replace(HARD_BREAK, ''));
+
 type Session = ReturnType<typeof largeSession>;
 
 export function inBuild(s: Session, slice = 1) {

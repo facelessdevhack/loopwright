@@ -8,7 +8,7 @@ describe('the plan step that writes out what a criterion names', () => {
 
   it('comes before the user confirms the proposal and says it is done before the proposal is shown', () => {
     expect(step()).toMatch(/before[^.]*(proposal|show)/i);
-    expect(proposal().indexOf(step())).toBeLessThan(proposal().indexOf('The user confirms or edits each item'));
+    expect(proposal().indexOf(step())).toBeLessThan(proposal().indexOf('Then ask one question'));
   });
 
   it.each([
