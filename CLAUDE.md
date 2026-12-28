@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) in this repo.
 
 ## What this is
 
-`loopwright`: npm CLI (`npx loopwright init|update|uninstall`). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Claude Code is the primary, tested target; Codex and pi are WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
+`loopwright`: npm CLI (`npx loopwright init|update|uninstall`). Installs a Plan → Test → Build → Review → Done agent workflow (skills, subagents, enforcement hooks) into a git repo or user home. Claude Code is the tested target; pi is being brought to first-class support, and Codex is WIP. Zero runtime deps; Node >= 22.14, ESM, TypeScript.
 
 ## Commands
 

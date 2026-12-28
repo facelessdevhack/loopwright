@@ -29,7 +29,7 @@ describe('the keep-or-stub question is a named gate', () => {
 
 describe('the keep-or-stub question is described for readers', () => {
   it('is mentioned in the README Plan line', () => {
-    expect(lineWith(readRepoFile('README.md'), /^- \*\*Plan\*\*/)).toMatch(/stub/i);
+    expect(lineWith(readRepoFile('README.md'), /^1\. \*\*Plan\*\*/)).toMatch(/stub/i);
   });
 
   it('is explained in Plan, step by step', () => {

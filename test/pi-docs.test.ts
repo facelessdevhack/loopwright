@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config.js';
+import { tableRows } from './docs-text.js';
 import { lines, readRepoFile, runCli } from './helpers.js';
 import { piSection } from './pi-docs-helpers.js';
 import { MODES, piTarget } from './pi-install-helpers.js';
 
-const readme = readRepoFile('README.md');
 const installation = readRepoFile('docs/installation.md');
 const configuration = readRepoFile('docs/configuration.md');
 const enforcement = readRepoFile('docs/enforcement.md');
@@ -13,27 +13,12 @@ const PI = /\bpi\b/i;
 const WIP = /\bWIP\b|work in progress/i;
 const about = (text: string, ...needles: (string | RegExp)[]) => lines(text, PI, ...needles).join('\n');
 
-describe('README', () => {
-  const table = readme.split('\n## Support')[1]!.split('\n## ')[0]!;
-  const [header = [], , ...rows] = lines(table, /^\|/).map((row) => row.split('|').map((cell) => cell.trim()));
-  const column = header.findIndex((cell) => PI.test(cell));
-
-  it('has a pi column in the support table that marks the installed parts as work in progress', () => {
-    expect(column).toBeGreaterThan(0);
+describe('support page', () => {
+  it('marks the installed parts as work in progress in the pi column', () => {
+    const [header, ...rows] = tableRows(readRepoFile('docs/support.md'));
+    const column = header!.indexOf('pi');
     for (const feature of ['Skills install', 'Subagents', 'Hook enforcement', 'Global install'])
-      expect(rows.find((row) => row[1]!.startsWith(feature))![column], feature).toMatch(WIP);
-  });
-
-  it('says how to start the workflow in pi', () => {
-    expect(readme).toContain('/skill:loopwright-flow');
-  });
-
-  it('names the oldest supported pi version', () => {
-    expect(about(readme, '1.11.0')).not.toBe('');
-  });
-
-  it('links the extension pi needs to start the helper agents', () => {
-    expect(readme).toContain('https://github.com/xuansontrinh/pi-extensions');
+      expect(rows.find(([cell]) => cell!.startsWith(feature))![column], feature).toMatch(WIP);
   });
 });
 

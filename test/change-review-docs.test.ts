@@ -17,9 +17,8 @@ describe('change review docs', () => {
     expect(enforcement).toMatch(/nothing in your working tree/i);
   });
 
-  it('are on the dogfood list, in the README and in the benchmark results', () => {
+  it('are on the dogfood list and in the benchmark results', () => {
     expect(readRepoFile('docs/dogfood-checklist.md')).toMatch(/changes-only review/);
-    expect(readRepoFile('README.md')).toMatch(/later rounds check only what changed/);
     expect(readRepoFile('docs/benchmarking.md')).toContain('### Replay of past reviews');
   });
 });

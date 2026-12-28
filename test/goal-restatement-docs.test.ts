@@ -19,7 +19,7 @@ describe('goal restatement docs', () => {
   });
 
   it('the README plan description mentions the restatement', () => {
-    expect(lines('README.md').find((l) => l.startsWith('- **Plan**'))).toMatch(/restat/i);
+    expect(lines('README.md').find((l) => l.startsWith('1. **Plan**'))).toMatch(/restat/i);
   });
 
   it('the dogfood checklist has a plan line for the restatement', () => {

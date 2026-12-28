@@ -11,15 +11,16 @@ const QUESTION_CHECK = /question check|plain[- ]words check/i;
 const QUESTION_CHECK_CLAUDE_ONLY = /question check[^.|;)]{0,40}Claude Code|Claude Code[^.|;)]{0,40}question check/i;
 const RULES_FILE = 'prompts/user-messages.md';
 
-describe('README', () => {
-  const support = section(readRepoFile('README.md'), /^## Support/);
-  const rows = support.split('\n').filter((l) => l.startsWith('|'));
+describe('support page', () => {
+  const rows = readRepoFile('docs/support.md')
+    .split('\n')
+    .filter((l) => l.startsWith('|'));
 
   it('the support table has a row for the plain-words message rules', () => {
     expect(rows.some((r) => /plain[- ]words/i.test(r) && /rules/i.test(r))).toBe(true);
   });
 
-  it('the hook enforcement row lists the question check as Claude Code only', () => {
+  it('the hook enforcement row names Claude Code with the question check', () => {
     const row = rows.find((r) => /^\|\s*Hook enforcement/.test(r));
     expect(row).toMatch(QUESTION_CHECK);
     expect(row).toMatch(QUESTION_CHECK_CLAUDE_ONLY);

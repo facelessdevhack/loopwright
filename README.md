@@ -1,71 +1,99 @@
 # loopwright
 
-Make your AI coding agent plan, test, build and review like a careful team: a **Plan → Test → Build → Review → Done** workflow (Test is skipped for small feature tasks, and Review loops back to Build until it passes), installed into your repo as skills, subagents and hooks. `/loopwright-explore` also writes a verified walkthrough of a codebase you are new to.
+[![npm version](https://img.shields.io/npm/v/loopwright)](https://www.npmjs.com/package/loopwright) [![CI status](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansontrinh/loopwright/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/npm/l/loopwright)](LICENSE)
+
+Make your AI coding agent plan, test, build and review like a careful team. loopwright installs that workflow into your repo: the agent asks you before it assumes, tests are written and locked before the code, a separate reviewer checks the result, and it commits only after you approve.
+
+![Terminal recording: a goal typed into loopwright goes through Plan, Test, Build, Review and Done, up to the approved commit](docs/assets/demo.gif)
+
+This is an example session, shortened and written to match loopwright's real messages.
+
+<details>
+<summary>Read the same session as text</summary>
+
+```text
+> /loopwright-flow let users reset a forgotten password by email
+
+Plan: you want a "Forgot password?" link that emails the user a reset link.
+Is that right, and how much effort should the helper agents spend?
+  1. Right, balanced effort (recommended): fits most tasks
+  2. Right, thorough effort: slower, for risky changes
+> 1
+I read your repo. One choice is yours: how long should a reset link work?
+  1. One hour (recommended): an old email is no use to a thief
+  2. One day: people who read their email late can still use it
+> 1
+I also assume that a link works once, and that your mail service sends it.
+Reply ok, or say what to change.
+> ok
+The plan is ready: 4 things the finished work must do. Shall I start?
+> yes
+
+Test: the tester wrote a test for each of the 4, before any code exists.
+The tests are locked, so the implementer cannot change them.
+
+Build: the implementer tried to edit a test. A hook stopped it:
+  loopwright: test/reset.test.ts is a locked acceptance test.
+  Ask the user before changing it.
+It changed the code instead, and all tests pass.
+
+Review: a separate reviewer found 1 blocking problem. The page says "no such
+user" for an unknown email, so a stranger can find out who has an account.
+Build: fixed. The page now gives the same answer for every email.
+Review: the reviewer checked the fix, and the change passes.
+
+Done: I suggest a new line for AGENTS.md, so the next task knows it too:
+  "Sign-in pages never reveal whether an email has an account."
+> add it
+Commit these 6 files on the branch password-reset with this message?
+  "Let users reset a forgotten password by email"
+> yes, commit
+Committed on your machine. I push or open a pull request only when you ask.
+```
+
+</details>
 
 ## Why
 
-Left alone, coding agents:
-
-- bake silent assumptions into the plan,
-- write tests that fit their own code,
-- grade their own work,
-- forget agreed decisions after context compaction.
-
-loopwright counters each of these:
-
-- **Assumption ledger**: every assumption is stated; high-impact ones are asked one at a time.
-- **Isolated contexts**: the tester never sees the implementation; the reviewer starts blind.
-- **Enforced gates**: hooks block edits to locked tests and block finishing without a passing review. A session that uses no loopwright skill is left alone.
-- **You have the final say**: insist on something a rule refuses and you get one warning (what could go wrong, a safer way); after your yes the agent does it.
-- **No document sprawl**: one short task file per task, with a folder next to it for details and finished work, kept locally. Durable lessons go to your `AGENTS.md` only with your approval.
+| A coding agent left alone | With loopwright |
+|---|---|
+| guesses what you meant and builds on the guess | lists every assumption and asks you about the ones that matter |
+| writes tests that fit its own code | has a separate tester write the tests first and lock them |
+| grades its own work | has a separate reviewer check it, starting without the builder's explanations |
+| forgets what you agreed once a long conversation is shortened | keeps your decisions in one short task file and reads them back |
+| says "done" when it is not | cannot finish a build or review until the review passes |
 
 ## Quick start
 
-You need Node >= 22.14 and a git repository.
+You need Node 22.14 or later and a git repository.
 
 ```bash
 cd your-repo
 npx loopwright init
 ```
 
-Then open Claude Code in the repo and run:
+Then open Claude Code in the repo and type your goal:
 
 ```text
-/loopwright-flow  add rate limiting to the login endpoint
+/loopwright-flow add rate limiting to the login endpoint
 ```
 
-The agent scouts your repo, asks you about its high-impact assumptions, and then walks the task through Test, Build, Review and Done, stopping wherever you need to decide. loopwright commits only after you approve, and by default only on a [working branch](docs/configuration.md#where-commits-are-made). It pushes, opens a PR or changes anything else on your remote only when you ask and say yes. You have the final say: a dangerous request, such as a force push or a commit on a blocked branch, gets one warning, and then the agent does what you chose.
+The agent first restates your goal for you to confirm. Then it reads your repo and asks you about the assumptions that matter. Nothing is built until you confirm the plan.
 
-`init` writes skills, subagents, hooks and a local `.loopwright/` folder. Commit the result to share it with your team, or use `npx loopwright init --global` to install into your home directory instead. See [Installation](docs/installation.md) for flags and the exact files written.
+- **What the install changes**: it adds skills, subagents and hooks to the repo, with hook entries in `.claude/settings.json` and `.codex/config.toml`, and a local `.loopwright/` folder for settings and tasks. It never edits your `AGENTS.md`, `CLAUDE.md` or `.gitignore`. Commit the new files to share them with your team.
+- **How to undo it**: run `npx loopwright uninstall`. It keeps files you edited and your tasks.
+
+[Installation](docs/installation.md) lists the exact files, the flags and the install for all your repos (`--global`).
 
 ## How it works
 
-The stages run in order, but the path depends on the task's size (its *tier*) and a failed review loops back to Build.
+1. **Plan**: the agent restates your goal, reads your repo and asks what it cannot know. Work beyond your goal is kept or saved as a stub for later, your choice. You confirm the plan.
+2. **Test**: a tester writes tests from the plan, without seeing the code, and locks them. Small feature tasks skip this stage.
+3. **Build**: an implementer writes the code that makes the tests pass. A hook stops it from editing a locked test.
+4. **Review**: a separate reviewer runs your checks and reports what it can prove. Problems that normal use would run into go back to Build; you pick which minor findings to fix.
+5. **Done**: the agent suggests lessons for your `AGENTS.md` and drafts the commit message. You approve each one, then the commit.
 
-```mermaid
-flowchart TD
-    goal(["Your goal or spec"]) --> plan["Plan<br/>scout the repo, assumption ledger,<br/>you confirm tier, checks and criteria"]
-    plan --> tier{"Tier"}
-    tier -- "small feature" --> build
-    tier -- "small fix" --> test
-    tier -- "standard" --> test["Test<br/>tester writes and locks acceptance tests"]
-    tier -- "large" --> slices["Split into slices<br/>each runs Test, Build, Review,<br/>then one whole-branch review"]
-    test --> build["Build<br/>implementer makes the tests pass"]
-    build --> review{"Review<br/>separate reviewer: passes?"}
-    review -- "blocking findings, rounds left" --> build
-    review -- "fix-round cap reached" --> you{{"You decide"}}
-    review -- "pass" --> done["Done<br/>AGENTS.md proposals, commit and PR draft"]
-    slices -.-> done
-    done --> commit(["You approve the commit"])
-```
-
-- **Plan** runs in your session. Plan first restates your goal for you to confirm or correct. A read-only scout then maps the repo, then you answer the high-impact questions one at a time (work beyond your goal is kept or saved as a stub, your choice) and confirm the plan. Nothing is built before that.
-- **Test** (standard, large, and every fix): a tester subagent, which never sees the implementation, writes acceptance tests from your confirmed criteria and locks them.
-- **Build**: an implementer subagent makes the locked tests pass. Small feature tasks skip Test, so the implementer writes the tests; a fix never skips it.
-- **Review**: a reviewer that starts blind runs your checks, confirms the locked tests are untouched, and reports only proven findings. Blocking findings, such as a problem normal use would run into or a requirement whose ordinary case fails, send the task back to Build, up to 3 rounds by default, and after a fix, later rounds check only what changed. Findings it cannot confirm come to you to fix or dismiss. Minor findings (unlikely cases, cleanup, weak tests) come to you once, as one list to pick from.
-- **Done**: proposes `AGENTS.md` updates and drafts the commit and PR message. You approve each change, and then the local commit (also after each slice of a large task).
-
-Each task's goal, decisions, criteria and review log live in `.loopwright/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. For the large-tier slice loop, step-by-step Plan and Review charts, and every point where loopwright waits for you, see [Workflow in detail](docs/workflow.md).
+Each task's goal, decisions and review log live in `.loopwright/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where loopwright waits for you.
 
 ### Commands
 
@@ -84,32 +112,51 @@ Run a single stage, or the whole loop with `flow`. `flow`, `fix` and `explore` s
 | `/loopwright-review` | Review stage |
 | `/loopwright-done` | Done stage |
 
+## How it compares
+
+[superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) also give a coding agent a process to follow. loopwright is built around three things:
+
+- **Rules that hold.** Hooks stop the agent from editing a locked test and from finishing without a passing review. A written instruction can be forgotten or argued away; a hook cannot.
+- **Separate agents check the work.** The tester writes the tests without seeing the code. The reviewer starts blind and reports only what it can prove.
+- **You decide.** The agent lists every assumption and asks you about the ones that matter, one at a time. It commits only after you approve.
+
+**Already use one of them?** Keep it: loopwright takes a spec or plan written with any of them and carries it through tests, build and review.
+
+## FAQ
+
+### Does it work in a repo I already have?
+
+Yes. Plan reads your repo first and follows its conventions and check commands. A session that uses no loopwright command is left alone. If the codebase is new to you, `/loopwright-explore` writes a verified walkthrough of it.
+
+### What does it cost in time and tokens?
+
+More than asking an agent for the code directly, because separate agents write the tests and review the result. Two things drive the cost: the size of the task and its profile, which is how much effort the helper agents spend. You confirm both in Plan; see [effort profiles](docs/configuration.md#effort-profiles).
+
+### Will it commit or push without asking?
+
+No. It commits only after you approve, and by default only on a [working branch](docs/configuration.md#where-commits-are-made). It pushes, opens a PR or changes anything else on your remote only when you ask and say yes.
+
+### Can I overrule a rule?
+
+Yes, you have the final say. Insist on something a rule refuses, and the agent gives one warning: what could go wrong and a safer way. After your yes, it does what you chose.
+
+### Which coding tools does it work with?
+
+It is tested on Claude Code, and you can try it in pi and Codex. [Support by tool](docs/support.md) says what works in each and how to start.
+
+### How do I remove it?
+
+Run `npx loopwright uninstall` in the repo, or `npx loopwright uninstall --global` for a global install. [Update and uninstall](docs/installation.md#update-and-uninstall) says what it removes and what it keeps.
+
 ## Support
 
-| Feature | Claude Code | Codex | pi |
-|---|---|---|---|
-| Skills install | Supported, tested | WIP: installed, not tested end-to-end | WIP: reads `.agents/skills` |
-| Subagents (scout, tester, implementer, reviewer) | Supported, tested | WIP: installed, not tested end-to-end | WIP: `.pi/agents`; needs an extension that starts them |
-| Hook enforcement (locked-test guard, stop gate, context restore, plus compaction instructions and the question check on Claude Code only) | Supported, tested | WIP: installed, not tested end-to-end | WIP: as a pi extension, `.pi/extensions/loopwright` |
-| Plain-words rules for messages to you | Supported | WIP: installed, not tested end-to-end | WIP: reads `.agents/skills` |
-| Structured questions | `AskUserQuestion` | Plain-text fallback (numbered options) | Plain-text fallback (numbered options) |
-| Codex as the reviewer instead of the Claude reviewer (falls back to Claude; see `crossAgentReview`) | Supported; untested on Windows, where a failure falls back to the Claude reviewer | Not applicable | Not supported |
-| Cross-agent review (an extra review through `claude -p`; see `crossAgentReview`) | Supported, tested | WIP: untested | WIP: untested |
-| Global install | Supported, tested | WIP: installed, not tested end-to-end | WIP: `~/.pi/agent` |
-
-Codex and pi support is work in progress.
-
-- **Codex**: behavior was derived from Codex source and CLI help; no real Codex session has been run against loopwright yet. Expect rough edges.
-- **pi** (1.11.0 or later): the protections were checked in the real pi with a scripted model; no real model has run the workflow yet.
-  - Start it with `/skill:loopwright-flow add rate limiting to the login endpoint`.
-  - pi starts the helper agents through an extension, such as [`subagents`](https://github.com/xuansontrinh/pi-extensions). Without one, the workflow stops before the first helper.
-  - After a repo install, start pi in the repo's top folder and trust the project; otherwise [nothing is enforced](docs/enforcement.md#pi-protections-wip).
-  - The helpers run on GPT models by default. [Configuration](docs/configuration.md#helper-models-in-pi-wip) has a setup with Claude helpers to copy.
+Tested on Claude Code. pi support is in active development, and Codex support is work in progress. See [Support by tool](docs/support.md).
 
 ## Learn more
 
 - [Installation](docs/installation.md): flags, files written, update, uninstall, worktrees.
 - [Configuration](docs/configuration.md): models, fix rounds, cross-agent review, effort profiles (`lean`, `balanced`, `thorough`, `deep`; set with `--profile`).
+- [Support by tool](docs/support.md): what works in Claude Code, Codex and pi, and how to start in pi.
 - [Workflow in detail](docs/workflow.md): the full flow with charts: slices, the Plan and Review stages, and where it waits for you.
 - [Enforcement and its limits](docs/enforcement.md): what the hooks block, and what they cannot.
 - [Start a role from another tool](docs/headless-launch.md): the permission rules for running one role headless with `claude -p --agent`, launches on Codex and pi (WIP), and how to see denied calls.

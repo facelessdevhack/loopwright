@@ -22,16 +22,16 @@ describe('README documents the fix path', () => {
     expect(skips.length).toBeGreaterThan(0);
     for (const l of skips) expect(l).toMatch(/feature/i);
   });
-
-  it('flowchart shows that a fix runs Test', () => {
-    const chart = mermaid(readme).find((c) => /tier/.test(c) && /Build/.test(c));
-    expect(chart).toBeDefined();
-    expect(chart).toMatch(/\bfix(?!-round)/i);
-  });
 });
 
 describe('workflow doc documents the fix path', () => {
   const workflow = readRepoFile('docs/workflow.md');
+
+  it('overview chart shows that a fix runs Test', () => {
+    const chart = mermaid(section(workflow, /^## Overview/)).find((c) => /tier/.test(c) && /Build/.test(c));
+    expect(chart).toBeDefined();
+    expect(chart).toMatch(/\bfix(?!-round)/i);
+  });
 
   it('Plan chart limits the small-tier Build jump to features', () => {
     const chart = mermaid(workflow).find((c) => /Build \(small\)/.test(c));

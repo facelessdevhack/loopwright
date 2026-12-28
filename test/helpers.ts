@@ -32,7 +32,9 @@ export { readContent };
 
 export const readSkill = (name: string): string => readContent(`skills/loopwright-${name}/SKILL.md`);
 
-export const readRepoFile = (rel: string): string => readFileSync(join(root, rel), 'utf8');
+export const repoPath = (rel: string): string => join(root, rel);
+
+export const readRepoFile = (rel: string): string => readFileSync(repoPath(rel), 'utf8');
 
 /** The pages of docs/ and docs/agents/ by their path from the repo root; docs/superpowers/ holds old plans. */
 export const docPages = (): string[] =>

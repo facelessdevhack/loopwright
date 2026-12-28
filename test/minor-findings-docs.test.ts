@@ -37,7 +37,7 @@ describe('the question about minor findings', () => {
 
 describe('docs on which findings start a fix round', () => {
   it('the README says it in its Review line', () => {
-    const line = lines(readRepoFile('README.md'), /^- \*\*Review\*\*/)[0];
+    const line = lines(readRepoFile('README.md'), /^4\. \*\*Review\*\*/)[0];
     expect(line).toMatch(ordinaryUse);
     expect(line).toMatch(/minor findings?/i);
   });

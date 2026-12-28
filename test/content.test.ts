@@ -302,11 +302,11 @@ describe('cross-agent rename', () => {
     expect(b).toContain('`models.crossAgentReviewer`');
   });
 
-  it('docs use the new keys and README the support-table label', () => {
-    const r = readRepoFile('README.md') + readRepoFile('docs/configuration.md');
-    expect(r).toContain('"crossAgentReview": "codex"');
-    expect(r).toContain('"crossAgentReviewer"');
-    expect(r).toContain('Cross-agent review');
+  it('the configuration page uses the new keys and the support page the table label', () => {
+    const configuration = readRepoFile('docs/configuration.md');
+    expect(configuration).toContain('"crossAgentReview": "codex"');
+    expect(configuration).toContain('"crossAgentReviewer"');
+    expect(readRepoFile('docs/support.md')).toContain('Cross-agent review');
   });
 
   it('no cross-model wording remains', () => {
