@@ -1,8 +1,29 @@
 # Workflow in detail
 
-The full flow behind `/loopwright-flow`. The [README](../README.md#how-it-works) has the short version. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi (WIP), write `/skill:loopwright-flow` for `/loopwright-flow`, and the other skills the same way.
+The full flow behind `/loopwright-flow`. The [README](../README.md#how-it-works) describes the five stages in short. Each stage's `SKILL.md` in `content/skills/` is the authority; this page describes it. In pi (WIP), write `/skill:loopwright-flow` for `/loopwright-flow`, and the other skills the same way.
 
 Legend: rounded boxes are steps, diamonds are decisions, hexagons are points where loopwright stops and waits for you. "Main thread" means your session; subagents run in their own isolated context.
+
+## Overview
+
+The stages run in order, but the path depends on the task's size (its *tier*), and a failed review goes back to Build.
+
+```mermaid
+flowchart TD
+    goal(["Your goal or spec"]) --> plan["Plan<br/>scout the repo, assumption ledger,<br/>you confirm tier, checks and criteria"]
+    plan --> tier{"Tier"}
+    tier -- "small feature" --> build
+    tier -- "small fix" --> test
+    tier -- "standard" --> test["Test<br/>tester writes and locks acceptance tests"]
+    tier -- "large" --> slices["Split into slices<br/>each runs Test, Build, Review,<br/>then one whole-branch review"]
+    test --> build["Build<br/>implementer makes the tests pass"]
+    build --> review{"Review<br/>separate reviewer: passes?"}
+    review -- "blocking findings, rounds left" --> build
+    review -- "fix-round cap reached" --> you{{"You decide"}}
+    review -- "pass" --> done["Done<br/>AGENTS.md proposals, commit and PR draft"]
+    slices -.-> done
+    done --> commit(["You approve the commit"])
+```
 
 ## Large tier: slices
 

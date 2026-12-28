@@ -6,8 +6,8 @@ The reader is a developer who wants to *use* loopwright's skills in their own re
 
 ## Principles
 
-1. **Lead with value, then action.** One sentence that says what it is and what the reader gets, then the install command. Put the quick start before any background.
-2. **One page, one job.** The README is a landing page: pitch, quick start, a short map of the workflow, and links. Reference detail lives in `docs/`. If a README section grows past roughly a screen, move it to `docs/` and leave a one-line link.
+1. **Lead with value, then action.** Say what it is and what the reader gets, show it, then give the install command. Keep what comes before the quick start to one screen of text.
+2. **One page, one job.** The README is a landing page: pitch, demo, quick start, a short map of the workflow, answers to first questions, and links. Reference detail lives in `docs/`. If a README section grows past roughly a screen, move it to `docs/` and leave a one-line link.
 3. **Separate the four kinds of docs** ([Diátaxis](https://diataxis.fr)). Do not mix them in one section:
    - *Tutorial / quick start*: learning by doing one small success path.
    - *How-to*: steps to reach a specific goal.
@@ -18,19 +18,37 @@ The reader is a developer who wants to *use* loopwright's skills in their own re
 4. **Progressive disclosure.** Order by how many readers need it: install and first run, daily commands, configuration, internals, maintainers.
 5. **Show, then tell.** Give a copy-pasteable command or a short example of the output before the prose that explains it.
 6. **Every command must work as written.** Test it in a clean temp repo. State prerequisites (Node version, git repo) before the command, not after it fails.
-7. **Be honest about status and limits.** Mark WIP and experimental features at the point of use (a Support table is fine), and state limits plainly. Never promise what is untested.
+7. **Be honest about status and limits.** Mark WIP and experimental features at the point of use (the README has one Support line, `docs/support.md` the table), and state limits plainly. Never promise what is untested.
 
 ## Structure of the README
 
-In this order; drop nothing from the first four:
+In this order, for a reader who has never heard of loopwright:
 
-1. Title and a one-sentence description.
-2. Why (3 to 4 bullets of the problems it solves, not a paragraph of features).
-3. Quick start: requirements, 2 to 4 commands, and what the reader will see or do next.
-4. How it works: the loop in one short list or diagram, with the commands that drive it.
-5. Support / compatibility table.
-6. Where to go next: links to `docs/` pages, one line each saying what is in it.
-7. Contributing / releasing pointers, then license.
+1. Title, then one line of badges: npm version, CI status, license.
+2. Opening: two sentences that say what loopwright is and what the reader gets.
+3. Demo: the recording of an example session, called one, with the same session as text in a fold-out below it.
+4. Why: one table of 4 or 5 problems of an agent left alone, each with loopwright's answer.
+5. Quick start: requirements, 2 to 4 commands, what the reader will see next, what the install changes and how to undo it.
+6. How it works: the five stages as short numbered steps, then the commands table. The charts live in `docs/workflow.md`.
+7. How it compares: what loopwright is built around, with links to the comparable tools. Make claims about loopwright only, and never send the reader to another tool.
+8. FAQ: the questions a reader asks before installing, each answered in a few lines.
+9. Support: the status of each coding tool in one line, with a link to the table in `docs/support.md`.
+10. Learn more: links to `docs/` pages, one line each saying what is in it.
+11. Contributing, then license.
+
+## Recording the demo
+
+The demo replays `docs/assets/demo-session.txt`, an example session written by hand. When a message it shows changes, or to show something else:
+
+1. Edit the file: at most 40 lines of 80 characters, a line the user types begins with `> `. Check each line against the skills and hooks in `content/`.
+2. Copy the text into the fold-out in `README.md`; a test keeps the two equal.
+3. Record it again, with [agg](https://github.com/asciinema/agg) on your PATH or its path as the argument:
+
+   ```bash
+   node scripts/record-demo.mjs
+   ```
+
+4. Watch `docs/assets/demo.gif` once: every line must be readable, and the file at most 2 MB.
 
 ## Writing style
 
@@ -55,4 +73,4 @@ In this order; drop nothing from the first four:
 ## Sources
 
 - [Diátaxis framework](https://diataxis.fr): the four documentation types.
-- Common README guidance (lead with value, short tested quick start, predictable section order, link out for depth), consolidated from several community guides such as [Art of README](https://github.com/hackergrrl/art-of-readme).
+- Common README guidance (lead with value, short tested quick start, predictable section order, link out for depth), consolidated from community guides such as [How to write a 4000 stars GitHub README](https://www.daytona.io/dotfiles/how-to-write-4000-stars-github-readme-for-your-project) and [8 README mistakes](https://dev.to/ofershap/8-readme-mistakes-killing-your-github-stars-and-how-to-fix-them-ong).
