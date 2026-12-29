@@ -35,6 +35,12 @@ describe('the flow skill', () => {
     expect(flow()).toContain(field);
   });
 
+  it('offers to leave the new work out of the review only when continue printed canLeaveOut', () => {
+    const condition = /\bonly (when|if)\b[^.,;]*\bcanLeaveOut\b[^.,;]*, leave it out of the review\b/i;
+
+    expect(asked(sectionOf(flow(), 'Pause and continue'), /newCommits/, condition)).not.toEqual([]);
+  });
+
   it('continues a task in progress without showing a list', () => {
     expect(lines(sectionOf(flow(), 'Resume'), /continue/i, /\bwithout [^.\n]{0,25}\blist|\bno list\b/i)).not.toEqual(
       [],
@@ -60,7 +66,8 @@ describe.each(STOP_LISTS)('%s', (_name, list) => {
   });
 
   it('asks what to do with another branch or new commits after a task continues', () => {
-    const question = [/branch/i, /new commits/i, /\breview\b/i, /\bleave/i, /\binclude/i, /\bswitch/i];
+    const leaveOnlyWhen = /\bonly (while|when|if)\b[^.,;]*\bno commits of its own\b[^.;]*\bleave\b/i;
+    const question = [/branch/i, /new commits/i, /\breview\b/i, leaveOnlyWhen, /\binclude/i, /\bswitch/i];
 
     expect(asked(list(), /\bpaus|\bcontinu/i, ...question)).not.toEqual([]);
   });

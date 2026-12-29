@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   mkdirSync,
   rmdirSync,
@@ -28,6 +29,7 @@ import {
   PROFILES,
   REMOTE_WAIT,
   TASK_FILE_ICONS,
+  checkoutStat,
   contentEntries,
   fingerprint,
   flatTrees,
@@ -171,6 +173,9 @@ function leavesWait(state) {
   process.stdout.write('loopwright: this session does not work on the task, so its wait is left as it is\n');
   return true;
 }
+
+/** Also a wait that another one has set aside. */
+const codexReviewRuns = (state) => [...setAsideWaits(state), state].some((w) => w.awaitingUser === CODEX_REVIEW_WAIT);
 
 const note = (state, event, detail, extra) => {
   (state.history ??= []).push({ event, detail, ...extra, at: new Date().toISOString() });
@@ -1667,24 +1672,34 @@ function dropSaved(dir, task, kinds) {
  */
 function uncommitted(top, prefix = '') {
   const status = ['status', '--porcelain=v2', '-z', '-uall', '--no-renames', '--ignore-submodules=none'];
-  return git(top, status)
-    .split('\0')
-    .filter(Boolean)
-    .flatMap((line) => {
-      // The path ends the line and may hold spaces; this many fields stand before it, by the kind of the line.
-      const fields = line.split(' ');
-      const [kind, xy, sub] = fields;
-      const path = fields.slice({ '?': 1, 1: 8, u: 10 }[kind]).join(' ');
-      // git lists an untracked folder as such, with a slash, only when it is a repository of its own.
-      if (kind === '?') return path.endsWith('/') ? [] : [{ path: prefix + path, line }];
-      if (sub[0] !== 'S') return [{ path: prefix + path, line }];
-      const dirty = sub[2] !== '.' || sub[3] !== '.';
-      const inside = dirty ? uncommitted(join(top, path), `${prefix}${path}/`) : [];
-      // The submodule itself changed too, unless only files inside it did.
-      const itself = xy !== '.M' || sub[1] === 'C';
-      return [...(itself ? [{ path: prefix + path, line }] : []), ...inside].map((c) => ({ ...c, submodule: true }));
-    });
+  return (
+    git(top, status)
+      .split('\0')
+      // A line that starts with # is a header of git's, such as the number of stashes with `status.showStash`.
+      .filter((line) => line && !line.startsWith('#'))
+      .flatMap((line) => {
+        // The path ends the line and may hold spaces; this many fields stand before it, by the kind of the line.
+        const fields = line.split(' ');
+        const [kind, xy, sub] = fields;
+        const path = fields.slice({ '?': 1, 1: 8, u: 10 }[kind]).join(' ');
+        // git lists an untracked folder as such, with a slash, only when it is a repository of its own.
+        if (kind === '?') return path.endsWith('/') ? [] : [{ path: prefix + path, line }];
+        if (sub[0] !== 'S') return [{ path: prefix + path, line }];
+        const dirty = sub[2] !== '.' || sub[3] !== '.';
+        const inside = dirty ? uncommitted(join(top, path), `${prefix}${path}/`) : [];
+        // The submodule itself changed too, unless only files inside it did.
+        const itself = xy !== '.M' || sub[1] === 'C';
+        return [...(itself ? [{ path: prefix + path, line }] : []), ...inside].map((c) => ({ ...c, submodule: true }));
+      })
+  );
 }
+
+/** The `paths` that are one of `others`, inside one, or a folder that one is in: both cannot be on disk. */
+const overlapping = (paths, others) =>
+  paths.filter((path) => {
+    const own = `${path.replace(/\/$/, '')}/`;
+    return others.some((other) => own.startsWith(`${other}/`) || `${other}/`.startsWith(own));
+  });
 
 const stashIds = () => gitOut(['stash', 'list', '--format=%H']).split('\n').filter(Boolean);
 
@@ -1696,11 +1711,17 @@ function pushStash(message) {
   return newest === before ? undefined : newest;
 }
 
+/** Lock paths are lower-cased on win32 (repoRelative), git prints the tracked case. */
+const foldCase = (path) => (process.platform === 'win32' ? path.toLowerCase() : path);
+
 /** git may write other line endings than a lock was taken from (core.autocrlf), which would read as a changed test. */
-function restoreLineEndings(top, lockedTests) {
-  for (const { path, sha256 } of lockedTests) {
+function restoreLineEndings(top, written, lockedTests) {
+  const locks = new Map(lockedTests.map((l) => [foldCase(l.path), l.sha256]));
+  const statOf = checkoutStat(top);
+  for (const path of written) {
+    const sha256 = locks.get(foldCase(path));
     const abs = resolve(top, path);
-    if (!existsSync(abs) || sha256File(abs) === sha256) continue;
+    if (!sha256 || !statOf(path)?.isFile() || sha256File(abs) === sha256) continue;
     // latin1 keeps every byte as it is.
     const lf = readFileSync(abs, 'latin1').replaceAll('\r\n', '\n');
     const locked = [lf, lf.replaceAll('\n', '\r\n')].find(
@@ -1711,9 +1732,8 @@ function restoreLineEndings(top, lockedTests) {
 }
 
 /**
- * Puts the stash of a pause back and drops it. When git cannot apply all of it, what the attempt changed is undone and
- * the stash stays, because `git stash apply` can stop halfway. git overwrites ignored files without a word, so nothing
- * is applied while a file git does not track is where the stash writes.
+ * Puts the stash of a pause back and drops it: all of it, or nothing and the stash stays. The result is worked out in
+ * git's storage and in a copy of the index first, because `git stash apply` can stop halfway.
  */
 function restoreStash(top, id, lockedTests) {
   const at = stashIds().indexOf(id);
@@ -1721,48 +1741,94 @@ function restoreStash(top, id, lockedTests) {
     warn(`loopwright: the stash of the pause (${id}) is no longer in git stash list, so nothing is put back`);
     return undefined;
   }
-  const byHand = `apply it by hand with: git stash apply --index ${id}`;
+  const keep = (why, first = '', list = []) => {
+    const message = `loopwright: ${why}, so it is kept; ${first}apply it by hand with: git stash apply --index ${id}`;
+    warn([message, ...list].join('\n'));
+    return { kept: id };
+  };
+  const misfit = 'git cannot apply the stash of the pause cleanly';
   const files = (...args) => git(top, args).split('\0').filter(Boolean);
-  // Ignored files included.
-  const untracked = () => files('ls-files', '-z', '--others');
-  const writes = [
-    ...[
-      [`${id}^1`, id],
-      [`${id}^1`, `${id}^2`],
-    ].flatMap((range) => files('diff', '--name-only', '-z', '--no-renames', ...range)),
-    // git holds a stash's untracked files in a third parent, which is there only when it has some.
-    ...(refExists(`${id}^3`) ? files('ls-tree', '-r', '-z', '--name-only', `${id}^3`) : []),
-  ];
-  const existing = untracked();
-  // A file where the stash needs a folder, or inside a folder where it puts a file, is in the way too.
-  const inTheWay = existing.filter((path) => {
-    const own = `${path.replace(/\/$/, '')}/`;
-    return writes.some((write) => own.startsWith(`${write}/`) || `${write}/`.startsWith(own));
-  });
-  if (inTheWay.length) {
-    warn(
-      `loopwright: the stash of the pause would overwrite files that git does not track, so it is kept; move them away, then ${byHand}\n${inTheWay.join('\n')}`,
-    );
-    return { kept: id };
-  }
-  const status = () => new Map(uncommitted(top).map((c) => [c.path, c.line]));
-  const before = status();
-  let index;
+  const indexFile = git(top, ['rev-parse', '--path-format=absolute', '--git-path', 'index']);
+  // Next to the index, so that the finished index can be moved over it.
+  const work = mkdtempSync(`${indexFile}-loopwright-`);
+  const onIndex = (name, args, env) => git(top, args, { ...env, GIT_INDEX_FILE: join(work, name) });
   try {
-    index = gitOut(['write-tree']);
-    gitOut(['stash', 'apply', '--index', id]);
-  } catch {
-    const touched = [...status()].filter(([path, line]) => before.get(path) !== line).map(([path]) => path);
-    if (touched.length) git(top, ['--literal-pathspecs', 'reset', '-q', index, '--', ...touched]);
-    // None of these was there before the attempt; a file another program made meanwhile elsewhere stays.
-    for (const path of untracked()) if (writes.includes(path)) rmSync(join(top, path), { force: true });
-    const tracked = new Set(files('ls-files', '-z'));
-    const back = touched.filter((path) => tracked.has(path));
-    if (back.length) git(top, ['checkout-index', '-f', '--', ...back]);
-    warn(`loopwright: git cannot apply the stash of the pause cleanly, so it is kept; ${byHand}`);
-    return { kept: id };
+    let current, merged;
+    try {
+      git(top, ['update-index', '-q', '--refresh']);
+      current = git(top, ['write-tree']);
+      // Nothing ever points to this commit; the name is for a repository where git knows none, which commit-tree needs.
+      const author = { GIT_AUTHOR_NAME: 'loopwright', GIT_AUTHOR_EMAIL: 'loopwright@localhost' };
+      const committer = { GIT_COMMITTER_NAME: 'loopwright', GIT_COMMITTER_EMAIL: 'loopwright@localhost' };
+      const ours = git(top, ['commit-tree', current, '-p', `${id}^1`, '-m', 'index'], { ...author, ...committer });
+      merged = git(top, ['merge-tree', '--write-tree', ours, id]);
+      // The staged part, the way `git stash apply --index` stages it.
+      const patch = join(work, 'patch');
+      git(top, ['diff-tree', '-p', '--binary', `--output=${patch}`, `${id}^1`, `${id}^2`]);
+      cpSync(indexFile, join(work, 'staged'), { preserveTimestamps: true });
+      onIndex('staged', ['apply', '--cached', '--allow-empty', '--whitespace=nowarn', patch]);
+    } catch (e) {
+      // An older git does not know `merge-tree --write-tree` and prints its usage instead.
+      return keep(e.status === 129 ? 'putting the stash of the pause back needs git 2.38 or later' : misfit);
+    }
+    // git holds a stash's untracked files in a third parent.
+    const others = refExists(`${id}^3`) ? files('ls-tree', '-r', '-z', '--name-only', `${id}^3`) : [];
+    const writes = [...files('diff-tree', '-r', '-z', '--name-only', '--no-renames', current, merged), ...others];
+    // Ignored files included: git overwrites those without a word.
+    const inTheWay = overlapping(files('ls-files', '-z', '--others'), writes);
+    if (inTheWay.length)
+      return keep(
+        'the stash of the pause would overwrite files that git does not track',
+        'move them away, then ',
+        inTheWay,
+      );
+    // git takes a deletion that is not staged for a clean file and would write it back.
+    const unstaged = files('diff-files', '--name-only', '-z');
+    const taken = overlapping(others, files('ls-tree', '-r', '-z', '--name-only', merged));
+    if (taken.length || overlapping(unstaged, writes).length) return keep(misfit);
+    // `ls-files` lists no empty folder, and `checkout-index` writes no file over one.
+    const statOf = checkoutStat(top);
+    const empty = others.filter(
+      (path) =>
+        statOf(path)?.isDirectory() &&
+        readdirSync(join(top, path), { recursive: true, withFileTypes: true }).every((e) => e.isDirectory()),
+    );
+    if (empty.length)
+      return keep('the stash of the pause has a file where an empty folder is', 'remove the folder, then ', empty);
+    try {
+      // git succeeds although it writes no file marked skip-worktree. Which files of the result a sparse checkout marks
+      // only a run with `-u` shows, so that one writes into a scratch folder.
+      let marks = files('ls-files', '-z', '-t');
+      if (git(top, ['config', '--type=bool', '--default=false', 'core.sparseCheckout']) === 'true') {
+        cpSync(indexFile, join(work, 'result'), { preserveTimestamps: true });
+        mkdirSync(join(work, 'tree'));
+        onIndex('result', ['read-tree', '-m', '-u', current, merged], { GIT_WORK_TREE: join(work, 'tree') });
+        marks = marks.concat(onIndex('result', ['ls-files', '-z', '-t']).split('\0'));
+      }
+      const skipped = new Set(marks);
+      // Also what is only staged: applying it marks a file that is left out as deleted from the folder.
+      const staged = files('diff-tree', '-r', '-z', '--name-only', '--no-renames', `${id}^1`, `${id}^2`);
+      const left = [...new Set([...writes, ...staged])].filter((path) => skipped.has(`S ${path}`));
+      if (left.length)
+        return keep(
+          'the stash of the pause changes files that the sparse checkout leaves out',
+          'add them to it, then ',
+          left,
+        );
+      git(top, ['read-tree', '-m', '-u', current, merged]);
+      renameSync(join(work, 'staged'), indexFile);
+      if (others.length) {
+        onIndex('untracked', ['read-tree', `${id}^3`]);
+        onIndex('untracked', ['checkout-index', '-a']);
+      }
+    } catch (e) {
+      const cause = (e.stderr || e.message).trim();
+      return keep(`writing the stash of the pause failed and nothing is undone (${cause})`, 'check the folder, then ');
+    }
+    restoreLineEndings(top, writes, lockedTests);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
-  restoreLineEndings(top, lockedTests);
   gitOut(['stash', 'drop', '-q', `stash@{${at}}`]);
   return 'applied';
 }
@@ -1820,8 +1886,6 @@ function pulledLockedTests(state, from, to) {
   });
   if (!stale.length) return undefined;
   try {
-    // Lock paths are lower-cased on win32 (repoRelative), git prints the tracked case.
-    const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
     const lines = (args) => gitOut(args).split('\n').filter(Boolean);
     const upstream = ['@{u}', 'origin/HEAD'].find(refExists);
     const made = new Set(state.madeCommits);
@@ -1834,7 +1898,7 @@ function pulledLockedTests(state, from, to) {
       gitOut(['-c', 'core.quotePath=false', ...args])
         .split('\0')
         .filter(Boolean)
-        .map(fold);
+        .map(foldCase);
     // `--cc` lists a merge commit's own edits (conflict resolutions) only, never what its second parent brings in:
     // the commits that merge brought are listed on their own. `-m` would list every file the mainline changed since
     // the merged branch forked, from before the base too. A file the pulled commits changed and then reverted is
@@ -1843,7 +1907,7 @@ function pulledLockedTests(state, from, to) {
       commits.length ? names(['log', '--cc', '--no-walk', '--name-only', '--format=', '-z', ...commits]) : [],
     );
     const net = new Set(names(['diff', '--name-only', '-z', from, to]));
-    return stale.filter((l) => touched.has(fold(l.path)) && net.has(fold(l.path))).map((l) => l.path);
+    return stale.filter((l) => touched.has(foldCase(l.path)) && net.has(foldCase(l.path))).map((l) => l.path);
   } catch (err) {
     process.stderr.write(`loopwright: cannot diff the previous base (${err.message.split('\n')[0]}); no pulledLocks\n`);
     return undefined;
@@ -1973,6 +2037,12 @@ try {
       const { dir, id } = ctx(true);
       const prior = readState(dir, id);
       if (!force && prior) fail('loopwright: task already active (run lw.mjs done first, or start --force)');
+      // However its path is spelled, the file it names tells whether this start is for the same task.
+      const isPriorTask = (path) => realpathLoose(resolve(dir, prior.task)) === realpathLoose(resolve(dir, path));
+      if (prior && codexReviewRuns(prior) && !(task && isPriorTask(task)))
+        fail(
+          `loopwright: start: a background review of ${prior.task} runs; start another task once that review has finished`,
+        );
       const baseCommit = gitOut(['rev-parse', base]);
       const worktree = gitTopLevel(cwd);
       const branch = currentBranch();
@@ -1983,8 +2053,7 @@ try {
         task = `tasks/${basename(found)}`;
         moveTask(found, join(dir, task));
       }
-      // However its path is spelled, the file it names tells whether this start is for the same task.
-      const same = prior && realpathLoose(resolve(dir, prior.task)) === realpathLoose(resolve(dir, task));
+      const same = prior && isPriorTask(task);
       if (same) task = prior.task;
       // Only a restart of the same task takes over its records.
       const kept = same ? prior : undefined;
@@ -2027,8 +2096,14 @@ try {
       if (title) writeFileAtomic(file, fillTask(skeleton(title, kind), fill));
       else if (proposed) rewriteTask(file, (t) => fillTask(t, fill));
       else {
-        if (closed) rewriteTask(file, (t) => setSetting(setSetting(t, 'status', 'active'), 'stage', 'plan'));
-        if (force) setHeader(file, 'base commit', baseCommit);
+        // `done` alone leaves the header of the task it completes active, so the status does not tell.
+        const startedAgain = closed || completed;
+        // A dropped stub has no base commit line yet, which setHeader would not add.
+        if (startedAgain)
+          rewriteTask(file, (t) =>
+            setSetting(setSetting(setSetting(t, 'status', 'active'), 'stage', 'plan'), 'base commit', baseCommit),
+          );
+        else if (force) setHeader(file, 'base commit', baseCommit);
       }
       // A forced start of another task pauses the old one; a closed one is completed below instead.
       if (prior && !same) {
@@ -2040,7 +2115,7 @@ try {
       }
       sweepClosed(dir);
       writeState(dir, id, state);
-      if (title || proposed || titled || closed) refreshTaskFile(file, state);
+      if (title || proposed || titled || closed || completed) refreshTaskFile(file, state);
       outState(state, { baseCommit, worktree, branch });
       break;
     }
@@ -2589,7 +2664,7 @@ try {
       refuseFlagWord(cmd, reason);
       if (!reason) fail('loopwright: usage: pause "<reason>" [--stash | --keep-changes]');
       const { dir, id, state } = requireState();
-      if ([...setAsideWaits(state), state].some((w) => w.awaitingUser === CODEX_REVIEW_WAIT))
+      if (codexReviewRuns(state))
         fail('loopwright: pause: a background review of this task runs; pause it once that review has finished');
       const changes = keep ? [] : uncommitted(gitTopLevel(cwd));
       if (stash && changes.some((c) => c.submodule))
@@ -2604,10 +2679,30 @@ try {
         fail(
           `loopwright: pause: --stash would stash loopwright's own files, so nothing changed; commit them or use --keep-changes:\n${own.map((c) => c.path).join('\n')}`,
         );
-      if (!stash && changes.length)
+      // To put a tracked file back, git deletes what is in its way, also what the stash does not hold (ignored files,
+      // nested git repos).
+      const saved = new Set(changes.map((c) => c.path));
+      const unsaved = stash
+        ? git(gitTopLevel(cwd), ['ls-files', '-z', '--others'])
+            .split('\0')
+            .filter((path) => path && !saved.has(path))
+        : [];
+      const lost = overlapping(unsaved, [...saved]);
+      if (lost.length)
+        fail(
+          `loopwright: pause: --stash would delete files that the stash cannot hold, so nothing changed; move them away or use --keep-changes:\n${lost.join('\n')}`,
+        );
+      if (!stash && changes.length) {
+        // The question how to shelve them is about this task, so the session now works on it: only then does
+        // `await-user --aside` keep an open question, which the saved answer would else mark as answered.
+        if (shellSessions().length) {
+          joinSession(state);
+          writeState(dir, id, state);
+        }
         fail(
           `loopwright: pause: uncommitted changes, so nothing changed:\n${changes.map((c) => c.path).join('\n')}\nRun it again with --stash (continue puts them back) or --keep-changes (they stay in the folder).`,
         );
+      }
       const paused = pauseTask(dir, id, state, reason, changes.length > 0);
       sweepClosed(dir);
       out({ paused, stage: state.stage, reason, stash: state.stash });
@@ -2632,7 +2727,15 @@ try {
       } catch {
         // Damaged: refused like a missing one.
       }
-      if (!STAGES.includes(state?.stage))
+      const usable =
+        STAGES.includes(state?.stage) &&
+        Array.isArray(state.lockedTests) &&
+        state.lockedTests.every((l) => l?.path) &&
+        Array.isArray(state.history) &&
+        state.history.every((e) => e?.event) &&
+        state.baseCommit &&
+        state.pausedAt;
+      if (!usable)
         fail(
           `loopwright: continue: the saved state of ${task} is missing or damaged (${relative(dir, savedFile(dir, name, 'state'))})`,
         );
@@ -2665,9 +2768,10 @@ try {
         refExists(state.baseCommit) &&
         !ownCommits(state, pausedAt.head);
       if (baseMoved) moveBase(state, head);
-      // A goal intake belonged to the session that paused; the question it interrupted is the open one.
+      // A goal intake or a background review belonged to the session that paused; a question either of them
+      // interrupted is the open one.
       const waits = [...setAsideWaits(state), state]
-        .filter((w) => w.awaitingUser && w.awaitingUser !== GOAL_INTAKE_WAIT)
+        .filter((w) => w.awaitingUser && ![GOAL_INTAKE_WAIT, CODEX_REVIEW_WAIT].includes(w.awaitingUser))
         .map(({ awaitingUser, question, answered }) => ({ awaitingUser, question, answered }));
       clearWaits(state);
       Object.assign(state, waits.pop());

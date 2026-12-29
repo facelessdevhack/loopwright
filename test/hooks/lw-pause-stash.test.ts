@@ -10,6 +10,8 @@ import {
   change,
   changeableTask,
   folderState,
+  pauseWithStash,
+  resumeTask,
   stashes,
   statusOf,
   write,
@@ -18,9 +20,6 @@ import { has } from './pause-fixtures.js';
 import { refusesWith } from './refusal-helpers.js';
 import { status } from './stop-gate-helpers.js';
 import { newTask } from './task-folder-fixtures.js';
-
-const pause = (repo: string) => JSON.parse(lw(repo, ['pause', 'later', '--stash']));
-const resumeTask = (repo: string) => JSON.parse(lw(repo, ['continue', 'tasks/t.md']));
 
 const textOf = (repo: string, rel: string) =>
   existsSync(join(repo, rel)) ? readFileSync(join(repo, rel), 'utf8') : null;
@@ -35,7 +34,7 @@ describe('pause --stash', () => {
     write(repo, 'zzignored.log', 'x');
     nestedRepo(join(repo, 'zzvendored'), 'inner.txt');
 
-    const printed = pause(repo);
+    const printed = pauseWithStash(repo);
 
     expect(stashes(repo)).toHaveLength(1);
     expect(printed).toMatchObject({ paused: 'tasks/paused/t.md', stash: stashes(repo)[0] });
@@ -51,7 +50,7 @@ describe('pause --stash', () => {
     nestedRepo(join(repo, 'zzvendored'), 'inner.txt');
     const own = stashes(repo);
 
-    expect(pause(repo).stash).toBeUndefined();
+    expect(pauseWithStash(repo).stash).toBeUndefined();
     expect(resumeTask(repo).stash).toBeUndefined();
 
     expect(stashes(repo)).toEqual(own);
@@ -76,7 +75,7 @@ describe('continue after pause --stash', () => {
     const repo = changeableTask();
     change(repo, PARENT_CHANGES);
     const texts = textsOf(repo);
-    pause(repo);
+    pauseWithStash(repo);
     write(repo, 'newer.txt', 'newer\n');
     git(repo, ['stash', 'push', '-q', '-u']);
     write(repo, 'changed.txt', 'newer\n');
@@ -107,9 +106,9 @@ describe('continue after pause --stash', () => {
     lw(repo, ['lock', 'test/tracked.test.ts', 'test/untracked.test.ts']);
     lw(repo, ['stage', 'build']);
 
-    lw(repo, ['pause', 'later', '--stash']);
+    pauseWithStash(repo);
     expect(statusOf(repo)).toBe('');
-    lw(repo, ['continue', 'tasks/t.md']);
+    resumeTask(repo);
 
     expect(JSON.parse(lw(repo, ['check-locks']))).toMatchObject({ ok: true, changed: [], missing: [] });
   });
@@ -133,7 +132,7 @@ describe('continue after pause --stash', () => {
   ])('keeps the stash and leaves the folder as it was when %s', (_name, block) => {
     const repo = changeableTask();
     change(repo, PARENT_CHANGES);
-    const { stash } = pause(repo);
+    const { stash } = pauseWithStash(repo);
     block(repo);
     write(repo, 'mine.txt', 'untouched work of the user\n');
     const before = { ...folderState(repo), texts: textsOf(repo), mine: textOf(repo, 'mine.txt') };

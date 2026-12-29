@@ -66,7 +66,7 @@ Later, `/loopwright-flow` or `/loopwright-plan` without a goal lists the propose
 
 Ask to pause when you want this folder for something else now and the task later. loopwright pauses only when you ask. The task keeps its stage, locked tests, history and any open question, and its file moves to [`tasks/paused/`](enforcement.md#paused-and-completed-tasks). With uncommitted changes, nothing happens until you choose:
 
-- **Stash**: continuing the task puts the stash back. When git cannot apply it cleanly, or it would overwrite a file that git does not track (also an ignored one), the folder stays as it is, the stash is kept and you get the command that applies it. Changes inside a submodule cannot be stashed, and neither can uncommitted files of loopwright itself in a repository install.
+- **Stash**: continuing the task puts the stash back, all of it or nothing. When it does not fit (a conflict, a change of yours that is not staged in a file it writes, a file it changes that your sparse checkout leaves out, or a file in its way that git does not track, also an ignored one, or an empty folder where it has an untracked file), or your git is older than 2.38, the folder stays as it is, the stash is kept and you get the command that applies it. Changes inside a submodule cannot be stashed, nor can a submodule that was moved to another commit or removed, and neither can uncommitted files of loopwright itself in a repository install. Stashing is also refused when an ignored file lies where git would put a tracked file back (in a folder that replaced the file, or as a file that replaced a folder).
 - **Commit to a working branch**: you see the branch and the message first.
 - **New worktree**: the task stays in progress here and the other work starts in [its own worktree](#running-tasks-in-parallel-worktrees).
 - **Leave them in the folder**, after one warning: the next task there sees them, and its checks and review include them.
@@ -79,7 +79,7 @@ One task runs per git worktree, each in its own session, so a new goal does not 
 
 When you give `/loopwright-flow`, `/loopwright-plan` or `/loopwright-fix` a new goal, the skill runs `lw.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
 
-- A task that looks related to the goal: you are asked whether to continue it. If it is in another worktree, nothing starts here; you get the command to continue it there. Which tasks are related is the agent's judgment, and it asks when unsure.
+- A task that looks related to the goal: you are asked whether to continue it, a paused one only while this worktree has no task (otherwise you are told that it can be continued once the worktree is free). If it is in another worktree, nothing starts here; you get the command to continue it there. Which tasks are related is the agent's judgment, and it asks when unsure.
 - Only unrelated tasks, and this worktree has no task: the goal starts here.
 - This worktree is occupied (it has a task, Plan stage included): the skill says what occupies it and suggests a new worktree. It never offers to close or shelve an unrelated task, and never suggests pausing it. On yes it runs `lw.mjs worktree "<title>"`, which creates the sibling folder `../<repo-folder>-<slug>` on a new branch `<slug>` from `origin/HEAD` (else `main` or `master`, else `HEAD`; `--base <ref>` overrides), writes a `status: proposed` stub with your goal there, and prints the command to start a session in it:
 

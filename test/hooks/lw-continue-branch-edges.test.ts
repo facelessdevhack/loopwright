@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { git, runLw } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 import { settingsOf, taskText } from './lw-write-helpers.js';
-import { write } from './pause-change-fixtures.js';
+import { headOf, resumeTask, write } from './pause-change-fixtures.js';
 import { LOCKED, lockedTask } from './pause-fixtures.js';
 import { status } from './stop-gate-helpers.js';
 import { newTask } from './task-folder-fixtures.js';
@@ -22,9 +22,6 @@ it('continues the task when the commit of the pause was pruned, saying the new c
   expect(JSON.parse(r.stdout).canLeaveOut).toBeUndefined();
   expect(status(repo).task).toBe('tasks/t.md');
 });
-
-const headOf = (repo: string) => git(repo, ['rev-parse', 'HEAD']);
-const resumeTask = (repo: string) => JSON.parse(lw(repo, ['continue', 'tasks/t.md']));
 
 /** Commits one new file, leaving the task's uncommitted files in the folder. */
 function commitOther(repo: string): void {

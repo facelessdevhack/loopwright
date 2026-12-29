@@ -9,7 +9,7 @@ npx loopwright update          # refresh installed files to this version
 npx loopwright uninstall       # remove installed files
 ```
 
-Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not.
+Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not. Putting back the stash of a [paused task](workflow.md#pausing-a-task) needs git 2.38 or later; with an older git the stash is kept and you get the command that applies it.
 
 ## Flags
 

@@ -18,6 +18,14 @@ describe('the choice to commit to a working branch before a pause', () => {
   });
 });
 
+describe('the Gates rule of the flow skill', () => {
+  it('allows the commit the user approves under Pause', () => {
+    const gates = sectionOf(readSkill('flow'), 'Gates: stop and wait for the user');
+
+    expect(lines(gates, /Commit only through [^\n]*the commit under "Pause", after the user approves/)).not.toEqual([]);
+  });
+});
+
 describe('the question after a continued task finds new work', () => {
   it('offers to leave it out only when continue says it can, and says why otherwise', () => {
     expect(lines(readSkill('flow'), /only when `continue` printed `canLeaveOut`, leave it out/)).not.toEqual([]);

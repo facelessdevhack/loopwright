@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { copiedTask } from './copied-task.js';
 import { addSubmodule, commitAll } from './fingerprint-submodule-helpers.js';
 import { git, makeBareRepo } from './helpers.js';
+import { lw } from './lw-save-helpers.js';
 import { lockedTask } from './pause-fixtures.js';
 
 export function write(repo: string, rel: string, text: string): void {
@@ -23,6 +24,10 @@ export const changeableTask = (): string =>
     commitAll(repo, 'files to change');
     return repo;
   });
+
+export const headOf = (repo: string) => git(repo, ['rev-parse', 'HEAD']);
+export const pauseWithStash = (repo: string) => JSON.parse(lw(repo, ['pause', 'later', '--stash']));
+export const resumeTask = (repo: string) => JSON.parse(lw(repo, ['continue', 'tasks/t.md']));
 
 type Change = [name: string, file: string, make: (repo: string) => void];
 

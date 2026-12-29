@@ -4,15 +4,12 @@ import { git } from './helpers.js';
 import { lw } from './lw-save-helpers.js';
 import { settingsOf, taskText } from './lw-write-helpers.js';
 import { cloneOfNewOrigin } from './origin-helpers.js';
-import { write } from './pause-change-fixtures.js';
+import { headOf, resumeTask, write } from './pause-change-fixtures.js';
 import { lockedTask } from './pause-fixtures.js';
 import { status } from './stop-gate-helpers.js';
 import { newTask } from './task-folder-fixtures.js';
 
 const pause = (repo: string) => lw(repo, ['pause', 'later']);
-const resumeTask = (repo: string) => JSON.parse(lw(repo, ['continue', 'tasks/t.md']));
-
-const headOf = (repo: string) => git(repo, ['rev-parse', 'HEAD']);
 const headerBase = (repo: string) => /base commit: (\S+)$/m.exec(settingsOf(taskText(repo)).join('\n'))?.[1];
 
 function commit(repo: string, subject: string): void {
