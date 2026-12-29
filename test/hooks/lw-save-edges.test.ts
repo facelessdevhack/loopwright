@@ -75,7 +75,7 @@ describe('saved texts belong to their task', () => {
     lw(repo, ['start', 'tasks/other.md', '--force']);
     saveEach(repo);
     lw(repo, ['done']);
-    lw(repo, ['start', 'tasks/t.md']);
+    lw(repo, ['continue', 'tasks/t.md']);
     expect(savedEach(repo)).toEqual(before);
   });
 

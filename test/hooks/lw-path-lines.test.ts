@@ -5,7 +5,7 @@ import { addWorktree, makeCheckout } from '../checkout-name-helpers.js';
 import { makeRepo, runLw } from './helpers.js';
 
 const TASK = 'tasks/t.md';
-const read = (root: string) => readFileSync(join(root, '.loopwright', TASK), 'utf8');
+const read = (root: string, rel = TASK) => readFileSync(join(root, '.loopwright', rel), 'utf8');
 
 function lw(cwd: string, args: string[], input?: string) {
   const r = runLw(cwd, args, input);
@@ -20,7 +20,9 @@ describe.skipIf(process.platform === 'win32')('task file lines that hold a path'
     mkdirSync(join(main, '.loopwright/tasks'), { recursive: true });
     writeFileSync(join(main, '.loopwright', TASK), '# T\n\nstatus: active\nstage: build\n');
     lw(wt, ['adopt', TASK]);
-    expect(read(main)).toContain(`\nmoved to: ${JSON.stringify(join(wt, '.loopwright', TASK))}\n`);
+    expect(read(main, 'tasks/completed/t.md')).toContain(
+      `\nmoved to: ${JSON.stringify(join(wt, '.loopwright', TASK))}\n`,
+    );
     rmSync(wt, { recursive: true });
   });
 

@@ -40,6 +40,7 @@ export const TASK_FILE_ICONS = {
   settings: {
     kind: '🏷️',
     status: '🚦',
+    paused: '⏸️',
     stage: '📍',
     plan: '📋',
     tier: '📐',
@@ -195,7 +196,13 @@ export function pickPiModel(listed, name, provider) {
 
 // Only git's own line ending is cut: whitespace at either end may belong to a path.
 export function git(cwd, args, env) {
-  const options = { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, ...env } };
+  const options = {
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    maxBuffer: MAX_BUFFER,
+    env: { ...process.env, ...env },
+  };
   return execFileSync('git', args, options).replace(/\r?\n$/, '');
 }
 
@@ -402,7 +409,7 @@ function gatherChanges(dir, base, orHead) {
 
 /** Lstat of a path of the checkout at `dir`; null when it is gone or sits under a symlinked or replaced folder: git
  * treats it as gone, and nothing is read through the link. */
-function checkoutStat(dir) {
+export function checkoutStat(dir) {
   const realDirs = new Map();
   const underRealDirs = (path) => {
     for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) {
@@ -518,7 +525,7 @@ function contentManifest(dir, base, prefix, out, ctx) {
   for (const [path, recorded] of subRepos) contentManifest(join(dir, path), recorded, `${prefix}${path}/`, out, ctx);
 }
 
-function lstatOrNull(path) {
+export function lstatOrNull(path) {
   try {
     return lstatSync(path);
   } catch {

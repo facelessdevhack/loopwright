@@ -39,7 +39,7 @@ describe('writer aimed at another file', () => {
     writeFileSync(join(repo, '.loopwright', other), content);
     const r = runLw(repo, ['set', 'status', 'dropped', '--file', other]);
     expect(r.code, r.stderr).toBe(0);
-    const after = readFileSync(join(repo, '.loopwright', other), 'utf8');
+    const after = readFileSync(join(repo, '.loopwright/tasks/completed/other.md'), 'utf8');
     expect(after).toContain('status: dropped');
     expect(progressOf(after)).toEqual(progressOf(STALE_PROGRESS));
   });

@@ -25,6 +25,7 @@ describe('commands with known flags refuse an extra word', () => {
     [['effort', 'scout', EXTRA], undefined],
     [['adopt', 'tasks/old.md', EXTRA], undefined],
     [['keep-base', '--reason', 'r', EXTRA], undefined],
+    [['move-base', '--reason', 'r', EXTRA], undefined],
     [['codex-review', EXTRA], 'review this\n'],
   ] as [string[], string | undefined][])('%j names the word and changes nothing', (args, input) => {
     refusesWith(args[0] === 'adopt' ? linkedTaskRepo() : taskRepo(), args, new RegExp(EXTRA), input);

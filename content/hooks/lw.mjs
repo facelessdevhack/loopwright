@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Loopwright state tool. Usage: node lw.mjs <cmd> [args]
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   cpSync,
@@ -7,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   mkdirSync,
   rmdirSync,
@@ -27,6 +29,7 @@ import {
   PROFILES,
   REMOTE_WAIT,
   TASK_FILE_ICONS,
+  checkoutStat,
   contentEntries,
   fingerprint,
   flatTrees,
@@ -108,7 +111,17 @@ import {
   writeSection,
   WHOLE_BRANCH,
 } from './task-file.mjs';
-import { finishedPieces, folderOf, howPassed, readTaskText, rewriteTask } from './task-folder.mjs';
+import {
+  COMPLETED_TASKS,
+  PAUSED_TASKS,
+  findTask,
+  finishedPieces,
+  folderOf,
+  howPassed,
+  moveTask,
+  readTaskText,
+  rewriteTask,
+} from './task-folder.mjs';
 import {
   CAP_WAITS,
   answersText,
@@ -161,8 +174,17 @@ function leavesWait(state) {
   return true;
 }
 
+/** Also a wait that another one has set aside. */
+const codexReviewRuns = (state) => [...setAsideWaits(state), state].some((w) => w.awaitingUser === CODEX_REVIEW_WAIT);
+
 const note = (state, event, detail, extra) => {
   (state.history ??= []).push({ event, detail, ...extra, at: new Date().toISOString() });
+};
+// For a step that answers no question: an open wait is recorded again after it, so its answer still counts as the
+// user's choice (`lockFlags`, `approve-edit`).
+const noteBeforeAnswer = (state, event, detail, extra) => {
+  note(state, event, detail, extra);
+  if (state.awaitingUser) note(state, 'await-user', state.awaitingUser);
 };
 const out = (v) => process.stdout.write(JSON.stringify(v, null, 2) + '\n');
 const warn = (msg) => process.stderr.write(`${msg}\n`);
@@ -233,7 +255,7 @@ function writerTarget(cmd, args) {
   const dir = loopwrightPath(cwd);
   const task = named ?? (dir && readState(dir, worktreeId(cwd))?.task);
   if (!task) fail(`loopwright: ${cmd} needs an active task or --file`);
-  const file = resolve(dir, task);
+  const file = findTask(dir, task);
   if (!existsSync(file)) fail(`loopwright: ${cmd}: ${task} not found`);
   return file;
 }
@@ -1125,13 +1147,15 @@ function progressLines(state, text) {
   // A background Codex review waits on a completion notice, not on the user.
   const userWait = wait && wait !== CODEX_REVIEW_WAIT;
   const head = text.split(/^## /m)[0];
+  const isPaused = settingValue(head, 'status') === 'paused';
+  const halted = userWait || isPaused;
   const history = taskHistory(state);
   const finished = history.at(-1)?.event === 'done';
   const steps = trailSteps(history, state, finished);
   const mark = (s, isLast) => {
     if (s.pass === false) return failed;
     if (!isLast || finished) return done;
-    return s.pass ? done : userWait ? paused : running;
+    return s.pass ? done : halted ? paused : running;
   };
   const shown = steps.map(
     (s, i) => `${s.back ? `${back} ` : ''}${capital(s.stage)} ${mark(s, i === steps.length - 1)}`,
@@ -1147,7 +1171,7 @@ function progressLines(state, text) {
     if (!line) trail.push((line = { label: tailLabel, steps: [] }));
     line.steps.push(shown[i]);
   });
-  const planMark = steps.length ? done : userWait ? paused : running;
+  const planMark = steps.length ? done : halted ? paused : running;
   // A task without slices keeps the steps outside the minor fixes on the Plan line.
   const main = trail.some((t) => t.label && t.label !== MINOR_FIXES) ? undefined : trail.find((t) => !t.label);
   const lines = [
@@ -1201,7 +1225,7 @@ function progressLines(state, text) {
   ].filter(Boolean);
   const now = finished
     ? `**All stages finished** ${done}`
-    : `**Now: ${capital(state.stage)}${where}**${facts.map((f) => ` · ${f}`).join('')} ${userWait ? paused : running}`;
+    : `**${isPaused ? 'Paused' : 'Now'}: ${capital(state.stage)}${where}**${facts.map((f) => ` · ${f}`).join('')} ${halted ? paused : running}`;
   return [now, '', ...lines.map((l) => `${l}  `)];
 }
 
@@ -1361,14 +1385,15 @@ function namedWorktree(header) {
   return m ? { path: resolve(m[1] ? JSON.parse(m[1]) : m[2]), branch: m[3] ?? null } : null;
 }
 
-/** Task file fields: status/stage from the header (before the first `## `), title from `# `, goal from `## Goal`. */
+/** Task file fields: status, stage and pause reason from the header (before the first `## `), title, goal. */
 function readTask(root, rel) {
-  const text = readFileSync(join(root, rel), 'utf8').replace(/\r\n/g, '\n');
+  const text = readFileSync(findTask(root, rel), 'utf8').replace(/\r\n/g, '\n');
   const head = header(text);
   return {
     title: /^# (.*)$/m.exec(head)?.[1].trim() ?? null,
     status: settingValue(head, 'status') ?? null,
     stage: settingValue(head, 'stage') ?? null,
+    reason: new RegExp(`^${ICON_PREFIX}paused:[ \\t]*(.*)$`, 'm').exec(head)?.[1].trim() ?? null,
     named: namedWorktree(head),
     goal: unquoted(sectionsText(text, ['Goal']).trim()).trim(),
   };
@@ -1384,13 +1409,14 @@ const listWorktrees = () =>
     ([, path, rest]) => ({ path: resolve(path), branch: /^branch refs\/heads\/(.+)$/m.exec(rest)?.[1] ?? null }),
   );
 
-/** A move copies; the source stays, marked so no listing offers it again. */
+/** A move copies; the source is kept, marked so no listing offers it again. */
 function markMoved(file, to) {
   const status = new RegExp(`^(${ICON_PREFIX})status:.*$`, 'm');
   writeFileAtomic(
     file,
     readFileSync(file, 'utf8').replace(status, (_, icon) => `${icon}status: moved\nmoved to: ${linePath(to)}`),
   );
+  completeClosed(file);
 }
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -1412,10 +1438,15 @@ const stubBase = (title) => {
     .replace(/[\\/:*?"<>|]/g, '-')}`;
 };
 
-/** Write `tasks/<base>.md`, adding `-2`, `-3`... on a name collision; returns the path relative to `dir`. */
+/**
+ * Write `tasks/<base>.md`, adding `-2`, `-3`... when a task file of that name is there or paused or completed; returns
+ * the path relative to `dir`.
+ */
 function writeUnique(dir, base, text) {
   for (let n = 1; ; n++) {
-    const rel = `tasks/${base}${n === 1 ? '' : `-${n}`}.md`;
+    const name = `${base}${n === 1 ? '' : `-${n}`}.md`;
+    if ([PAUSED_TASKS, COMPLETED_TASKS].some((folder) => existsSync(join(dir, folder, name)))) continue;
+    const rel = `tasks/${name}`;
     try {
       writeFileSync(join(dir, rel), text, { flag: 'wx' });
       return rel;
@@ -1598,6 +1629,230 @@ function clearWaits(state) {
   delete state.setAside;
 }
 
+/** Moves a closed task file to tasks/completed/; a file of its name there is never overwritten. */
+function complete(dir, file) {
+  const to = join(dir, COMPLETED_TASKS, basename(file));
+  if (existsSync(to)) warn(`loopwright: ${to} exists, so ${file} stays where it is`);
+  else moveTask(file, to);
+}
+
+/** A task file just closed moves at once, except the task in progress of its worktree, which moves at done. */
+function completeClosed(file) {
+  const tasks = basename(dirname(file)) === 'paused' ? dirname(dirname(file)) : dirname(file);
+  const root = dirname(tasks);
+  if (basename(tasks) !== 'tasks' || basename(root) !== '.loopwright') return;
+  const state = readState(root, worktreeId(dirname(root)));
+  if (!state || resolve(root, state.task) !== file) complete(root, file);
+}
+
+/** Completes the closed files that still lie directly in tasks/. */
+function sweepClosed(dir) {
+  for (const name of readdirSync(join(dir, 'tasks')).filter((n) => n.endsWith('.md'))) {
+    let status;
+    try {
+      status = readTask(dir, `tasks/${name}`).status;
+    } catch {
+      continue; // one unreadable file does not block the command
+    }
+    if (CLOSED.includes(status)) complete(dir, join(dir, 'tasks', name));
+  }
+}
+
+/** Deletes the saved `kinds` of a task, and its folder under saved/ once that is empty. */
+function dropSaved(dir, task, kinds) {
+  for (const kind of kinds) rmSync(savedFile(dir, task, kind), { force: true });
+  const folder = dirname(savedFile(dir, task, 'state'));
+  if (existsSync(folder) && !readdirSync(folder).length) rmdirSync(folder);
+}
+
+/**
+ * The uncommitted changes of the checkout at `top`, as `git status` shows them: `{ path, line, submodule }`. A
+ * submodule's changed and untracked files are listed by their own path; ignored files and untracked nested git repos
+ * are none.
+ */
+function uncommitted(top, prefix = '') {
+  const status = ['status', '--porcelain=v2', '-z', '-uall', '--no-renames', '--ignore-submodules=none'];
+  return (
+    git(top, status)
+      .split('\0')
+      // A line that starts with # is a header of git's, such as the number of stashes with `status.showStash`.
+      .filter((line) => line && !line.startsWith('#'))
+      .flatMap((line) => {
+        // The path ends the line and may hold spaces; this many fields stand before it, by the kind of the line.
+        const fields = line.split(' ');
+        const [kind, xy, sub] = fields;
+        const path = fields.slice({ '?': 1, 1: 8, u: 10 }[kind]).join(' ');
+        // git lists an untracked folder as such, with a slash, only when it is a repository of its own.
+        if (kind === '?') return path.endsWith('/') ? [] : [{ path: prefix + path, line }];
+        if (sub[0] !== 'S') return [{ path: prefix + path, line }];
+        const dirty = sub[2] !== '.' || sub[3] !== '.';
+        const inside = dirty ? uncommitted(join(top, path), `${prefix}${path}/`) : [];
+        // The submodule itself changed too, unless only files inside it did.
+        const itself = xy !== '.M' || sub[1] === 'C';
+        return [...(itself ? [{ path: prefix + path, line }] : []), ...inside].map((c) => ({ ...c, submodule: true }));
+      })
+  );
+}
+
+/** The `paths` that are one of `others`, inside one, or a folder that one is in: both cannot be on disk. */
+const overlapping = (paths, others) =>
+  paths.filter((path) => {
+    const own = `${path.replace(/\/$/, '')}/`;
+    return others.some((other) => own.startsWith(`${other}/`) || `${other}/`.startsWith(own));
+  });
+
+const stashIds = () => gitOut(['stash', 'list', '--format=%H']).split('\n').filter(Boolean);
+
+/** Stashes the changed and untracked files; the id of the new stash, undefined when git saved none. */
+function pushStash(message) {
+  const [before] = stashIds();
+  gitOut(['stash', 'push', '-q', '--include-untracked', '-m', message]);
+  const [newest] = stashIds();
+  return newest === before ? undefined : newest;
+}
+
+/** Lock paths are lower-cased on win32 (repoRelative), git prints the tracked case. */
+const foldCase = (path) => (process.platform === 'win32' ? path.toLowerCase() : path);
+
+/** git may write other line endings than a lock was taken from (core.autocrlf), which would read as a changed test. */
+function restoreLineEndings(top, written, lockedTests) {
+  const locks = new Map(lockedTests.map((l) => [foldCase(l.path), l.sha256]));
+  const statOf = checkoutStat(top);
+  for (const path of written) {
+    const sha256 = locks.get(foldCase(path));
+    const abs = resolve(top, path);
+    if (!sha256 || !statOf(path)?.isFile() || sha256File(abs) === sha256) continue;
+    // latin1 keeps every byte as it is.
+    const lf = readFileSync(abs, 'latin1').replaceAll('\r\n', '\n');
+    const locked = [lf, lf.replaceAll('\n', '\r\n')].find(
+      (text) => createHash('sha256').update(text, 'latin1').digest('hex') === sha256,
+    );
+    if (locked !== undefined) writeFileSync(abs, locked, 'latin1');
+  }
+}
+
+/**
+ * Puts the stash of a pause back and drops it: all of it, or nothing and the stash stays. The result is worked out in
+ * git's storage and in a copy of the index first, because `git stash apply` can stop halfway.
+ */
+function restoreStash(top, id, lockedTests) {
+  const at = stashIds().indexOf(id);
+  if (at === -1) {
+    warn(`loopwright: the stash of the pause (${id}) is no longer in git stash list, so nothing is put back`);
+    return undefined;
+  }
+  const keep = (why, first = '', list = []) => {
+    const message = `loopwright: ${why}, so it is kept; ${first}apply it by hand with: git stash apply --index ${id}`;
+    warn([message, ...list].join('\n'));
+    return { kept: id };
+  };
+  const misfit = 'git cannot apply the stash of the pause cleanly';
+  const files = (...args) => git(top, args).split('\0').filter(Boolean);
+  const indexFile = git(top, ['rev-parse', '--path-format=absolute', '--git-path', 'index']);
+  // Next to the index, so that the finished index can be moved over it.
+  const work = mkdtempSync(`${indexFile}-loopwright-`);
+  const onIndex = (name, args, env) => git(top, args, { ...env, GIT_INDEX_FILE: join(work, name) });
+  try {
+    let current, merged;
+    try {
+      git(top, ['update-index', '-q', '--refresh']);
+      current = git(top, ['write-tree']);
+      // Nothing ever points to this commit; the name is for a repository where git knows none, which commit-tree needs.
+      const author = { GIT_AUTHOR_NAME: 'loopwright', GIT_AUTHOR_EMAIL: 'loopwright@localhost' };
+      const committer = { GIT_COMMITTER_NAME: 'loopwright', GIT_COMMITTER_EMAIL: 'loopwright@localhost' };
+      const ours = git(top, ['commit-tree', current, '-p', `${id}^1`, '-m', 'index'], { ...author, ...committer });
+      merged = git(top, ['merge-tree', '--write-tree', ours, id]);
+      // The staged part, the way `git stash apply --index` stages it.
+      const patch = join(work, 'patch');
+      git(top, ['diff-tree', '-p', '--binary', `--output=${patch}`, `${id}^1`, `${id}^2`]);
+      cpSync(indexFile, join(work, 'staged'), { preserveTimestamps: true });
+      onIndex('staged', ['apply', '--cached', '--allow-empty', '--whitespace=nowarn', patch]);
+    } catch (e) {
+      // An older git does not know `merge-tree --write-tree` and prints its usage instead.
+      return keep(e.status === 129 ? 'putting the stash of the pause back needs git 2.38 or later' : misfit);
+    }
+    // git holds a stash's untracked files in a third parent.
+    const others = refExists(`${id}^3`) ? files('ls-tree', '-r', '-z', '--name-only', `${id}^3`) : [];
+    const writes = [...files('diff-tree', '-r', '-z', '--name-only', '--no-renames', current, merged), ...others];
+    // Ignored files included: git overwrites those without a word.
+    const inTheWay = overlapping(files('ls-files', '-z', '--others'), writes);
+    if (inTheWay.length)
+      return keep(
+        'the stash of the pause would overwrite files that git does not track',
+        'move them away, then ',
+        inTheWay,
+      );
+    // git takes a deletion that is not staged for a clean file and would write it back.
+    const unstaged = files('diff-files', '--name-only', '-z');
+    const taken = overlapping(others, files('ls-tree', '-r', '-z', '--name-only', merged));
+    if (taken.length || overlapping(unstaged, writes).length) return keep(misfit);
+    // `ls-files` lists no empty folder, and `checkout-index` writes no file over one.
+    const statOf = checkoutStat(top);
+    const empty = others.filter(
+      (path) =>
+        statOf(path)?.isDirectory() &&
+        readdirSync(join(top, path), { recursive: true, withFileTypes: true }).every((e) => e.isDirectory()),
+    );
+    if (empty.length)
+      return keep('the stash of the pause has a file where an empty folder is', 'remove the folder, then ', empty);
+    try {
+      // git succeeds although it writes no file marked skip-worktree. Which files of the result a sparse checkout marks
+      // only a run with `-u` shows, so that one writes into a scratch folder.
+      let marks = files('ls-files', '-z', '-t');
+      if (git(top, ['config', '--type=bool', '--default=false', 'core.sparseCheckout']) === 'true') {
+        cpSync(indexFile, join(work, 'result'), { preserveTimestamps: true });
+        mkdirSync(join(work, 'tree'));
+        onIndex('result', ['read-tree', '-m', '-u', current, merged], { GIT_WORK_TREE: join(work, 'tree') });
+        marks = marks.concat(onIndex('result', ['ls-files', '-z', '-t']).split('\0'));
+      }
+      const skipped = new Set(marks);
+      // Also what is only staged: applying it marks a file that is left out as deleted from the folder.
+      const staged = files('diff-tree', '-r', '-z', '--name-only', '--no-renames', `${id}^1`, `${id}^2`);
+      const left = [...new Set([...writes, ...staged])].filter((path) => skipped.has(`S ${path}`));
+      if (left.length)
+        return keep(
+          'the stash of the pause changes files that the sparse checkout leaves out',
+          'add them to it, then ',
+          left,
+        );
+      git(top, ['read-tree', '-m', '-u', current, merged]);
+      renameSync(join(work, 'staged'), indexFile);
+      if (others.length) {
+        onIndex('untracked', ['read-tree', `${id}^3`]);
+        onIndex('untracked', ['checkout-index', '-a']);
+      }
+    } catch (e) {
+      const cause = (e.stderr || e.message).trim();
+      return keep(`writing the stash of the pause failed and nothing is undone (${cause})`, 'check the folder, then ');
+    }
+    restoreLineEndings(top, writes, lockedTests);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  gitOut(['stash', 'drop', '-q', `stash@{${at}}`]);
+  return 'applied';
+}
+
+const currentBranch = () => gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
+
+/**
+ * Sets the task of `state` aside: its header says why, its state is saved next to its saved texts, and its task file
+ * and task folder move to tasks/paused/, which leaves the folder without an active task. Returns where it is now.
+ */
+function pauseTask(dir, id, state, reason, stashChanges) {
+  const file = resolve(dir, state.task);
+  const paused = `${PAUSED_TASKS}/${basename(file)}`;
+  if (existsSync(join(dir, paused))) fail(`loopwright: pause: ${paused} already exists`);
+  // Before anything is written, so a stash that git refuses leaves the task as it was.
+  if (stashChanges) state.stash = pushStash(`loopwright: paused ${state.task}`);
+  state.pausedAt = { branch: currentBranch(), head: gitOut(['rev-parse', 'HEAD']) };
+  editTask(file, (t) => setSetting(setSetting(t, 'status', 'paused'), 'paused', reason));
+  writeSaved(dir, state.task, 'state', state);
+  moveTask(file, join(dir, paused));
+  unlinkSync(statePath(dir, id));
+  return paused;
+}
+
 /** An approved edit of a locked test ends when the task moves to another stage. */
 function moveStage(state, name) {
   if (name !== state.stage) for (const l of state.lockedTests ?? []) delete l.approved;
@@ -1631,8 +1886,6 @@ function pulledLockedTests(state, from, to) {
   });
   if (!stale.length) return undefined;
   try {
-    // Lock paths are lower-cased on win32 (repoRelative), git prints the tracked case.
-    const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
     const lines = (args) => gitOut(args).split('\n').filter(Boolean);
     const upstream = ['@{u}', 'origin/HEAD'].find(refExists);
     const made = new Set(state.madeCommits);
@@ -1645,7 +1898,7 @@ function pulledLockedTests(state, from, to) {
       gitOut(['-c', 'core.quotePath=false', ...args])
         .split('\0')
         .filter(Boolean)
-        .map(fold);
+        .map(foldCase);
     // `--cc` lists a merge commit's own edits (conflict resolutions) only, never what its second parent brings in:
     // the commits that merge brought are listed on their own. `-m` would list every file the mainline changed since
     // the merged branch forked, from before the base too. A file the pulled commits changed and then reverted is
@@ -1654,7 +1907,7 @@ function pulledLockedTests(state, from, to) {
       commits.length ? names(['log', '--cc', '--no-walk', '--name-only', '--format=', '-z', ...commits]) : [],
     );
     const net = new Set(names(['diff', '--name-only', '-z', from, to]));
-    return stale.filter((l) => touched.has(fold(l.path)) && net.has(fold(l.path))).map((l) => l.path);
+    return stale.filter((l) => touched.has(foldCase(l.path)) && net.has(foldCase(l.path))).map((l) => l.path);
   } catch (err) {
     process.stderr.write(`loopwright: cannot diff the previous base (${err.message.split('\n')[0]}); no pulledLocks\n`);
     return undefined;
@@ -1666,6 +1919,14 @@ const keptHead = (state, to) =>
   state.answeredHead && isAncestor(state.baseCommit, state.answeredHead) && isAncestor(state.answeredHead, to)
     ? state.answeredHead
     : undefined;
+
+/** Moves the base commit to `head`; the locked tests that the commits it moves over changed count as pulled. */
+function moveBase(state, head) {
+  const files = pulledLockedTests(state, state.baseCommit, head);
+  state.pulledSnapshot = files?.length ? files : undefined;
+  state.baseMovedAt = state.history.length;
+  state.baseCommit = head;
+}
 
 /**
  * HEAD past the base with at least one commit already on the upstream branch (else origin/HEAD) that the state tool
@@ -1705,9 +1966,9 @@ function movedHead(state) {
 }
 
 /** How many commits the task already has since its base, so a later pull is known to sit on top of them. */
-function ownCommits(state) {
+function ownCommits(state, head = 'HEAD') {
   try {
-    return Number(gitOut(['rev-list', '--count', `${state.baseCommit}..HEAD`])) || undefined;
+    return Number(gitOut(['rev-list', '--count', `${state.baseCommit}..${head}`])) || undefined;
   } catch {
     return undefined;
   }
@@ -1745,9 +2006,19 @@ try {
       // Without a path the title comes on stdin and the state tool names the file.
       // An existing task file never reads stdin, so an open stdin cannot hold the call.
       const own = loopwrightPath(cwd);
-      const exists = Boolean(task && own && existsSync(join(own, task)));
-      const header = exists ? readFileSync(join(own, task), 'utf8').split(/^## /m)[0] : '';
+      const found = task && own ? findTask(own, task) : undefined;
+      const exists = Boolean(found && existsSync(found));
+      if (exists && dirname(found) === join(own, PAUSED_TASKS))
+        fail(`loopwright: start: ${task} is paused; continue it with lw.mjs continue ${task}`);
+      const completed = exists && dirname(found) === join(own, COMPLETED_TASKS);
+      if (completed) {
+        const to = join(own, 'tasks', basename(found));
+        const taken = [to, folderOf(to)].find((path) => existsSync(path));
+        if (taken) fail(`loopwright: start: ${relative(own, taken)} already exists`);
+      }
+      const header = exists ? readFileSync(found, 'utf8').split(/^## /m)[0] : '';
       const proposed = settingValue(header, 'status') === 'proposed';
+      const closed = CLOSED.includes(settingValue(header, 'status'));
       if (exists)
         refuseUnused(cmd, [
           ...(kindGiven !== undefined ? ['--kind'] : []),
@@ -1766,17 +2037,32 @@ try {
       const { dir, id } = ctx(true);
       const prior = readState(dir, id);
       if (!force && prior) fail('loopwright: task already active (run lw.mjs done first, or start --force)');
+      // However its path is spelled, the file it names tells whether this start is for the same task.
+      const isPriorTask = (path) => realpathLoose(resolve(dir, prior.task)) === realpathLoose(resolve(dir, path));
+      if (prior && codexReviewRuns(prior) && !(task && isPriorTask(task)))
+        fail(
+          `loopwright: start: a background review of ${prior.task} runs; start another task once that review has finished`,
+        );
       const baseCommit = gitOut(['rev-parse', base]);
       const worktree = gitTopLevel(cwd);
-      const branch = gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
+      const branch = currentBranch();
       const fill = { profile, worktree: `${linePath(worktree)} (branch ${branch})`, base: baseCommit };
       if (!task) task = writeUnique(dir, stubBase(titled), fillTask(skeleton(titled, kind), fill));
-      const baseMoved = prior?.baseCommit !== baseCommit;
+      else if (completed) {
+        // A completed task that is started again is worked on, so it goes back to tasks/.
+        task = `tasks/${basename(found)}`;
+        moveTask(found, join(dir, task));
+      }
+      const same = prior && isPriorTask(task);
+      if (same) task = prior.task;
+      // Only a restart of the same task takes over its records.
+      const kept = same ? prior : undefined;
+      const baseMoved = kept?.baseCommit !== baseCommit;
       // Locked tests out of step with their lock now that the base moves, that the commits it moves over touched:
       // the pull's files, fixed here so a later edit of a test that matched its lock is never taken for a pull.
       const pulledSnapshot = baseMoved
-        ? prior?.baseCommit && pulledLockedTests(prior, prior.baseCommit, baseCommit)
-        : prior?.pulledSnapshot;
+        ? kept?.baseCommit && pulledLockedTests(kept, kept.baseCommit, baseCommit)
+        : kept?.pulledSnapshot;
       const state = {
         version: 1,
         task,
@@ -1785,21 +2071,21 @@ try {
         // The locked tests a pull changed, and where in the history the base moved, so a re-lock after it counts
         // as handled; both kept across restarts that leave the base alone.
         pulledSnapshot: pulledSnapshot?.length ? pulledSnapshot : undefined,
-        baseMovedAt: baseMoved ? (prior?.history?.length ?? 0) : prior.baseMovedAt,
-        answeredHead: prior?.answeredHead,
-        madeCommits: prior?.madeCommits,
+        baseMovedAt: baseMoved ? (kept?.history?.length ?? 0) : kept.baseMovedAt,
+        answeredHead: kept?.answeredHead,
+        madeCommits: kept?.madeCommits,
         worktree,
         branch,
         // A forced restart keeps the audit trail and the lock records, so a locked test edited
         // during Build cannot be re-baselined unnoticed.
-        lockedTests: Array.isArray(prior?.lockedTests)
-          ? prior.lockedTests.map(({ path, sha256 }) => ({ path, sha256 }))
+        lockedTests: Array.isArray(kept?.lockedTests)
+          ? kept.lockedTests.map(({ path, sha256 }) => ({ path, sha256 }))
           : [],
         verdict: null,
         stopBlocks: 0,
-        newEntries: prior?.task === task ? prior.newEntries : undefined,
-        sessions: prior?.task === task ? prior.sessions : [],
-        history: Array.isArray(prior?.history) ? prior.history : [],
+        newEntries: kept?.newEntries,
+        sessions: kept ? kept.sessions : [],
+        history: Array.isArray(kept?.history) ? kept.history : [],
       };
       joinSession(state);
       note(state, 'start', force ? '--force' : task, { task });
@@ -1809,9 +2095,27 @@ try {
       const title = existsSync(file) ? '' : (given[0] ?? '');
       if (title) writeFileAtomic(file, fillTask(skeleton(title, kind), fill));
       else if (proposed) rewriteTask(file, (t) => fillTask(t, fill));
-      else if (force) setHeader(file, 'base commit', baseCommit);
+      else {
+        // `done` alone leaves the header of the task it completes active, so the status does not tell.
+        const startedAgain = closed || completed;
+        // A dropped stub has no base commit line yet, which setHeader would not add.
+        if (startedAgain)
+          rewriteTask(file, (t) =>
+            setSetting(setSetting(setSetting(t, 'status', 'active'), 'stage', 'plan'), 'base commit', baseCommit),
+          );
+        else if (force) setHeader(file, 'base commit', baseCommit);
+      }
+      // A forced start of another task pauses the old one; a closed one is completed below instead.
+      if (prior && !same) {
+        if (!existsSync(resolve(dir, prior.task))) warn(`loopwright: ${prior.task} is missing, so it is not paused`);
+        else if (!CLOSED.includes(readTask(dir, prior.task).status)) {
+          const newTitle = existsSync(file) ? readTask(dir, task).title : null;
+          pauseTask(dir, id, prior, `replaced by ${newTitle || basename(task, '.md')}`);
+        }
+      }
+      sweepClosed(dir);
       writeState(dir, id, state);
-      if (title || proposed || titled) refreshTaskFile(file, state);
+      if (title || proposed || titled || closed || completed) refreshTaskFile(file, state);
       outState(state, { baseCommit, worktree, branch });
       break;
     }
@@ -1829,6 +2133,7 @@ try {
       if (!unset && known && !known.includes(value))
         fail(`loopwright: set: unknown ${key} '${value}' (allowed: ${known.join(', ')})`);
       editTask(file, (t) => setSetting(t, key, unset ? null : value));
+      if (key === 'status' && CLOSED.includes(value)) completeClosed(file);
       break;
     }
     case 'add': {
@@ -2113,10 +2418,28 @@ try {
         state.baseMovedAt = state.history.length;
       }
       state.answeredHead = head;
-      note(state, 'keep-base', state.answeredHead);
-      state.history.at(-1).reason = reason;
+      noteBeforeAnswer(state, 'keep-base', state.answeredHead, { reason });
       writeState(dir, id, state);
       out({ answeredHead: state.answeredHead });
+      break;
+    }
+    case 'move-base': {
+      // Leaves the commits since the base commit out of the review. A forced restart would drop the open questions.
+      const reason = flag(rest, '--reason')?.trim();
+      if (!reason) fail('loopwright: move-base requires --reason <text>');
+      refuseUnused(cmd, rest);
+      const { dir, id, state } = requireState();
+      const baseMoved = { from: state.baseCommit, to: gitOut(['rev-parse', 'HEAD']) };
+      moveBase(state, baseMoved.to);
+      // A change review from the old snapshot would show the work just left out, so the next review is a full one. The
+      // verdict stays: its fingerprint tells Done whether the change still is the reviewed one.
+      delete state.reviewed;
+      noteBeforeAnswer(state, 'move-base', baseMoved.to, { reason });
+      writeState(dir, id, state);
+      const file = join(dir, state.task);
+      headerResult([setHeader(file, 'base commit', baseMoved.to)]);
+      refreshTaskFile(file, state);
+      outState(state, { baseMoved });
       break;
     }
     case 'conversation': {
@@ -2185,7 +2508,7 @@ try {
       // Kept by full id so that, once pushed, these are never taken for pulled commits.
       (state.madeCommits ??= []).push(head);
       const commit = head.slice(0, 7);
-      note(state, 'commit', commit, skipHooks ? { skippedHooks: true } : undefined);
+      noteBeforeAnswer(state, 'commit', commit, skipHooks ? { skippedHooks: true } : undefined);
       writeState(dir, id, state);
       dropAnswers(dir, state);
       process.stdout.write(`committed ${commit}\n`);
@@ -2199,7 +2522,7 @@ try {
       if (refExists(`refs/heads/${name}`)) fail(`loopwright: branch: ${name} already exists; give another name`);
       gitOut(['switch', '-c', name]);
       state.branch = name;
-      note(state, 'branch', name);
+      noteBeforeAnswer(state, 'branch', name);
       writeState(dir, id, state);
       headerResult([setHeader(join(dir, state.task), 'worktree', `${linePath(gitTopLevel(cwd))} (branch ${name})`)]);
       process.stdout.write(`switched to ${name}\n`);
@@ -2330,6 +2653,149 @@ try {
       outState(state);
       break;
     }
+    case 'pause': {
+      const stash = rest.includes('--stash');
+      if (stash) rest.splice(rest.indexOf('--stash'), 1);
+      const keep = rest.includes('--keep-changes');
+      if (keep) rest.splice(rest.indexOf('--keep-changes'), 1);
+      refuseUnused(cmd, [...rest.slice(1), ...(stash && keep ? ['--keep-changes'] : [])]);
+      // The reason is one line of the task file header.
+      const reason = (rest[0] ?? '').replace(/\s+/g, ' ').trim();
+      refuseFlagWord(cmd, reason);
+      if (!reason) fail('loopwright: usage: pause "<reason>" [--stash | --keep-changes]');
+      const { dir, id, state } = requireState();
+      if (codexReviewRuns(state))
+        fail('loopwright: pause: a background review of this task runs; pause it once that review has finished');
+      const changes = keep ? [] : uncommitted(gitTopLevel(cwd));
+      if (stash && changes.some((c) => c.submodule))
+        fail(
+          'loopwright: pause: --stash cannot stash the changes of a submodule, so nothing changed; commit them or use --keep-changes',
+        );
+      // Stashing an install that was never committed would take lw.mjs away, and `continue` with it.
+      const manifest = join(mainLoopwrightPath(cwd), 'manifest.json');
+      const installed = stash && existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).files : [];
+      const own = changes.filter((c) => installed.some((f) => f.path === c.path));
+      if (own.length)
+        fail(
+          `loopwright: pause: --stash would stash loopwright's own files, so nothing changed; commit them or use --keep-changes:\n${own.map((c) => c.path).join('\n')}`,
+        );
+      // To put a tracked file back, git deletes what is in its way, also what the stash does not hold (ignored files,
+      // nested git repos).
+      const saved = new Set(changes.map((c) => c.path));
+      const unsaved = stash
+        ? git(gitTopLevel(cwd), ['ls-files', '-z', '--others'])
+            .split('\0')
+            .filter((path) => path && !saved.has(path))
+        : [];
+      const lost = overlapping(unsaved, [...saved]);
+      if (lost.length)
+        fail(
+          `loopwright: pause: --stash would delete files that the stash cannot hold, so nothing changed; move them away or use --keep-changes:\n${lost.join('\n')}`,
+        );
+      if (!stash && changes.length) {
+        // The question how to shelve them is about this task, so the session now works on it: only then does
+        // `await-user --aside` keep an open question, which the saved answer would else mark as answered.
+        if (shellSessions().length) {
+          joinSession(state);
+          writeState(dir, id, state);
+        }
+        fail(
+          `loopwright: pause: uncommitted changes, so nothing changed:\n${changes.map((c) => c.path).join('\n')}\nRun it again with --stash (continue puts them back) or --keep-changes (they stay in the folder).`,
+        );
+      }
+      const paused = pauseTask(dir, id, state, reason, changes.length > 0);
+      sweepClosed(dir);
+      out({ paused, stage: state.stage, reason, stash: state.stash });
+      break;
+    }
+    case 'continue': {
+      const [task] = rest;
+      refuseUnused(cmd, rest.slice(1));
+      if (!task) fail('loopwright: usage: continue <task>');
+      const { dir, id } = ctx();
+      const active = readState(dir, id);
+      if (active) fail(`loopwright: continue: ${active.task} is active in this folder; finish or pause it first`);
+      const file = findTask(dir, task);
+      if (dirname(file) !== join(dir, PAUSED_TASKS) || !existsSync(file))
+        fail(`loopwright: continue: ${task} is not a paused task`);
+      const name = basename(file);
+      const to = join(dir, 'tasks', name);
+      if (existsSync(to)) fail(`loopwright: continue: tasks/${name} already exists`);
+      let state;
+      try {
+        state = readSaved(dir, name, 'state');
+      } catch {
+        // Damaged: refused like a missing one.
+      }
+      const usable =
+        STAGES.includes(state?.stage) &&
+        Array.isArray(state.lockedTests) &&
+        state.lockedTests.every((l) => l?.path) &&
+        Array.isArray(state.history) &&
+        state.history.every((e) => e?.event) &&
+        state.baseCommit &&
+        state.pausedAt;
+      if (!usable)
+        fail(
+          `loopwright: continue: the saved state of ${task} is missing or damaged (${relative(dir, savedFile(dir, name, 'state'))})`,
+        );
+      const { pausedAt, stash } = state;
+      delete state.pausedAt;
+      delete state.stash;
+      // Read before the task file moves, so a git error leaves the task paused.
+      const branch = currentBranch();
+      const head = gitOut(['rev-parse', 'HEAD']);
+      // A rebase and then git gc can remove the commit of the pause.
+      const newCommits = refExists(pausedAt.head)
+        ? gitOut(['log', '--format=%h %s', `${pausedAt.head}..HEAD`])
+            .split('\n')
+            .filter(Boolean)
+        : undefined;
+      moveTask(file, to);
+      state.task = `tasks/${name}`;
+      // Only a first Plan has nothing built on the old base commit.
+      const firstPlan = state.stage === 'plan' && !buildBegan(state);
+      const baseMoved =
+        firstPlan && ![pausedAt.head, state.baseCommit].includes(head)
+          ? { from: state.baseCommit, to: head }
+          : undefined;
+      const branchChanged = branch === pausedAt.branch ? undefined : { from: pausedAt.branch, to: branch };
+      // Leaving the other work out moves the base commit to HEAD, which would also drop what the task had committed.
+      const canLeaveOut =
+        !baseMoved &&
+        newCommits &&
+        (branchChanged || newCommits.length) &&
+        refExists(state.baseCommit) &&
+        !ownCommits(state, pausedAt.head);
+      if (baseMoved) moveBase(state, head);
+      // A goal intake or a background review belonged to the session that paused; a question either of them
+      // interrupted is the open one.
+      const waits = [...setAsideWaits(state), state]
+        .filter((w) => w.awaitingUser && ![GOAL_INTAKE_WAIT, CODEX_REVIEW_WAIT].includes(w.awaitingUser))
+        .map(({ awaitingUser, question, answered }) => ({ awaitingUser, question, answered }));
+      clearWaits(state);
+      Object.assign(state, waits.pop());
+      if (waits.length) state.setAside = waits;
+      state.sessions = [];
+      joinSession(state);
+      writeState(dir, id, state);
+      dropSaved(dir, state.task, ['state']);
+      editTask(to, (t) => setSetting(setSetting(t, 'status', 'active'), 'paused', null));
+      if (baseMoved) headerResult([setHeader(to, 'base commit', head)]);
+      sweepClosed(dir);
+      if (!newCommits)
+        warn(
+          `loopwright: continue: the commit of the pause (${pausedAt.head}) is no longer in the repository, so the new commits cannot be listed`,
+        );
+      outState(state, {
+        stash: stash && restoreStash(gitTopLevel(cwd), stash, state.lockedTests),
+        branchChanged,
+        newCommits: newCommits?.length ? newCommits : undefined,
+        baseMoved,
+        canLeaveOut: canLeaveOut || undefined,
+      });
+      break;
+    }
     case 'tasks': {
       // Read-only: lists what is open in every worktree. Never creates a .loopwright/ or touches a task.
       refuseUnused(cmd, rest);
@@ -2338,7 +2804,7 @@ try {
       const trees = listWorktrees();
       const [main] = trees;
       const live = trees.filter((t) => t !== main && existsSync(t.path));
-      const result = { inProgress: [], proposed: [], olderLayout: [], worktreeGone: [], unreadable: [] };
+      const result = { inProgress: [], paused: [], proposed: [], olderLayout: [], worktreeGone: [], unreadable: [] };
       const entry = (wt, branch, task, t) => ({
         worktree: wt,
         branch,
@@ -2353,15 +2819,20 @@ try {
         const root = join(wt.path, '.loopwright');
         let names = [];
         try {
-          if (existsSync(join(root, 'tasks')))
-            names = readdirSync(join(root, 'tasks')).filter((n) => n.endsWith('.md'));
-          else if (!existsSync(wt.path)) throw new Error('folder missing');
+          if (!existsSync(wt.path)) throw new Error('folder missing');
+          names = ['tasks', PAUSED_TASKS].flatMap((folder) =>
+            existsSync(join(root, folder))
+              ? readdirSync(join(root, folder))
+                  .filter((n) => n.endsWith('.md'))
+                  .sort()
+                  .map((n) => `${folder}/${n}`)
+              : [],
+          );
         } catch (err) {
           result.unreadable.push({ worktree: wt.path, branch: wt.branch, reason: err.message });
           continue;
         }
-        for (const name of names.sort()) {
-          const task = `tasks/${name}`;
+        for (const task of names) {
           let t;
           try {
             t = readTask(root, task);
@@ -2369,6 +2840,10 @@ try {
             continue; // one unreadable file does not hide the rest
           }
           if (CLOSED.includes(t.status)) continue;
+          if (dirname(task) === PAUSED_TASKS) {
+            result.paused.push({ ...entry(wt.path, wt.branch, task, t), reason: t.reason });
+            continue;
+          }
           if (t.status === 'proposed') {
             result.proposed.push(entry(wt.path, wt.branch, task, t));
             continue;
@@ -2645,9 +3120,9 @@ try {
       break;
     }
     case 'show': {
-      if (!rest.length) fail('loopwright: usage: show <id>…');
-      const { dir, state } = requireState();
-      const text = withoutLockIcons(readTaskText(join(dir, state.task)));
+      const file = writerTarget('show', rest);
+      if (!rest.length) fail('loopwright: usage: show <id>… [--file <path>]');
+      const text = withoutLockIcons(readTaskText(file));
       const found = rest.flatMap((id) => {
         const kind = /^(D|A|AC|S|W|R|U)\d+$/.exec(id)?.[1];
         const entries = kind ? entriesOf(text, ID_SECTIONS[kind], id) : [];
@@ -2894,16 +3369,17 @@ try {
       note(state, 'done', state.task);
       writeState(dir, id, state);
       refreshTaskFile(join(dir, state.task), state);
-      for (const kind of SAVED_KINDS) rmSync(savedFile(dir, state.task, kind), { force: true });
-      const savedFolder = dirname(savedFile(dir, state.task, 'note'));
-      if (existsSync(savedFolder) && !readdirSync(savedFolder).length) rmdirSync(savedFolder);
+      dropSaved(dir, state.task, SAVED_KINDS);
       unlinkSync(statePath(dir, id));
+      const file = resolve(dir, state.task);
+      if (existsSync(file)) complete(dir, file);
+      sweepClosed(dir);
       outState(state);
       break;
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|move-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|pause|continue|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');

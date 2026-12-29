@@ -88,6 +88,8 @@ describe.each([true, false])('worktree --stub and carry with a stub in the new l
   }
 
   const movedStatus = /status: moved/;
+  const movedSource = (root: string, stub: string) =>
+    readFileSync(join(root, '.loopwright', stub.replace('tasks/', 'tasks/completed/')), 'utf8');
 
   it('worktree --stub copies the stub to the new worktree and marks the source moved', () => {
     const repo = makeRepo();
@@ -97,7 +99,7 @@ describe.each([true, false])('worktree --stub and carry with a stub in the new l
     const out = JSON.parse(r.stdout) as { worktree: string; stub: string };
     const copy = readFileSync(join(out.worktree, '.loopwright', out.stub), 'utf8');
     expect(copy).toMatch(/status: proposed/);
-    expect(readFileSync(join(repo, '.loopwright', stub), 'utf8')).toMatch(movedStatus);
+    expect(movedSource(repo, stub)).toMatch(movedStatus);
     expect(proposedOf(repo)).toEqual([]);
   });
 
@@ -109,7 +111,7 @@ describe.each([true, false])('worktree --stub and carry with a stub in the new l
     const first = runLw(wt, ['carry']);
     expect(first.code, first.stderr).toBe(0);
     expect(JSON.parse(first.stdout).carried).toHaveLength(1);
-    expect(readFileSync(join(wt, '.loopwright', stub), 'utf8')).toMatch(movedStatus);
+    expect(movedSource(wt, stub)).toMatch(movedStatus);
     expect(readdirSync(join(repo, '.loopwright/tasks'))).toHaveLength(1);
     expect(JSON.parse(runLw(wt, ['carry']).stdout).carried).toEqual([]);
     expect(proposedOf(repo)).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import {
@@ -115,7 +115,13 @@ it('a task whose state file is made again from the task file counts and goes on 
   built(run, 'S2');
   reviewed(run, 'fail', 'S2', ...FIRST_FAIL);
   for (const repo of [folder, oneFile]) rmSync(join(repo, '.loopwright/state'), { recursive: true });
+  // The closed status only keeps the task in one file; `start` would take it for a closed task started again.
+  const single = join(oneFile, '.loopwright', TASK);
+  const setStatus = (from: string, to: string) =>
+    writeFileSync(single, readFileSync(single, 'utf8').replace(`status: ${from}`, `status: ${to}`));
+  setStatus('stopped', 'active');
   run(['start', TASK]);
+  setStatus('active', 'stopped');
   sameStep();
 
   run(['stage', 'build']);

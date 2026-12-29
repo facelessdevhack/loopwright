@@ -380,7 +380,7 @@ describe('adopt: copy an older-layout task and its state into this worktree', ()
   it('marks the source task file status moved with the new path and does not delete it', () => {
     const { repo, wt } = olderLayout();
     expect(runLw(wt, ['adopt', 'tasks/old-wt-task.md']).code).toBe(0);
-    const source = readFileSync(join(repo, '.loopwright/tasks/old-wt-task.md'), 'utf8');
+    const source = readFileSync(join(repo, '.loopwright/tasks/completed/old-wt-task.md'), 'utf8');
     expect(source).toMatch(/^status: moved\s*$/m);
     expect(source).not.toMatch(/^status: active\s*$/m);
     expect(source).toContain(join(wt, '.loopwright/tasks/old-wt-task.md'));

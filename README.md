@@ -93,7 +93,7 @@ The agent first restates your goal for you to confirm. Then it reads your repo a
 4. **Review**: a separate reviewer runs your checks and reports what it can prove. Problems that normal use would run into go back to Build; you pick which minor findings to fix.
 5. **Done**: the agent suggests lessons for your `AGENTS.md` and drafts the commit message. You approve each one, then the commit.
 
-Each task's goal, decisions and review log live in `.loopwright/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where loopwright waits for you.
+Each task's goal, decisions and review log live in `.loopwright/tasks/<date>-<HH-MM>-<title>.md` and the folder next to it. You can [pause a task](docs/workflow.md#pausing-a-task) and continue it later, and closed tasks move to `tasks/completed/`. [Workflow in detail](docs/workflow.md) has the charts, the path for large tasks and every point where loopwright waits for you.
 
 ### Commands
 
