@@ -67,8 +67,8 @@ const PI_TOOLS: Record<string, string> = {
 };
 
 /**
- * The fields are those of the subagent extension:
- * https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents)
+ * The fields are those of the TaskCrew extension:
+ * https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles)
  * Without a model line: the extension takes a file's model before the main session's one, so a helper started without
  * a model would run on it. `extension` is the role's protection as the agent file names it.
  */

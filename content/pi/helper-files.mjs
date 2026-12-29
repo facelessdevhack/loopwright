@@ -1,5 +1,5 @@
 // Finds the agent files a helper starts from, as the extension that starts helpers does:
-// https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents, Require Pi extensions)
+// https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles, Require Pi extensions)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
