@@ -26,7 +26,7 @@ Limits:
 - A copied or cleared conversation has a new id: it is not a working session until it continues the task.
 - A tool started from another one's shell, such as Codex inside Claude Code, records both ids, so the outer session counts as a working session too.
 
-Each verdict also records the reviewed code as a git object in the repo's object store, so the next review round can see what changed; files inside submodules and nested git repos are recorded as ordinary files under their path, and `lw.mjs review-diff --base` shows the whole change since the base commit the same way. Nothing in your working tree, index or branches changes, and if git has cleaned the object up, or the last verdict was for another scope (another slice, or the whole branch), the next round is a full review.
+Each verdict also records the reviewed code as a git object in the repo's object store, so the next review round can see what changed; files inside submodules and nested git repos are recorded as ordinary files under their path, and `lw.mjs review-diff --base` shows the whole change since the base commit the same way. Nothing in your working tree, index or branches changes, and if git has cleaned the object up, or the last verdict was for another scope (another slice, or the whole branch), the next round is a full review. The `reopen test` directly after you pick minor findings to fix, with no code edited in between, keeps that record, so the review of the fixes, after Test and Build, looks only at the changed lines. Every other go-back, to Plan or to Test, drops it, so the next review is a full one.
 
 ## Plain words in messages to you
 
