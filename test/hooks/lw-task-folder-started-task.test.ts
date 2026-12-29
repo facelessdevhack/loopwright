@@ -243,7 +243,8 @@ describe('a closed task of an older version', () => {
     lw(closed, ['done']);
     lw(closed, ['add', 'followup', '--file', TASK], 'later-work\n');
     decide(closed, 'late-choice\nreason: late-reason\n', '--file', TASK);
-    expectOneFile(closed, ...FLAT_WORK, 'later-work', '  - reason: late-reason');
+    expect(existsSync(join(closed, '.loopwright/tasks/completed/t')), 'a folder for the task').toBe(false);
+    expectParts(taskText(closed, 'tasks/completed/t.md'), [...FLAT_WORK, 'later-work', '  - reason: late-reason']);
     expectParts(pieceText(open, 'task.md'), FLAT_WORK);
   });
 });

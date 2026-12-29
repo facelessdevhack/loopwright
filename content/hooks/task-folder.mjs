@@ -1,8 +1,8 @@
 // The folder next to a task file, named after it: what the file keeps out of its own way. joinTask and splitTask map
 // between the main file with the files of its folder and the text of a task in one file (LF line endings), which every
 // edit and reader works on.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { TASK_FILE_ICONS, settingValue, writeFileAtomic } from './lib.mjs';
 import {
   CLOSED,
@@ -68,6 +68,26 @@ const RESULT = / — [^—]*: \[([\w-]+)\.md\]\([^()\s]*\)$/;
 
 /** The folder of the task file at `file`; a name without `.md` gets an ending, or the two would share one path. */
 export const folderOf = (file) => (file.endsWith('.md') ? file.slice(0, -3) : `${file}-files`);
+
+/** Where paused and closed task files are, under .loopwright/; the task in progress and the stubs are in tasks/. */
+export const PAUSED_TASKS = 'tasks/paused';
+export const COMPLETED_TASKS = 'tasks/completed';
+
+/** The file that `rel` names under the .loopwright folder `dir`: `tasks/<name>.md` also finds one that has moved. */
+export function findTask(dir, rel) {
+  const file = resolve(dir, rel);
+  if (existsSync(file) || dirname(file) !== join(dir, 'tasks')) return file;
+  const moved = [PAUSED_TASKS, COMPLETED_TASKS].map((folder) => join(dir, folder, basename(file)));
+  return moved.find((path) => existsSync(path)) ?? file;
+}
+
+/** Moves the task file at `file`, and its folder when it has one, to `to`. */
+export function moveTask(file, to) {
+  mkdirSync(dirname(to), { recursive: true });
+  // The folder first, as at a write: a stopped move leaves the main file where its links were.
+  if (existsSync(folderOf(file))) renameSync(folderOf(file), folderOf(to));
+  renameSync(file, to);
+}
 
 const decisionKey = (line) => /^- (D\d+)\b/.exec(line)?.[1];
 const criterionKey = (line) => /^- (AC\d+)\b/.exec(line)?.[1];

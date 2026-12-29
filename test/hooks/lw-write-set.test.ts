@@ -54,7 +54,7 @@ describe('set', () => {
       `# Other\n\n\`\`\`yaml\n${line('kind', 'feature')}\n${line('status', 'proposed')}\n\`\`\`\n\n## Goal\n\nx\n`,
     );
     const active = taskText(repo);
-    const after = write(repo, ['set', 'status', 'dropped', '--file', other], undefined, other);
+    const after = write(repo, ['set', 'status', 'dropped', '--file', other], undefined, 'tasks/completed/other.md');
     expect(settingsOf(after)).toContain(line('status', 'dropped'));
     expect(taskText(repo)).toBe(active);
   });

@@ -131,7 +131,8 @@ describe('the lock icon when the protection of a file is lifted', () => {
     expect(testLines(pieceText(repo, 'S1.md'))).toEqual(['- test: 🔒 test/one.test.ts']);
     expect(shown(repo)).toEqual(['- test: 🔒 test/two.test.ts']);
     runIn(repo)(['done']);
-    expect(testLines(pieceText(repo, 'S1.md'))).toEqual(['- test: test/one.test.ts']);
-    expect(shown(repo)).toEqual(['- test: test/two.test.ts']);
+    const completed = (rel: string) => testLines(taskText(repo, `tasks/completed/${rel}`));
+    expect(completed('t/S1.md')).toEqual(['- test: test/one.test.ts']);
+    expect(completed('t.md')).toEqual(['- test: test/two.test.ts']);
   });
 });

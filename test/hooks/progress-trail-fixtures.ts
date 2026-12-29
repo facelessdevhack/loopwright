@@ -18,7 +18,9 @@ export function sessionAt(repo: string) {
   const lw = (...args: string[]) => {
     const r = runLw(repo, args);
     expect(r.code, r.stderr).toBe(0);
-    return progressOf(readFileSync(file, 'utf8'));
+    // `done` moves the task file to completed/.
+    const now = args[0] === 'done' ? join(repo, '.loopwright/tasks/completed/t.md') : file;
+    return progressOf(readFileSync(now, 'utf8'));
   };
   return { repo, file, lw };
 }

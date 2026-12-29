@@ -29,7 +29,7 @@ it('adopt copies the folder of the task with the task file', () => {
   expect(taskText(wt, DETAILS)).toBe(details);
   expect(taskText(wt, other)).toBe('# First slice\n');
   expect(show(wt, 'D1')).toBe(shown);
-  expect(taskText(repo, DETAILS)).toBe(details);
+  expect(taskText(repo, DETAILS.replace('tasks/', 'tasks/completed/'))).toBe(details);
 });
 
 it.each(['Add a widget', 'Shorten README.md'])('tasks lists the task "%s" once and no file of its folder', (title) => {

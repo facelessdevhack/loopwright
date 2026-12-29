@@ -169,6 +169,8 @@ describe('worktree: name collisions', () => {
   });
 });
 
+const completed = (rel: string) => rel.replace('tasks/', 'tasks/completed/');
+
 describe('worktree --stub: starting an existing stub in a new worktree', () => {
   it('copies the stub into the new worktree and marks the source moved with the new path', () => {
     const repo = makeRepo();
@@ -181,7 +183,8 @@ describe('worktree --stub: starting an existing stub in a new worktree', () => {
     const copy = readFileSync(join(wt, '.loopwright/tasks', names[0]), 'utf8');
     expect(copy).toContain('Do the parked idea properly.');
     expect(copy).toMatch(/^status: proposed$/m);
-    const source = readFileSync(join(repo, '.loopwright', rel), 'utf8');
+    expect(existsSync(join(repo, '.loopwright', rel))).toBe(false);
+    const source = readFileSync(join(repo, '.loopwright', completed(rel)), 'utf8');
     expect(source).toMatch(/^status: moved\s*$/m);
     expect(source).not.toMatch(/^status: proposed\s*$/m);
     expect(source).toContain(join(wt, '.loopwright/tasks', names[0]));
@@ -196,7 +199,7 @@ describe('worktree --stub: starting an existing stub in a new worktree', () => {
     const { wt } = create(other, 'later work', '', ['--stub', parked]);
     expect(tasksOf(wt)).toHaveLength(1);
     expect(readFileSync(join(wt, '.loopwright/tasks', tasksOf(wt)[0]), 'utf8')).toMatch(/status: proposed$/m);
-    expect(readFileSync(join(other, '.loopwright', parked), 'utf8')).toMatch(/status: moved\s*$/m);
+    expect(readFileSync(join(other, '.loopwright', completed(parked)), 'utf8')).toMatch(/status: moved\s*$/m);
   });
 
   it('fails with a missing stub file, creating no worktree', () => {
@@ -267,7 +270,7 @@ describe('carry: moving proposed stubs to the main checkout', () => {
     expect(readFileSync(join(repo, '.loopwright/tasks/one.md'), 'utf8')).toMatch(/^status: proposed$/m);
     expect(readFileSync(join(repo, '.loopwright/tasks/two.md'), 'utf8')).toContain('Second follow-up.');
     for (const n of ['one.md', 'two.md']) {
-      const src = readFileSync(join(wt, '.loopwright/tasks', n), 'utf8');
+      const src = readFileSync(join(wt, '.loopwright/tasks/completed', n), 'utf8');
       expect(src).toMatch(/^status: moved\s*$/m);
       expect(src).toContain(join(repo, '.loopwright/tasks', n));
     }
@@ -288,7 +291,7 @@ describe('carry: moving proposed stubs to the main checkout', () => {
     expect(extra[0]).toMatch(/^one.+\.md$/);
     const copied = readFileSync(join(repo, '.loopwright/tasks', extra[0]), 'utf8');
     expect(copied).toContain('From the worktree.');
-    const src = readFileSync(join(wt, '.loopwright/tasks/one.md'), 'utf8');
+    const src = readFileSync(join(wt, '.loopwright/tasks/completed/one.md'), 'utf8');
     expect(src).toMatch(/^status: moved\s*$/m);
     expect(src).toContain(join(repo, '.loopwright/tasks', extra[0]));
   });

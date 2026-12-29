@@ -40,6 +40,7 @@ export const TASK_FILE_ICONS = {
   settings: {
     kind: '🏷️',
     status: '🚦',
+    paused: '⏸️',
     stage: '📍',
     plan: '📋',
     tier: '📐',
