@@ -62,6 +62,16 @@ export function finalReview(large: boolean, result: 'pass' | 'fail') {
   return { ...session, scope };
 }
 
+/** A task whose user has just picked a minor finding after its final passing review. */
+export function firstPick(large: boolean) {
+  const session = sessionCopy(`first pick ${large}`, () => {
+    const s = finalReview(large, 'pass');
+    answerMinor(s, ONE_PICKED);
+    return s;
+  });
+  return { ...session, scope: large ? ('whole' as const) : undefined };
+}
+
 export const addFixItem = (s: Session & { scope?: 'whole' }, text: string): string =>
   JSON.parse(
     lw(s.repo, ['add', 'work-item', '--from', 'Reviewer', ...(s.scope ? ['--slice', s.scope] : [])], `${text}\n`),

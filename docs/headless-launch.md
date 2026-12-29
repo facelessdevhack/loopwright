@@ -91,7 +91,7 @@ claude -p --agent loopwright-scout --output-format json \
 
 ### tester
 
-Reads its starting context (`context tester`, and `show` for a left-out item), edits and writes test files, runs the checks and the formatter, then locks the tests. For the tester, `lock` and `unlock` work only in the Test stage. The tester runs `probe.mjs` too.
+Reads its starting context (`context tester`, and `show` for a left-out item), edits and writes test files, runs the checks and the formatter, then locks the tests and marks done the work items it fixed. For the tester, `lock` and `unlock` work only in the Test stage. The tester runs `probe.mjs` too.
 
 ```bash
 ( IFS=$'\n'; set -f
@@ -105,6 +105,7 @@ claude -p --agent loopwright-tester --output-format json \
   'Bash(node "'$LW'" show:*)' "Bash(node $LW show:*)" \
   'Bash(node "'$LW'" lock:*)' "Bash(node $LW lock:*)" \
   'Bash(node "'$LW'" unlock:*)' "Bash(node $LW unlock:*)" \
+  'Bash(node "'$LW'" mark:*)' "Bash(node $LW mark:*)" \
   'Bash(node "'${LW%/*}'/probe.mjs")' "Bash(node ${LW%/*}/probe.mjs)" \
   "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" \
   "Bash(npm run format:check)" "Bash(npm run format)" "Bash(npm run typecheck)" "Bash(npm test:*)" "Bash(npx vitest run:*)" \

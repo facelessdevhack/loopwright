@@ -18,6 +18,7 @@ import {
   ID_SECTIONS,
   LATER_PICK,
   SETTING_KEYS,
+  TESTER_ITEM,
   decisionsOf,
   entriesOf,
   header,
@@ -30,6 +31,7 @@ import {
   sectionBody,
   sectionsText,
   withoutLabel,
+  withoutLockIcons,
 } from './task-file.mjs';
 
 const answeredGoBack = (target) =>
@@ -211,12 +213,18 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
   const criteriaOf = (list) => new Set(list.flatMap((s) => s.lines[0].match(/\bAC\d+\b/g) ?? []));
   const [here, anywhere] = [criteriaOf(mine), criteriaOf(slices)];
   const isReplaced = (e) => replacedBy(e.lines[0]);
-  const criteria = all('AC');
+  const criteria = entriesOf(withoutLockIcons(text), ID_SECTIONS.AC, 'AC\\d+');
   const shownCriteria = criteria.filter((c) => !isReplaced(c) && (here.has(c.id) || !anywhere.has(c.id)));
-  const work = (scope ? mine.flatMap((s) => s.lines) : sectionsText(text, ID_SECTIONS.W).split('\n')).filter(
-    (l) => l.trim() && l !== LATER_PICK && !FINISHED_ITEM.test(l) && !replacedBy(l),
-  );
   const items = all('W');
+  const inScope = scope ? mine.flatMap((s) => s.lines) : sectionsText(text, ID_SECTIONS.W).split('\n');
+  // The work items for picked findings inside locked tests are the tester's: it gets the open ones of every slice, the
+  // implementer gets none.
+  const testers = items.map((w) => w.lines[0]).filter((l) => TESTER_ITEM.test(l) && !FINISHED_ITEM.test(l));
+  const testerOnly = (l) => role === 'implementer' && testers.includes(l);
+  const added = role === 'tester' ? testers.filter((l) => !inScope.includes(l)) : [];
+  const work = [...inScope, ...added].filter(
+    (l) => l.trim() && l !== LATER_PICK && !FINISHED_ITEM.test(l) && !replacedBy(l) && !testerOnly(l),
+  );
   const decisions = decisionsFor(text, scope);
   // A one-time step is over once the next stage or review round has begun; before that only the main thread can take it.
   const isPast = (d) => d.once && !(main && d.once === point);
@@ -233,8 +241,7 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
     const body = main
       ? findingsText(findings.results)
       : keptFindings(
-          // A minor finding is work only once the user picked it: then it is a work item, or the reason of a go-back to
-          // Test when it is inside a locked test.
+          // A minor finding is work only once the user picked it, and then it is a work item.
           findings.results.map(({ minor: _, ...v }) => v),
           // The implementer fixes an undecided finding only once the user said so.
           role === 'implementer' ? approvedIn(text, findings) : undefined,
@@ -250,9 +257,10 @@ export function startingContext({ role, pass, task, text, state, slice, next, we
     ['criteria of other slices', criteria.filter((c) => !isReplaced(c) && !shownCriteria.includes(c))],
     ['replaced criteria and work items', [...criteria, ...items].filter(isReplaced)],
     ['finished work items', items.filter((w) => FINISHED_ITEM.test(w.lines[0]))],
+    ['open work items of the tester', items.filter((w) => testerOnly(w.lines[0]))],
     [
       'open work items of other slices',
-      items.filter((w) => !FINISHED_ITEM.test(w.lines[0]) && !isReplaced(w) && !work.includes(w.lines[0])),
+      items.filter(({ lines: [l] }) => !FINISHED_ITEM.test(l) && !replacedBy(l) && !work.includes(l) && !testerOnly(l)),
     ],
     ['other slices', slices.filter((s) => !mine.includes(s))],
     ['assumptions', all('A')],

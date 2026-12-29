@@ -19,7 +19,7 @@ describe('add work-item --slice whole', () => {
         '  - W1 ✅ a',
         '- S2 ✅ [passed] second — AC1',
         '  - W4 ✅ b',
-        '- Whole branch',
+        '- ⬜ Whole branch',
         `  - W5 ⬜ ${FROM} fix the parser [src/p.ts]`,
       ].join('\n'),
     );
@@ -30,20 +30,20 @@ describe('add work-item --slice whole', () => {
     addWhole(repo, 'first fix\n');
     const text = addWhole(repo, 'second fix\n');
     expect(sectionOf(text, 'Slices')!.split('\n').slice(-3)).toEqual([
-      '- Whole branch',
+      '- ⬜ Whole branch',
       `  - W1 ⬜ ${FROM} first fix`,
       `  - W2 ⬜ ${FROM} second fix`,
     ]);
-    expect(text.match(/^- Whole branch$/gm)).toHaveLength(1);
+    expect(text.match(/^- ⬜ Whole branch$/gm)).toHaveLength(1);
   });
 
   it('puts a new slice before the Whole branch line', () => {
     const { repo } = slicedTask();
     addWhole(repo, 'fix\n');
     const lines = sectionOf(write(repo, ['add', 'slice'], 'third — AC1\n'), 'Slices')!.split('\n');
-    const whole = lines.indexOf('- Whole branch');
+    const whole = lines.indexOf('- ⬜ Whole branch');
     expect(lines[whole - 1]).toMatch(/^- S3 .*third — AC1/);
-    expect(lines.slice(whole)).toEqual(['- Whole branch', `  - W1 ⬜ ${FROM} fix`]);
+    expect(lines.slice(whole)).toEqual(['- ⬜ Whole branch', `  - W1 ⬜ ${FROM} fix`]);
   });
 
   it('is refused in a task without slices and leaves the task file unchanged', () => {

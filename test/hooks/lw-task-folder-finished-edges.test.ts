@@ -245,9 +245,9 @@ describe.each([
     run(['reopen', 'test', 'one more case']);
     run(['add', 'work-item', ...flags], 'late-item\n');
 
-    const items = lines(sectionOf(taskText(oneFile), section)!, /-item\b|^- (?:Minor|Whole)/).slice(-3);
+    const items = lines(sectionOf(taskText(oneFile), section)!, /-item\b|^- ⬜ (?:Minor|Whole)/).slice(-3);
     expectParts(items[0]!, ['late-item']);
-    expect(items[1]).toBe('- Minor fixes');
+    expect(items[1]).toBe('- ⬜ Minor fixes');
     expectParts(items[2]!, ['minor-item']);
     expectParts(taskText(repo), ['late-item'], ['minor-item']);
     same('context', (r) => lw(r, ['context', 'reviewer']));

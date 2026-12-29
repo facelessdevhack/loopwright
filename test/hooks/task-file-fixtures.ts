@@ -47,6 +47,7 @@ export const TAG_ICONS: Record<string, string> = {
   todo: '⬜',
   tested: '🧪',
   passed: '✅',
+  'locked-test': '🔒',
 };
 
 export const MARKS = { finished: '✅', failed: '❌', running: '▶️', paused: '⏸️', back: '↩️' };

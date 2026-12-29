@@ -6,14 +6,14 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **acceptance criterion** (AC): one thing the finished work must do that you can see, such as "an expired link shows a clear message".
 - **acceptance test**: an automated test, written before the code, that checks one acceptance criterion; when it passes, that behavior works.
 - **blocked check**: a check command that the sandbox stops from giving a real result, so it has neither passed nor failed until it runs on the host (outside the sandbox).
-- **locked test**: a test file fixed with a fingerprint so the implementer cannot change it to make it pass.
+- **locked test**: a test file fixed with a fingerprint so the implementer cannot change it to make it pass; 🔒 stands before it on a criterion in the task file while it is locked.
   Not: frozen, frozen test, frozen tests
 - **re-lock**: locking a test file again after it was edited, which is allowed only after you chose to go back, approved a pull or approved an edit of that test.
 - **configured model**: the model the config file names for a helper; it applies when the task names none.
 - **tier**: how big the task is (small, standard or large); it sets how much process the task gets.
 - **profile**: how much effort the helper agents spend (lean, balanced, thorough or deep); more effort costs more time and tokens.
 - **slice**: one separately built and checked piece of a large task.
-- **work item** (W): one line of the task's ordered work plan, saying what changes and in which files; the implementer marks it done when it finishes it.
+- **work item** (W): one line of the task's ordered work plan, saying what changes and in which files; the implementer marks it done when it finishes it, the tester one labeled `[locked-test]` (a picked minor finding inside a locked test).
   Not: delivery step
 - **origin label**: the words in brackets near the start of an entry in the task file, such as [from Reviewer, after S2 R5], that say whose idea the entry was and after which review round (here slice 2, round 5) or in which stage it was added; the state tool writes it.
 - **one-time step**: a decision to do something once, such as going back to Test, that means nothing after it is done; labeled as one, it leaves the starting context, which then lists only its id.

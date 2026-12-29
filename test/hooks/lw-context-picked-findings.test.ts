@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextStep } from './context-fixtures.js';
 import { write } from './lw-write-helpers.js';
-import { NONE_PICKED, ONE_PICKED, answerMinor, finalReview, reviewRound } from './minor-fixes-fixtures.js';
-import { sessionCopy } from './progress-trail-fixtures.js';
+import { NONE_PICKED, answerMinor, finalReview, firstPick, reviewRound } from './minor-fixes-fixtures.js';
 
 const DONE = 'Run /loopwright-done.';
 
@@ -11,14 +10,6 @@ describe.each([
   ['a large task after the whole-branch review', true],
 ])('next step after the final review of %s', (_name, large) => {
   const finalPass = () => finalReview(large, 'pass');
-  const picked = () => {
-    const session = sessionCopy(`picked ${large}`, () => {
-      const s = finalPass();
-      answerMinor(s, ONE_PICKED);
-      return s;
-    });
-    return { ...session, scope: large ? ('whole' as const) : undefined };
-  };
   const expectPickedFindingsNext = (repo: string) => {
     expect(nextStep(repo)).toMatch(/\/loopwright-review\b/);
     expect(nextStep(repo)).toMatch(/picked/i);
@@ -27,11 +18,11 @@ describe.each([
   };
 
   it('is Review with the picked minor findings, without a new review', () => {
-    expectPickedFindingsNext(picked().repo);
+    expectPickedFindingsNext(firstPick(large).repo);
   });
 
   it('is still Review when the session ended after a work item was added', () => {
-    const s = picked();
+    const s = firstPick(large);
     write(
       s.repo,
       ['add', 'work-item', '--from', 'Reviewer', ...(s.scope ? ['--slice', s.scope] : [])],
@@ -54,7 +45,7 @@ describe.each([
     ['in Build', ['stage', 'build']],
     ['after a return to Test', ['reopen', 'test', 'the picked finding sits in a locked test']],
   ])('is Done once the review of the picked findings fixed %s has passed', (_how, goBack) => {
-    const s = picked();
+    const s = firstPick(large);
     s.lw(...goBack);
     s.lw('stage', 'build');
     reviewRound(s, 'pass', 2, s.scope);
