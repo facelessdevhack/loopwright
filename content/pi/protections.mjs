@@ -68,7 +68,7 @@ export default function protect(pi, role) {
     pi.events.on(CLAIM, (other) => void (other.taken = true));
 
     // The skills read the answer in bash, which inherits pi's environment. An extension that starts helpers answers at once:
-    // https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Require Pi extensions)
+    // https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Require Pi extensions)
     process.env.LOOPWRIGHT_PI = 'helpers-unconfirmed';
     let supported = false;
     const respond = ({ agentExtensions }) => void (supported ||= agentExtensions === true);

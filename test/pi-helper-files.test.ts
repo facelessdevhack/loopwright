@@ -92,7 +92,7 @@ describe('LOOPWRIGHT_PI goes by the helper files pi uses', () => {
     expect(await reported(installs)).not.toBe('helpers-protected');
   });
 
-  // The fields a helper file can have: https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents)
+  // The fields a helper file can have: https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles)
   it.each<[string, (extension: string) => string]>([
     ['beside another extension', () => 'extensions:\n  - ./guard.ts\n  - ../extensions/loopwright/tester.js\n'],
     ['in quotes', () => 'extensions:\n  - "../extensions/loopwright/tester.js"\n'],

@@ -17,7 +17,7 @@ export interface Targets {
   claudeSkillsMode: 'symlink' | 'copy' | 'none';
   claudeAgentsDir: string;
   codexAgentsDir: string;
-  /** https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents: repo and global) */
+  /** https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles: repo and global) */
   piAgentsDir: string;
   /** https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md (Extension Locations: repo and global) */
   piExtensionDir: string;

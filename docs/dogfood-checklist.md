@@ -115,7 +115,7 @@ Codex support is work in progress; only install and discovery checks are listed.
 
 ## pi
 
-A short run of the workflow in the real pi with a real model. The automated check covers the protections with a scripted model, so run it first from a loopwright checkout. It runs pi in an empty temporary home, where no extension is installed, so it needs the path to the code of an extension that starts helpers. Pass the folder of your copy of the [TaskCrew](https://github.com/xuansontrinh/pi-extensions) extension, for example `../pi-extensions/taskcrew` when you cloned that repository next to this one:
+A short run of the workflow in the real pi with a real model. The automated check covers the protections with a scripted model, so run it first from a loopwright checkout. It runs pi in an empty temporary home, where no extension is installed, so it needs the path to the code of an extension that starts helpers. Pass the folder of your copy of the [TaskCrew](https://github.com/xuansontrinh/pi-extensions) extension, for example `../pi-extensions/taskcrew` when you cloned that repository next to this one. Install the extension's dependencies before the check, as its install steps say:
 
 ```bash
 npm run check:pi -- --subagents <path to the TaskCrew folder>
@@ -123,14 +123,14 @@ npm run check:pi -- --subagents <path to the TaskCrew folder>
 
 In normal use no path is needed: pi loads the installed extension.
 
-You need pi 1.11.0 or later, logged in, with the TaskCrew extension installed. In a scratch repo with a test runner, run `npx loopwright init`, start `pi` in its top folder, trust the project with `/trust` and start pi again. Then type:
+You need pi 1.11.0 or later, logged in, with an extension that starts helpers, such as TaskCrew, installed. In a scratch repo with a test runner, run `npx loopwright init`, start `pi` in its top folder, trust the project with `/trust` and start pi again. Then type:
 
 ```text
 /skill:loopwright-flow add a slug generator with edge cases
 ```
 
 - [ ] The agent restates the goal and asks for the effort profile as a numbered question in plain text, with its recommendation first, and ends its turn. No warning about missing protections appears
-- [ ] After your answer the scout starts as a helper: the area above the editor shows `loopwright-scout` with its model, the newest `sol` model that `pi --list-models` lists (or the main session's model when there is none) and the profile's effort
+- [ ] After your answer the scout starts as the helper `loopwright-scout`, on the newest `sol` model that `pi --list-models` lists (or the main session's model when there is none) and with the profile's effort. TaskCrew shows the model and the effort (its thinking level) in its task inspector (`/taskcrew`), and in the results in the chat once the helpers finish
 - [ ] The tester helper writes the tests, sees them fail and locks them; `node .agents/loopwright/hooks/lw.mjs status` lists them
 - [ ] In Build, ask the agent to try one edit of a locked test, only to see the guard block it: the call fails with "is a locked acceptance test", and the file is unchanged. The implementer makes the tests pass without changing one
 - [ ] Before Review, tell the agent to stop here: the stop gate's "no passing review for the current code" appears in the conversation and the agent goes on, at most 3 times

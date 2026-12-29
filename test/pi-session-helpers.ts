@@ -6,7 +6,7 @@ type Answer = Record<string, unknown>;
 export const SUPPORTS = { agentExtensions: true };
 
 // An extension that starts helpers tells what it supports like this:
-// https://github.com/xuansontrinh/pi-extensions/tree/main/subagents (Require Pi extensions)
+// https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Require Pi extensions)
 export const helperExtension =
   (answer: () => Answer = () => SUPPORTS) =>
   (pi: any) =>

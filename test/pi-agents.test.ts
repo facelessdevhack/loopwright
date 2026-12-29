@@ -8,7 +8,7 @@ import { GUARDED_ROLES, MODES, piFields, piTarget, piTools, ROLES } from './pi-i
 
 // https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/index.ts (ToolName)
 const PI_TOOLS = ['read', 'bash', 'powershell', 'edit', 'write', 'grep', 'find', 'ls'];
-// https://github.com/xuansontrinh/pi-extensions/blob/main/subagents/README.md (Define agents)
+// https://github.com/xuansontrinh/pi-extensions/blob/main/taskcrew/README.md (Agent profiles)
 const PI_FIELDS = ['name', 'description', 'thinkingLevel', 'tools', 'extensions'];
 
 const source = (role: string) => parseAgentSource(role, readContent(`agents/${role}.md`));
