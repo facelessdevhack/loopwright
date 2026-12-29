@@ -81,6 +81,8 @@ Run `/loopwright-fix` once on a real bug in the scratch repo, with a description
 
 ### Park path
 
+- [ ] Ask to pause a task that has uncommitted changes: one question offers stash, commit to a working branch, a new worktree instead, or leaving them with one warning; nothing is paused before the answer, and no pause is ever suggested for an unrelated goal
+- [ ] Commit something on another branch while a task past its first Plan is paused, then continue it: it names the branch and the new commits and asks whether to include them in the review, switch branches first or, only for a task without commits of its own, leave them out; `/loopwright-flow` in a folder without a task in progress offers the paused task next to the stubs
 - [ ] During a task, `/loopwright-park` restates the finding, asks one blocking question (recommending no), and writes a `status: proposed` stub; the task's state and diff are unchanged and the stub is listed under its `## Follow-ups`
 - [ ] `/loopwright-flow` after Done lists the stub; starting it fills the same file in place
 

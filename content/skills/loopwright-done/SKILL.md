@@ -77,7 +77,7 @@ Offer a local commit with the message drafted in step 3, in every tier. In a lar
 ## 5. Close
 
 1. `node "{{LW_HOME}}/hooks/lw.mjs" set status done`.
-2. `node "{{LW_HOME}}/hooks/lw.mjs" done` (removes this worktree's machine state; the task file stays).
+2. `node "{{LW_HOME}}/hooks/lw.mjs" done` (removes this worktree's machine state; the task file moves to `tasks/completed/`).
 3. Tell the user what was committed, or that nothing was and the changes wait in git's index, including any approved AGENTS.md/docs changes.
 
 Never push or create the PR unless the user asks (`{{LW_HOME}}/prompts/remote-operations.md`): until then the PR description stays a draft. Never delete the task file.

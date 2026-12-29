@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Loopwright state tool. Usage: node lw.mjs <cmd> [args]
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   cpSync,
@@ -173,6 +174,12 @@ function leavesWait(state) {
 
 const note = (state, event, detail, extra) => {
   (state.history ??= []).push({ event, detail, ...extra, at: new Date().toISOString() });
+};
+// For a step that answers no question: an open wait is recorded again after it, so its answer still counts as the
+// user's choice (`lockFlags`, `approve-edit`).
+const noteBeforeAnswer = (state, event, detail, extra) => {
+  note(state, event, detail, extra);
+  if (state.awaitingUser) note(state, 'await-user', state.awaitingUser);
 };
 const out = (v) => process.stdout.write(JSON.stringify(v, null, 2) + '\n');
 const warn = (msg) => process.stderr.write(`${msg}\n`);
@@ -1654,13 +1661,125 @@ function dropSaved(dir, task, kinds) {
 }
 
 /**
+ * The uncommitted changes of the checkout at `top`, as `git status` shows them: `{ path, line, submodule }`. A
+ * submodule's changed and untracked files are listed by their own path; ignored files and untracked nested git repos
+ * are none.
+ */
+function uncommitted(top, prefix = '') {
+  const status = ['status', '--porcelain=v2', '-z', '-uall', '--no-renames', '--ignore-submodules=none'];
+  return git(top, status)
+    .split('\0')
+    .filter(Boolean)
+    .flatMap((line) => {
+      // The path ends the line and may hold spaces; this many fields stand before it, by the kind of the line.
+      const fields = line.split(' ');
+      const [kind, xy, sub] = fields;
+      const path = fields.slice({ '?': 1, 1: 8, u: 10 }[kind]).join(' ');
+      // git lists an untracked folder as such, with a slash, only when it is a repository of its own.
+      if (kind === '?') return path.endsWith('/') ? [] : [{ path: prefix + path, line }];
+      if (sub[0] !== 'S') return [{ path: prefix + path, line }];
+      const dirty = sub[2] !== '.' || sub[3] !== '.';
+      const inside = dirty ? uncommitted(join(top, path), `${prefix}${path}/`) : [];
+      // The submodule itself changed too, unless only files inside it did.
+      const itself = xy !== '.M' || sub[1] === 'C';
+      return [...(itself ? [{ path: prefix + path, line }] : []), ...inside].map((c) => ({ ...c, submodule: true }));
+    });
+}
+
+const stashIds = () => gitOut(['stash', 'list', '--format=%H']).split('\n').filter(Boolean);
+
+/** Stashes the changed and untracked files; the id of the new stash, undefined when git saved none. */
+function pushStash(message) {
+  const [before] = stashIds();
+  gitOut(['stash', 'push', '-q', '--include-untracked', '-m', message]);
+  const [newest] = stashIds();
+  return newest === before ? undefined : newest;
+}
+
+/** git may write other line endings than a lock was taken from (core.autocrlf), which would read as a changed test. */
+function restoreLineEndings(top, lockedTests) {
+  for (const { path, sha256 } of lockedTests) {
+    const abs = resolve(top, path);
+    if (!existsSync(abs) || sha256File(abs) === sha256) continue;
+    // latin1 keeps every byte as it is.
+    const lf = readFileSync(abs, 'latin1').replaceAll('\r\n', '\n');
+    const locked = [lf, lf.replaceAll('\n', '\r\n')].find(
+      (text) => createHash('sha256').update(text, 'latin1').digest('hex') === sha256,
+    );
+    if (locked !== undefined) writeFileSync(abs, locked, 'latin1');
+  }
+}
+
+/**
+ * Puts the stash of a pause back and drops it. When git cannot apply all of it, what the attempt changed is undone and
+ * the stash stays, because `git stash apply` can stop halfway. git overwrites ignored files without a word, so nothing
+ * is applied while a file git does not track is where the stash writes.
+ */
+function restoreStash(top, id, lockedTests) {
+  const at = stashIds().indexOf(id);
+  if (at === -1) {
+    warn(`loopwright: the stash of the pause (${id}) is no longer in git stash list, so nothing is put back`);
+    return undefined;
+  }
+  const byHand = `apply it by hand with: git stash apply --index ${id}`;
+  const files = (...args) => git(top, args).split('\0').filter(Boolean);
+  // Ignored files included.
+  const untracked = () => files('ls-files', '-z', '--others');
+  const writes = [
+    ...[
+      [`${id}^1`, id],
+      [`${id}^1`, `${id}^2`],
+    ].flatMap((range) => files('diff', '--name-only', '-z', '--no-renames', ...range)),
+    // git holds a stash's untracked files in a third parent, which is there only when it has some.
+    ...(refExists(`${id}^3`) ? files('ls-tree', '-r', '-z', '--name-only', `${id}^3`) : []),
+  ];
+  const existing = untracked();
+  // A file where the stash needs a folder, or inside a folder where it puts a file, is in the way too.
+  const inTheWay = existing.filter((path) => {
+    const own = `${path.replace(/\/$/, '')}/`;
+    return writes.some((write) => own.startsWith(`${write}/`) || `${write}/`.startsWith(own));
+  });
+  if (inTheWay.length) {
+    warn(
+      `loopwright: the stash of the pause would overwrite files that git does not track, so it is kept; move them away, then ${byHand}\n${inTheWay.join('\n')}`,
+    );
+    return { kept: id };
+  }
+  const status = () => new Map(uncommitted(top).map((c) => [c.path, c.line]));
+  const before = status();
+  let index;
+  try {
+    index = gitOut(['write-tree']);
+    gitOut(['stash', 'apply', '--index', id]);
+  } catch {
+    const touched = [...status()].filter(([path, line]) => before.get(path) !== line).map(([path]) => path);
+    if (touched.length) git(top, ['--literal-pathspecs', 'reset', '-q', index, '--', ...touched]);
+    // None of these was there before the attempt; a file another program made meanwhile elsewhere stays.
+    for (const path of untracked()) if (writes.includes(path)) rmSync(join(top, path), { force: true });
+    const tracked = new Set(files('ls-files', '-z'));
+    const back = touched.filter((path) => tracked.has(path));
+    if (back.length) git(top, ['checkout-index', '-f', '--', ...back]);
+    warn(`loopwright: git cannot apply the stash of the pause cleanly, so it is kept; ${byHand}`);
+    return { kept: id };
+  }
+  restoreLineEndings(top, lockedTests);
+  gitOut(['stash', 'drop', '-q', `stash@{${at}}`]);
+  return 'applied';
+}
+
+const currentBranch = () => gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
+
+/**
  * Sets the task of `state` aside: its header says why, its state is saved next to its saved texts, and its task file
  * and task folder move to tasks/paused/, which leaves the folder without an active task. Returns where it is now.
  */
-function pauseTask(dir, id, state, reason) {
+function pauseTask(dir, id, state, reason, stashChanges) {
   const file = resolve(dir, state.task);
   const paused = `${PAUSED_TASKS}/${basename(file)}`;
   if (existsSync(join(dir, paused))) fail(`loopwright: pause: ${paused} already exists`);
+  // Before anything is written, so a stash that git refuses leaves the task as it was.
+  if (stashChanges) state.stash = pushStash(`loopwright: paused ${state.task}`);
+  state.pausedAt = { branch: currentBranch(), head: gitOut(['rev-parse', 'HEAD']) };
   editTask(file, (t) => setSetting(setSetting(t, 'status', 'paused'), 'paused', reason));
   writeSaved(dir, state.task, 'state', state);
   moveTask(file, join(dir, paused));
@@ -1737,6 +1856,14 @@ const keptHead = (state, to) =>
     ? state.answeredHead
     : undefined;
 
+/** Moves the base commit to `head`; the locked tests that the commits it moves over changed count as pulled. */
+function moveBase(state, head) {
+  const files = pulledLockedTests(state, state.baseCommit, head);
+  state.pulledSnapshot = files?.length ? files : undefined;
+  state.baseMovedAt = state.history.length;
+  state.baseCommit = head;
+}
+
 /**
  * HEAD past the base with at least one commit already on the upstream branch (else origin/HEAD) that the state tool
  * did not make, and not yet answered. Once answered, only the commits made since that answer are checked, and
@@ -1775,9 +1902,9 @@ function movedHead(state) {
 }
 
 /** How many commits the task already has since its base, so a later pull is known to sit on top of them. */
-function ownCommits(state) {
+function ownCommits(state, head = 'HEAD') {
   try {
-    return Number(gitOut(['rev-list', '--count', `${state.baseCommit}..HEAD`])) || undefined;
+    return Number(gitOut(['rev-list', '--count', `${state.baseCommit}..${head}`])) || undefined;
   } catch {
     return undefined;
   }
@@ -1848,7 +1975,7 @@ try {
       if (!force && prior) fail('loopwright: task already active (run lw.mjs done first, or start --force)');
       const baseCommit = gitOut(['rev-parse', base]);
       const worktree = gitTopLevel(cwd);
-      const branch = gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
+      const branch = currentBranch();
       const fill = { profile, worktree: `${linePath(worktree)} (branch ${branch})`, base: baseCommit };
       if (!task) task = writeUnique(dir, stubBase(titled), fillTask(skeleton(titled, kind), fill));
       else if (completed) {
@@ -2216,10 +2343,28 @@ try {
         state.baseMovedAt = state.history.length;
       }
       state.answeredHead = head;
-      note(state, 'keep-base', state.answeredHead);
-      state.history.at(-1).reason = reason;
+      noteBeforeAnswer(state, 'keep-base', state.answeredHead, { reason });
       writeState(dir, id, state);
       out({ answeredHead: state.answeredHead });
+      break;
+    }
+    case 'move-base': {
+      // Leaves the commits since the base commit out of the review. A forced restart would drop the open questions.
+      const reason = flag(rest, '--reason')?.trim();
+      if (!reason) fail('loopwright: move-base requires --reason <text>');
+      refuseUnused(cmd, rest);
+      const { dir, id, state } = requireState();
+      const baseMoved = { from: state.baseCommit, to: gitOut(['rev-parse', 'HEAD']) };
+      moveBase(state, baseMoved.to);
+      // A change review from the old snapshot would show the work just left out, so the next review is a full one. The
+      // verdict stays: its fingerprint tells Done whether the change still is the reviewed one.
+      delete state.reviewed;
+      noteBeforeAnswer(state, 'move-base', baseMoved.to, { reason });
+      writeState(dir, id, state);
+      const file = join(dir, state.task);
+      headerResult([setHeader(file, 'base commit', baseMoved.to)]);
+      refreshTaskFile(file, state);
+      outState(state, { baseMoved });
       break;
     }
     case 'conversation': {
@@ -2288,7 +2433,7 @@ try {
       // Kept by full id so that, once pushed, these are never taken for pulled commits.
       (state.madeCommits ??= []).push(head);
       const commit = head.slice(0, 7);
-      note(state, 'commit', commit, skipHooks ? { skippedHooks: true } : undefined);
+      noteBeforeAnswer(state, 'commit', commit, skipHooks ? { skippedHooks: true } : undefined);
       writeState(dir, id, state);
       dropAnswers(dir, state);
       process.stdout.write(`committed ${commit}\n`);
@@ -2302,7 +2447,7 @@ try {
       if (refExists(`refs/heads/${name}`)) fail(`loopwright: branch: ${name} already exists; give another name`);
       gitOut(['switch', '-c', name]);
       state.branch = name;
-      note(state, 'branch', name);
+      noteBeforeAnswer(state, 'branch', name);
       writeState(dir, id, state);
       headerResult([setHeader(join(dir, state.task), 'worktree', `${linePath(gitTopLevel(cwd))} (branch ${name})`)]);
       process.stdout.write(`switched to ${name}\n`);
@@ -2434,17 +2579,38 @@ try {
       break;
     }
     case 'pause': {
-      refuseUnused(cmd, rest.slice(1));
+      const stash = rest.includes('--stash');
+      if (stash) rest.splice(rest.indexOf('--stash'), 1);
+      const keep = rest.includes('--keep-changes');
+      if (keep) rest.splice(rest.indexOf('--keep-changes'), 1);
+      refuseUnused(cmd, [...rest.slice(1), ...(stash && keep ? ['--keep-changes'] : [])]);
       // The reason is one line of the task file header.
       const reason = (rest[0] ?? '').replace(/\s+/g, ' ').trim();
       refuseFlagWord(cmd, reason);
-      if (!reason) fail('loopwright: usage: pause "<reason>"');
+      if (!reason) fail('loopwright: usage: pause "<reason>" [--stash | --keep-changes]');
       const { dir, id, state } = requireState();
       if ([...setAsideWaits(state), state].some((w) => w.awaitingUser === CODEX_REVIEW_WAIT))
         fail('loopwright: pause: a background review of this task runs; pause it once that review has finished');
-      const paused = pauseTask(dir, id, state, reason);
+      const changes = keep ? [] : uncommitted(gitTopLevel(cwd));
+      if (stash && changes.some((c) => c.submodule))
+        fail(
+          'loopwright: pause: --stash cannot stash the changes of a submodule, so nothing changed; commit them or use --keep-changes',
+        );
+      // Stashing an install that was never committed would take lw.mjs away, and `continue` with it.
+      const manifest = join(mainLoopwrightPath(cwd), 'manifest.json');
+      const installed = stash && existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).files : [];
+      const own = changes.filter((c) => installed.some((f) => f.path === c.path));
+      if (own.length)
+        fail(
+          `loopwright: pause: --stash would stash loopwright's own files, so nothing changed; commit them or use --keep-changes:\n${own.map((c) => c.path).join('\n')}`,
+        );
+      if (!stash && changes.length)
+        fail(
+          `loopwright: pause: uncommitted changes, so nothing changed:\n${changes.map((c) => c.path).join('\n')}\nRun it again with --stash (continue puts them back) or --keep-changes (they stay in the folder).`,
+        );
+      const paused = pauseTask(dir, id, state, reason, changes.length > 0);
       sweepClosed(dir);
-      out({ paused, stage: state.stage, reason });
+      out({ paused, stage: state.stage, reason, stash: state.stash });
       break;
     }
     case 'continue': {
@@ -2470,8 +2636,35 @@ try {
         fail(
           `loopwright: continue: the saved state of ${task} is missing or damaged (${relative(dir, savedFile(dir, name, 'state'))})`,
         );
+      const { pausedAt, stash } = state;
+      delete state.pausedAt;
+      delete state.stash;
+      // Read before the task file moves, so a git error leaves the task paused.
+      const branch = currentBranch();
+      const head = gitOut(['rev-parse', 'HEAD']);
+      // A rebase and then git gc can remove the commit of the pause.
+      const newCommits = refExists(pausedAt.head)
+        ? gitOut(['log', '--format=%h %s', `${pausedAt.head}..HEAD`])
+            .split('\n')
+            .filter(Boolean)
+        : undefined;
       moveTask(file, to);
       state.task = `tasks/${name}`;
+      // Only a first Plan has nothing built on the old base commit.
+      const firstPlan = state.stage === 'plan' && !buildBegan(state);
+      const baseMoved =
+        firstPlan && ![pausedAt.head, state.baseCommit].includes(head)
+          ? { from: state.baseCommit, to: head }
+          : undefined;
+      const branchChanged = branch === pausedAt.branch ? undefined : { from: pausedAt.branch, to: branch };
+      // Leaving the other work out moves the base commit to HEAD, which would also drop what the task had committed.
+      const canLeaveOut =
+        !baseMoved &&
+        newCommits &&
+        (branchChanged || newCommits.length) &&
+        refExists(state.baseCommit) &&
+        !ownCommits(state, pausedAt.head);
+      if (baseMoved) moveBase(state, head);
       // A goal intake belonged to the session that paused; the question it interrupted is the open one.
       const waits = [...setAsideWaits(state), state]
         .filter((w) => w.awaitingUser && w.awaitingUser !== GOAL_INTAKE_WAIT)
@@ -2484,8 +2677,19 @@ try {
       writeState(dir, id, state);
       dropSaved(dir, state.task, ['state']);
       editTask(to, (t) => setSetting(setSetting(t, 'status', 'active'), 'paused', null));
+      if (baseMoved) headerResult([setHeader(to, 'base commit', head)]);
       sweepClosed(dir);
-      outState(state);
+      if (!newCommits)
+        warn(
+          `loopwright: continue: the commit of the pause (${pausedAt.head}) is no longer in the repository, so the new commits cannot be listed`,
+        );
+      outState(state, {
+        stash: stash && restoreStash(gitTopLevel(cwd), stash, state.lockedTests),
+        branchChanged,
+        newCommits: newCommits?.length ? newCommits : undefined,
+        baseMoved,
+        canLeaveOut: canLeaveOut || undefined,
+      });
       break;
     }
     case 'tasks': {
@@ -3071,7 +3275,7 @@ try {
     }
     default: {
       const usage =
-        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|pause|continue|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
+        'loopwright: usage: lw.mjs <dir|start|set|add|mark|edit|section|stage|reopen|lock|unlock|approve-edit|check-locks|accept-locks|keep-base|move-base|fingerprint|codex-review|claude-run|save|saved|context|show|log|commit|branch|verdict|review-diff|await-user|resume|pause|continue|park|explore|instructions|conversation|status|config|brief|tasks|adopt|worktree|carry|effort|model|done>';
       if (cmd === '--help' || cmd === '-h') {
         refuseUnused(cmd, rest);
         process.stdout.write(usage + '\n');

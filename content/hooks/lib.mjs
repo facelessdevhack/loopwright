@@ -196,7 +196,13 @@ export function pickPiModel(listed, name, provider) {
 
 // Only git's own line ending is cut: whitespace at either end may belong to a path.
 export function git(cwd, args, env) {
-  const options = { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, ...env } };
+  const options = {
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    maxBuffer: MAX_BUFFER,
+    env: { ...process.env, ...env },
+  };
   return execFileSync('git', args, options).replace(/\r?\n$/, '');
 }
 

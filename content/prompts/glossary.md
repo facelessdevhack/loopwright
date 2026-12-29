@@ -49,5 +49,6 @@ Use one term for each idea, in every skill, agent file, prompt, doc and message 
 - **stub**: a short task file saved for later by Park, with a goal and nothing decided.
   Not: proposed task, proposed tasks
 - **park**: save a stub for later instead of working on it now.
+- **pause**: set the task in progress aside, only when you ask, so its folder is free; continuing it brings it back at the same place.
 - **follow-up**: a change found while working that belongs in its own later task, not in this one.
 - **override**: doing what a loopwright rule refuses because you insist on it, after one warning and your yes; it covers that one case only.

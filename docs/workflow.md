@@ -62,15 +62,26 @@ flowchart TD
 
 Later, `/loopwright-flow` or `/loopwright-plan` without a goal lists the proposed stubs: start one (it goes through normal Plan in a fresh session), drop it, or begin a new task. Done lists the stubs found during a task, drafts issue text for each (shown, filed only when you ask) and adds a Follow-ups section to the PR draft when there are any. The commit message and PR draft are kept short and in plain words (`prompts/commit-and-pr.md`).
 
+## Pausing a task
+
+Ask to pause when you want this folder for something else now and the task later. loopwright pauses only when you ask. The task keeps its stage, locked tests, history and any open question, and its file moves to [`tasks/paused/`](enforcement.md#paused-and-completed-tasks). With uncommitted changes, nothing happens until you choose:
+
+- **Stash**: continuing the task puts the stash back. When git cannot apply it cleanly, or it would overwrite a file that git does not track (also an ignored one), the folder stays as it is, the stash is kept and you get the command that applies it. Changes inside a submodule cannot be stashed, and neither can uncommitted files of loopwright itself in a repository install.
+- **Commit to a working branch**: you see the branch and the message first.
+- **New worktree**: the task stays in progress here and the other work starts in [its own worktree](#running-tasks-in-parallel-worktrees).
+- **Leave them in the folder**, after one warning: the next task there sees them, and its checks and review include them.
+
+`/loopwright-flow` without a goal continues the task in progress at once. When the folder has none, it offers the paused tasks of this folder next to the stubs. A continued task in its first Plan moves to the newest commit and says so. Later on, when another branch is checked out or there are new commits, you choose whether to include that work in the review or switch branches first. While the task had no commits of its own at the pause, you can also leave that work out of the review.
+
 ## Running tasks in parallel worktrees
 
 One task runs per git worktree, each in its own session, so a new goal does not wait on an unrelated task. Each worktree holds its own tasks in `.loopwright/` (see [Installation](installation.md#worktrees)).
 
-When you give `/loopwright-flow`, `/loopwright-plan` or `/loopwright-fix` a new goal, the skill runs `lw.mjs tasks`, a read-only listing of the open tasks and parked stubs in every worktree:
+When you give `/loopwright-flow`, `/loopwright-plan` or `/loopwright-fix` a new goal, the skill runs `lw.mjs tasks`, a read-only listing of the open tasks, paused tasks and parked stubs in every worktree:
 
 - A task that looks related to the goal: you are asked whether to continue it. If it is in another worktree, nothing starts here; you get the command to continue it there. Which tasks are related is the agent's judgment, and it asks when unsure.
 - Only unrelated tasks, and this worktree has no task: the goal starts here.
-- This worktree is occupied (it has a task, Plan stage included): the skill says what occupies it and suggests a new worktree. It never offers to close or shelve an unrelated task. On yes it runs `lw.mjs worktree "<title>"`, which creates the sibling folder `../<repo-folder>-<slug>` on a new branch `<slug>` from `origin/HEAD` (else `main` or `master`, else `HEAD`; `--base <ref>` overrides), writes a `status: proposed` stub with your goal there, and prints the command to start a session in it:
+- This worktree is occupied (it has a task, Plan stage included): the skill says what occupies it and suggests a new worktree. It never offers to close or shelve an unrelated task, and never suggests pausing it. On yes it runs `lw.mjs worktree "<title>"`, which creates the sibling folder `../<repo-folder>-<slug>` on a new branch `<slug>` from `origin/HEAD` (else `main` or `master`, else `HEAD`; `--base <ref>` overrides), writes a `status: proposed` stub with your goal there, and prints the command to start a session in it:
 
 ```bash
 cd ../my-repo-add-export && claude "/loopwright-flow"      # Claude Code
@@ -242,6 +253,8 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 - Blocking review findings that show the approach is wrong: when the reviewer advises it or loopwright's own check says so, you choose between going back to Plan and patching.
 - On a large task, the slice commit question after each slice review passes (commit the files added to git's index with the shown message, or not; an untracked nested git repo or a linked worktree of this repo is left out and named, with a `git submodule add` hint).
 - On a large task, the fresh session offer after any stage, only when the conversation is long or its size is unknown: continue here or in a fresh session.
+- When you ask to pause a task that has uncommitted changes: you choose to stash them, commit them to a working branch, start the other work in a new worktree instead of pausing, or leave them in the folder after one warning (see [Pausing a task](#pausing-a-task)).
+- When a continued task finds another branch or new commits, after its first Plan: you choose to include that work in the review or switch branches first, or, only while the task has no commits of its own, to leave it out.
 - A commit refused because the branch is not a working branch, at a slice or at Done: after one warning with the reason you choose a new branch (a suggested name you may change), commit on this branch anyway, or skip the commit.
 - A commit that fails, at a slice or at Done: git's error is shown and you choose retry, skip (the changes stay added to git's index and the task goes on) or commit it yourself.
 - When you insist on something loopwright refuses, at any point: one warning with what could go wrong and a safer way, then it waits for your yes.
