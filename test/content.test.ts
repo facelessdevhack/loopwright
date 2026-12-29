@@ -245,7 +245,7 @@ describe('content', () => {
     it('review skips the extra pass from an answer that picked a minor finding until the next passing round', () => {
       const [rule] = lines(readSkill('review'), '**Picked minor findings.**');
       expect(rule).toMatch(
-        /at least one picked finding and no `pass` round after the answer → [^.]*change review and in the full review after/,
+        /at least one picked finding and no `pass` round after the answer → [^.]*change review and in a full review alike/,
       );
       expect(rule).toMatch(/whatever the settings, skip step 3/);
       expect(rule).toMatch(/After the next `pass` round, or when the user picked none, the steps run as usual/);

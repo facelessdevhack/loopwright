@@ -45,7 +45,7 @@ describe('the next stage after picked minor findings', () => {
     expect(overview).toMatch(TEST_FOR_A_LOCKED_TEST);
   });
 
-  it('gets a full review for a pick inside a locked test in the manual checklist', () => {
-    expect(checklist).toMatch(/locked test[^.;]{0,80}full review|full review[^.;]{0,80}locked test/);
+  it('gets a review of the changed lines for a pick inside a locked test in the manual checklist', () => {
+    expect(checklist).toMatch(/changed lines[^.;]{0,80}locked test[^.;]{0,80}\bTest\b/);
   });
 });

@@ -1964,10 +1964,11 @@ try {
       // A go-back normally redoes the slice the task is leaving.
       const pick = currentSlice(text, taskHistory(state), state.stage);
       const back = named ?? (pick === WHOLE_BRANCH ? undefined : pick);
+      // Only the return to Test for just-picked minor findings keeps the snapshot, so their fixes get a change review.
+      if (target !== 'test' || nextStage(dir, state, text) !== 'picked') delete state.reviewed;
       moveStage(state, target);
       state.stopBlocks = 0;
       clearWaits(state);
-      delete state.reviewed;
       joinSession(state);
       note(state, 'reopen', target, { slice: back });
       state.history.at(-1).reason = reason;

@@ -100,6 +100,8 @@ The implementer report stays out of this pass, as in a blind pass. Output: the s
 
 Applies when the caller lists "Picked minor findings:", in a blind pass and in a change review. The user asked for each of them to be fixed now. Check every one against the current code, also where the diff or `review-diff` shows no change: that is what a missed one looks like, and a work item marked done does not prove the fix. Missing or only partly fixed → report it as Blocking (expectation: the user picked this minor finding to be fixed; proof: the current code).
 
+For each locked test these fixes changed or removed, check that its acceptance criterion is still checked: look at what `review-diff` shows as removed or loosened in it, and in a full review at the current test. A finding about it is sorted like any other finding.
+
 ## Fix tasks
 
 Applies when the task file header has `kind: fix`.

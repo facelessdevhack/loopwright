@@ -48,5 +48,10 @@ export function readJson(path: string): any {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+export const sentences = (text: string) => text.split(/(?<=\.)\s+|\n/);
+
+/** Sentences, also split where a semicolon ends a part of one. */
+export const clauses = (text: string) => text.split(/(?<=[.;])\s+|\n/);
+
 export const lines = (text: string, ...needles: (string | RegExp)[]) =>
   text.split('\n').filter((l) => needles.every((n) => (typeof n === 'string' ? l.includes(n) : n.test(l))));
