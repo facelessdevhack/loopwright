@@ -1,5 +1,6 @@
 // Task-file edits behind the writer commands of lw.mjs. Every function maps the file's text (LF line endings) to its
-// next text, or throws a message for the user; icons are written only in a file that has the yaml settings fence, except a work item's and a replaced entry's.
+// next text, or throws a message for the user; icons are written only in a file that has the yaml settings fence, except
+// those that show a state: of a work item, a group line, a replaced entry and a locked test.
 import { ICON_PREFIX, TASK_FILE_ICONS, settingValue } from './lib.mjs';
 
 const { settings: SETTING_ICONS, headings: HEADING_ICONS, tags: TAG_ICONS } = TASK_FILE_ICONS;
@@ -7,6 +8,9 @@ const [TODO, DONE] = [TAG_ICONS.todo, TAG_ICONS.passed];
 // A work item's state is its icon alone: written in every task file, read here and in lw.mjs.
 export const WORK_ICON = `(?:${TODO}|${DONE})`;
 export const FINISHED_ITEM = new RegExp(`^ *- W\\d+ ${DONE}`);
+// The label of a work item for a picked minor finding inside a locked test, which the tester fixes.
+const LOCKED_LABEL = `${ICON_PREFIX}\\[locked-test\\] `;
+export const TESTER_ITEM = new RegExp(`^ *- W\\d+ ${WORK_ICON} ${LOCKED_LABEL}`);
 
 /** What follows the id on a replaced entry's line, in every task file. */
 export const REPLACED = `${TASK_FILE_ICONS.replaced} .*~~ \\(replaced by [A-Z]+\\d+\\)$`;
@@ -37,7 +41,8 @@ export const SECTION_NAMES = [
 export const header = (t) => t.split(/^## /m)[0];
 export const fenced = (t) => /^```yaml[ \t]*$/m.test(header(t));
 const icon = (t, table, name) => (fenced(t) ? `${table[name]} ` : '');
-const tagged = (t, tag) => `${icon(t, TAG_ICONS, tag)}[${tag}]`;
+// The locked-test label shows a state, so its icon is written in every task file.
+const tagged = (t, tag) => `${tag === 'locked-test' ? `${TAG_ICONS[tag]} ` : icon(t, TAG_ICONS, tag)}[${tag}]`;
 const nextNumber = (text, re) => 1 + Math.max(0, ...Array.from(text.matchAll(re), (m) => Number(m[1])));
 
 /** Set `key: value` in the settings (added when missing), or drop the line when `value` is null. */
@@ -293,7 +298,7 @@ const ENTRY_TYPES = {
     tags: ['repro', 'regression'],
   },
   slice: { section: 'Slices', flags: ORIGIN_FLAGS },
-  'work-item': { section: 'Work items', flags: ['slice', 'replaces', ...ORIGIN_FLAGS] },
+  'work-item': { section: 'Work items', flags: ['tag', 'slice', 'replaces', ...ORIGIN_FLAGS], tags: ['locked-test'] },
   round: { section: 'Review log', flags: ['scope'] },
   finding: { section: 'Review log', flags: [], nested: true },
   sibling: { section: 'Review log', flags: [], nested: true, label: 'Sibling' },
@@ -302,15 +307,41 @@ const ENTRY_TYPES = {
   'scope-change': { section: 'Review log', flags: [], prefix: `${SCOPE_CHANGE} ` },
   followup: { section: 'Follow-ups', flags: ORIGIN_FLAGS, prefix: '- ' },
 };
-export const WHOLE_BRANCH_LINE = '- Whole branch';
-export const MINOR_FIXES_LINE = '- Minor fixes';
-const HEADING_LINES = [WHOLE_BRANCH_LINE, MINOR_FIXES_LINE];
+export const WHOLE_BRANCH_LINE = `- ${TODO} Whole branch`;
+export const MINOR_FIXES_LINE = `- ${TODO} Minor fixes`;
+export const HEADING_LINES = [WHOLE_BRANCH_LINE, MINOR_FIXES_LINE];
+const GROUP_LINE_START = new RegExp(`^- (?:${WORK_ICON} )?(?=(?:Whole branch|Minor fixes)$)`, 'gm');
 export const WHOLE_BRANCH = 'whole branch';
 /** The state tool's slice pick as the Review log names it. */
 export const logScope = (slice) => (slice === WHOLE_BRANCH ? 'whole' : slice || undefined);
 export const ENTRY_NAMES = Object.keys(ENTRY_TYPES);
 
 export const hasSlices = (t) => /^- S\d+ /m.test(sectionBody(t, 'Slices'));
+
+/**
+ * `t` with each group line as it is read here, also one an older version wrote without an icon and one a task folder
+ * holds as passed.
+ */
+export const withOpenGroupLines = (t) =>
+  mapSections(t, ID_SECTIONS.W, (body) => body.replace(GROUP_LINE_START, `- ${TODO} `));
+
+/** `t` with the lock icon before each path on a criterion's `test:` line that `isLocked` accepts, and before no other. */
+export const withLockIcons = (t, isLocked) =>
+  mapSections(t, ID_SECTIONS.AC, (body) =>
+    body.replace(/^- .*(?:\n {2}.*)*/gm, (entry) => {
+      const replaced = replacedBy(entry.split('\n', 1)[0]);
+      const marked = (part) => {
+        const [, space, path] = new RegExp(`^(\\s*)(?:${TAG_ICONS['locked-test']} )?(.*)$`).exec(part);
+        return `${space}${!replaced && isLocked(path.trim()) ? `${TAG_ICONS['locked-test']} ` : ''}${path}`;
+      };
+      return entry.replace(/^( {2}- test: )(.*)$/gm, (_, lead, paths) => lead + paths.split(',').map(marked).join(','));
+    }),
+  );
+
+/** What agents read: the icon is for the user, and typed back it would be part of the path. */
+export const withoutLockIcons = (t) => withLockIcons(t, () => false);
+/** The same for a typed `test:` value. */
+const typedTest = (value) => value?.replaceAll(`${TAG_ICONS['locked-test']} `, '');
 
 const SLICE_ENTRY = new RegExp(
   `^- (S\\d+) ${ICON_PREFIX}\\[(todo|tested|passed)\\][ \\t]*(?:${ORIGIN_LABEL})?(.*)$`,
@@ -443,7 +474,7 @@ function refuseReplaced(who, id, line) {
 /** The parts of an entry's line: up to its id, its icon and tag, its origin label, its text. */
 function partsOf(line) {
   const kind = /[A-Z]+/.exec(line)[0];
-  const own = { W: `${WORK_ICON} `, AC: `\\[(?:${ENTRY_TYPES.ac.tags.join('|')})\\] ` };
+  const own = { W: `${WORK_ICON} (?:${LOCKED_LABEL})?`, AC: `\\[(?:${ENTRY_TYPES.ac.tags.join('|')})\\] ` };
   const icon = own[kind] ?? `${ICON_PREFIX}\\[[a-z-]+\\] `;
   const parts = new RegExp(`^( *- [A-Z]+\\d+ )((?:${icon})?)((?:${ORIGIN_LABEL})?)(.*)$`).exec(line);
   return parts.slice(1);
@@ -541,10 +572,10 @@ export function addEntry(t, type, opts, input) {
     refuseTypedLabel(`add ${type}`, text);
     text = `${originLabel(t, opts, `add ${type}`)} ${text}`;
   }
-  const flagged = (key) => (opts[key] === undefined ? [] : [`${key}: ${opts[key]}`]);
+  const flagged = (key, value = opts[key]) => (value === undefined ? [] : [`${key}: ${value}`]);
   const subs = [
     ...flagged('interface'),
-    ...flagged('test'),
+    ...flagged('test', typedTest(opts.test)),
     ...more.map(subLineText),
     ...flagged('slice'),
     ...(type === 'decision' ? flagged('replaces') : []),
@@ -576,7 +607,7 @@ export function addEntry(t, type, opts, input) {
           : `add work-item: no slice '${slice}'`,
       );
     section = sliced ? 'Slices' : spec.section;
-    const line = `- ${id} ${TODO} ${text}`;
+    const line = `- ${id} ${TODO} ${opts.tag ? `${tagged(t, opts.tag)} ` : ''}${text}`;
     const parent = headingFor(t, slice);
     change = (lines) =>
       parent ? placeUnder(lines, parent, `  ${line}`, 'add work-item') : insertBefore(lines, HEADING_LINES, line);
@@ -717,8 +748,8 @@ export function requireEntry(t, id, { round, from }) {
 }
 
 /**
- * Replace the text of a decision, assumption, criterion, slice or work item; the tag of a criterion, decision or
- * assumption (a decision's or assumption's icon with it); a criterion's `interface:` and `test:` sub-lines; all sub-lines
+ * Replace the text of a decision, assumption, criterion, slice or work item; the tag of a criterion, decision,
+ * assumption or work item (with the icon of all but a criterion's); a criterion's `interface:` and `test:` sub-lines; all sub-lines
  * of a decision or assumption (`subLines`, which leaves a decision's labels); a decision's `slice:`, `replaces:` and
  * `once:` labels. Move a work item with `slice`, a finding with `round` and `from`.
  * Returns the new text and the finding's id after a move.
@@ -728,7 +759,7 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
   const ruled = [
     ['interface', iface, ['AC']],
     ['test', test, ['AC']],
-    ['tag', tag, ['AC', 'D', 'A']],
+    ['tag', tag, ['AC', 'D', 'A', 'W']],
     ['sub-lines', subLines, ['D', 'A']],
     ['replaces', replaces, ['D']],
     ['once', once, ['D']],
@@ -747,7 +778,9 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
     if (kind !== 'W') throw new Error(`edit ${id} does not take --slice: only a work item can move`);
     if (!hasSlices(t)) throw new Error('edit: this task has no slices to move a work item to');
   }
-  const kinds = kind === 'AC' ? ENTRY_TYPES.ac.tags : kind === 'D' ? DECISION_TAGS : ASSUMPTION_TAGS;
+  const kinds = { AC: ENTRY_TYPES.ac.tags, D: DECISION_TAGS, A: ASSUMPTION_TAGS, W: ENTRY_TYPES['work-item'].tags }[
+    kind
+  ];
   if (tag !== undefined && !kinds.includes(tag)) throw new Error(`edit ${id} --tag needs one of ${kinds.join(', ')}`);
   const lines = t.split('\n');
   const at = entryAt(t, id);
@@ -761,7 +794,9 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
   if (text !== undefined) refuseTypedLabel(`edit ${id}`, text);
   if (text !== undefined || tag !== undefined) {
     const [lead, old, label, rest] = partsOf(lines[at]);
-    const swapped = kind === 'AC' ? `[${tag}] ` : `${tagged(t, tag)} `;
+    // A work item's state icon stays before its label.
+    const state = new RegExp(`^(?:${WORK_ICON} )?`).exec(old)[0];
+    const swapped = state + (kind === 'AC' ? `[${tag}] ` : `${tagged(t, tag)} `);
     lines[at] = lead + (tag === undefined ? old : swapped) + label + (text?.trimStart() ?? rest);
   }
   if (subLines !== undefined) {
@@ -771,7 +806,7 @@ export function editEntry(t, id, { text, interface: iface, test, tag, slice, rep
   }
   for (const [key, value] of [
     ['interface', iface],
-    ['test', test],
+    ['test', typedTest(test)],
     ['slice', kind === 'D' ? slice : undefined],
     ['replaces', replaces],
     ['once', once],

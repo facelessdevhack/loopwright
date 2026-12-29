@@ -92,7 +92,7 @@ describe('a task file from before labels', () => {
     const repo = oldTask();
     write(repo, ['edit', 'W3', '--slice', 'whole']);
     expect(sectionLines(repo, 'Slices').slice(-2)).toEqual([
-      '- Whole branch',
+      '- ⬜ Whole branch',
       '  - W3 ⬜ R5 U1: fix the parser [src/a.ts]',
     ]);
   });
@@ -122,5 +122,21 @@ describe('a task file from before labels', () => {
     const now = nowOf(progressOf(taskText(repo)));
     expect(now).toContain('2 of 4 work items done in this slice');
     expect(now).toContain('fix round 2 of 3');
+  });
+});
+
+describe('a task file from before the settings fence', () => {
+  const plainTask = () => startedTask(layoutTask({ plainSettings: true })).repo;
+  const labeled = '- W1 ⬜ 🔒 [locked-test] [from Planner, first plan] fix the name';
+
+  it('gets the locked-test label with its icon on a new work item', () => {
+    const text = write(plainTask(), ['add', 'work-item', '--tag', 'locked-test'], 'fix the name\n');
+    expect(text).toContain(labeled);
+  });
+
+  it('gets the locked-test label with its icon on a work item that has none', () => {
+    const repo = plainTask();
+    write(repo, ['add', 'work-item'], 'fix the name\n');
+    expect(write(repo, ['edit', 'W1', '--tag', 'locked-test'])).toContain(labeled);
   });
 });

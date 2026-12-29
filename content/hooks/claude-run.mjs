@@ -42,7 +42,7 @@ const ROLE_RULES = {
   scout: { tools: READ_TOOLS, state: [], git: [...GIT_READS, 'show', 'blame'] },
   tester: {
     tools: [...READ_TOOLS, 'Edit', 'Write'],
-    state: [...contextRules('tester'), 'show:*', 'lock:*', 'unlock:*'],
+    state: [...contextRules('tester'), 'show:*', 'lock:*', 'unlock:*', 'mark:*'],
     git: GIT_READS,
   },
   implementer: {

@@ -30,7 +30,7 @@ describe.each([
   it('puts its work items under the Minor fixes line', () => {
     const s = secondPick(large);
     addFixItem(s, 'second-fix-item [src/widget.ts]');
-    expect(taskText(s.repo)).toMatch(/^- Minor fixes\n(?: {2}.*\n)*? {2}- W\d+ .*second-fix-item/m);
+    expect(taskText(s.repo)).toMatch(/^- ⬜ Minor fixes\n(?: {2}.*\n)*? {2}- W\d+ .*second-fix-item/m);
   });
 
   it('adds Build and Review to the minor fixes line and goes on to Done after the pass', () => {

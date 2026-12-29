@@ -95,7 +95,7 @@ describe.each([
     passed(s.run, 'S1');
     reviewed(s.run, 'fail', 'whole');
     s.run(['add', 'work-item', '--slice', 'whole'], 'fix-round-item\n');
-    expect(workItems(s.repo, 'Slices')).toMatch(/^- Whole branch\n {2}- W5 ⬜ fix-round-item$/m);
+    expect(workItems(s.repo, 'Slices')).toMatch(/^- ⬜ Whole branch\n {2}- W5 ⬜ fix-round-item$/m);
 
     s.run(['stage', 'build']);
     reviewed(s.run, 'pass', 'whole');

@@ -12,9 +12,4 @@ describe('work item commands refuse bad input with their own message', () => {
     const { repo } = flatTask(['- W1 ⬜ first']);
     refused(repo, ['mark', 'W1', 'passed'], /state of a work item is todo or done/);
   });
-
-  it('add does not take --tag', () => {
-    const { repo } = flatTask();
-    refused(repo, ['add', 'work-item', '--tag', 'asked'], /add work-item does not take --tag/, 'text\n');
-  });
 });

@@ -44,7 +44,7 @@ describe('edit W<n> --slice', () => {
       '  - W2 ⬜ stays',
       '- S2 ⬜ [todo] second — AC1',
       '  - W3 ⬜ already there',
-      '- Whole branch',
+      '- ⬜ Whole branch',
       '  - W1 ⬜ move me [src/a.ts]',
     ]);
   });
@@ -58,7 +58,7 @@ describe('edit W<n> --slice', () => {
       '  - W1 ⬜ move me [src/a.ts]',
       '- S2 ⬜ [todo] second — AC1',
       '  - W3 ⬜ already there',
-      '- Whole branch',
+      '- ⬜ Whole branch',
     ]);
   });
 

@@ -72,6 +72,9 @@ import {
   MINOR_FIXES_LINE,
   WHOLE_BRANCH_LINE,
   WORK_ICON,
+  TESTER_ITEM,
+  withLockIcons,
+  withoutLockIcons,
   addEntry,
   answeredGoBack,
   editEntry,
@@ -984,10 +987,10 @@ function picksFixedInTest(history, text) {
   // One go-back since the final pass: the return to Test for the picks. A second one, or a failed review, has other work.
   const events = pickEvents(history, finalPass(text), pickedMinors(text)) ?? [];
   const [, back, ...later] = events.filter((e) => ['verdict', 'reopen'].includes(e.event));
-  // Work beyond the tester's: a work item of the latest pick, open or done (a pick outside locked tests, or a failed
-  // check), or any open one.
+  // Work beyond the tester's: a work item of the latest pick without its label, open or done (a pick outside locked
+  // tests, or a failed check), or any open one.
   const hasWork =
-    latestMinorWork(text).length > 0 ||
+    workItemLines(latestMinorWork(text)).some((l) => !TESTER_ITEM.test(l)) ||
     workItemLines(sectionsText(text, ID_SECTIONS.W).split('\n')).some((l) => !FINISHED_ITEM.test(l));
   return back?.detail === 'test' && !later.length && !hasWork;
 }
@@ -1004,8 +1007,8 @@ function testsCorrectedMidBuild(history, text) {
   if (since.some((e) => e.event === 'verdict') || !since.some((e) => e.event === 'lock' || e.event === 'unlock'))
     return false;
   const items = workItemLines(scopeWork(text, currentSlice(text, history, 'build')).split('\n'));
-  // No work item at all leaves nothing to show that the code was written.
-  return items.length > 0 && items.every((l) => FINISHED_ITEM.test(l));
+  // No work item at all, or only the tester's, leaves nothing to show that the code was written.
+  return items.some((l) => !TESTER_ITEM.test(l)) && items.every((l) => FINISHED_ITEM.test(l));
 }
 
 /** Whether Build only has checks to run; undefined otherwise, so `brief` leaves it out. */
@@ -1233,14 +1236,29 @@ function repairIcons(text) {
   );
 }
 
-/** The task text with its progress block rewritten (inserted under the title when missing), and icons repaired in a file with the fenced settings block. */
+/**
+ * Whether a path names a locked file that is protected now: not one a go-back has opened for the tester and it has not
+ * locked again, nor one with an approved edit, and none once the task is done.
+ */
+function protectedTest(state) {
+  const history = taskHistory(state);
+  if (history.at(-1)?.event === 'done') return () => false;
+  const back = openReopen(state) ? history.findLastIndex((e) => e.event === 'reopen') : -1;
+  const relocked = new Set(history.slice(back + 1).flatMap((e) => (e.event === 'lock' ? [e.detail] : [])));
+  const locks = (state.lockedTests ?? []).filter((l) => !l.approved && (back === -1 || relocked.has(l.path)));
+  const paths = new Set(locks.map((l) => l.path));
+  const top = gitTopLevel(cwd);
+  return (path) => paths.has(repoRelative(top, path));
+}
+
+/** The task text with its progress block rewritten (inserted under the title when missing), lock icons on its `test:` lines, and icons repaired in a file with the fenced settings block. */
 function withProgress(text, state) {
   const block = [PROGRESS_OPEN, ...progressLines(state, text), PROGRESS_CLOSE].join('\n');
   const afterTitle = /^# [^\n]*\n+/.exec(text)?.[0].length ?? 0;
   const next = PROGRESS_BLOCK.test(text)
     ? text.replace(PROGRESS_BLOCK, () => block)
     : `${text.slice(0, afterTitle)}${block}\n\n${text.slice(afterTitle)}`;
-  return fenced(next) ? repairIcons(next) : next;
+  return withLockIcons(fenced(next) ? repairIcons(next) : next, protectedTest(state));
 }
 
 /** The pieces of work whose review has passed, for a task file's next text: what leaves its main file. */
@@ -1991,6 +2009,7 @@ try {
         note(state, 'lock', rel, approval && { approved: approval });
       }
       writeState(dir, id, state);
+      refreshTaskFile(join(dir, state.task), state);
       outLocks(state, [...files.keys()]);
       break;
     }
@@ -2009,6 +2028,7 @@ try {
       }
       state.lockedTests = state.lockedTests.filter((l) => !paths.includes(l.path));
       writeState(dir, id, state);
+      refreshTaskFile(join(dir, state.task), state);
       outLocks(state, paths);
       break;
     }
@@ -2032,6 +2052,7 @@ try {
       note(state, 'approve-edit', rel);
       state.history.at(-1).reason = reason;
       writeState(dir, id, state);
+      refreshTaskFile(join(dir, state.task), state);
       outLocks(state, [rel]);
       break;
     }
@@ -2625,7 +2646,7 @@ try {
     case 'show': {
       if (!rest.length) fail('loopwright: usage: show <id>…');
       const { dir, state } = requireState();
-      const text = readTaskText(join(dir, state.task));
+      const text = withoutLockIcons(readTaskText(join(dir, state.task)));
       const found = rest.flatMap((id) => {
         const kind = /^(D|A|AC|S|W|R|U)\d+$/.exec(id)?.[1];
         const entries = kind ? entriesOf(text, ID_SECTIONS[kind], id) : [];

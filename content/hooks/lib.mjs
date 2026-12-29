@@ -79,6 +79,7 @@ export const TASK_FILE_ICONS = {
     todo: '⬜',
     tested: '🧪',
     passed: '✅',
+    'locked-test': '🔒',
   },
   replaced: '❌',
   progress: { finished: '✅', failed: '❌', running: '▶️', paused: '⏸️', back: '↩️' },

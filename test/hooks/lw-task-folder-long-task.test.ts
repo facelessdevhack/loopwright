@@ -76,7 +76,7 @@ it(
   { timeout: 120_000 },
   () => {
     const { folder, oneFile, run, sameStep, sameContexts } = bothTasks(longBody());
-    const headings = /^(?:#|- Whole branch$|- Minor fixes$)/;
+    const headings = /^(?:#|- ⬜ (?:Whole branch|Minor fixes)$)/;
     const expectUnchanged = () => {
       sameStep();
       sameContexts();

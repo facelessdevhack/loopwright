@@ -7,6 +7,7 @@ import { TASK_FILE_ICONS, settingValue, writeFileAtomic } from './lib.mjs';
 import {
   CLOSED,
   FOLDER_MARK,
+  HEADING_LINES,
   ID_SECTIONS,
   MINOR_ANSWER,
   MINOR_FIXES_LINE,
@@ -29,6 +30,7 @@ import {
   sliceMarks,
   withFolderLayout,
   withLengthWarning,
+  withOpenGroupLines,
 } from './task-file.mjs';
 
 const DETAILS_START = `# Decision details
@@ -69,8 +71,7 @@ export const folderOf = (file) => (file.endsWith('.md') ? file.slice(0, -3) : `$
 
 const decisionKey = (line) => /^- (D\d+)\b/.exec(line)?.[1];
 const criterionKey = (line) => /^- (AC\d+)\b/.exec(line)?.[1];
-const workKey = (line) =>
-  line === WHOLE_BRANCH_LINE || line === MINOR_FIXES_LINE ? line : /^- ([SW]\d+)\b/.exec(line)?.[1];
+const workKey = (line) => (HEADING_LINES.includes(line) ? line : /^- ([SW]\d+)\b/.exec(line)?.[1]);
 const logKey = (line) => roundOf(line)?.name ?? (line.startsWith('- ') ? line : undefined);
 /** In a piece's file only a round, or an entry with its place, belongs to the log; any other line is a note there. */
 const storedLogKey = (line) =>
@@ -430,7 +431,13 @@ export function splitTask(text, main, files, folder, finished) {
         return [slice ? { ...block, lines: [line.replace(RESULT, ''), ...block.lines.slice(1)] } : block];
       // Still there because the file of the slice is gone: what the result says cannot be worked out again.
       if (RESULT.test(line)) return [block];
-      pieceOf(owner).entries[WORK].push(block);
+      // In its piece's file a group line shows that the work passed.
+      const { todo, passed } = TASK_FILE_ICONS.tags;
+      pieceOf(owner).entries[WORK].push(
+        HEADING_LINES.includes(line)
+          ? { ...block, lines: [line.replace(todo, passed), ...block.lines.slice(1)] }
+          : block,
+      );
       return slice ? [{ key: block.key, lines: [withoutCriteria(line) + result(owner)] }] : [];
     });
     for (const [name, key] of [
@@ -498,7 +505,7 @@ export function splitTask(text, main, files, folder, finished) {
   return { main: next, first, files: last };
 }
 
-const lf = (raw) => raw?.replace(/\r\n/g, '\n');
+const lf = (raw) => raw && withOpenGroupLines(raw.replace(/\r\n/g, '\n'));
 
 /** The files of a task as they are on disk: the main file and those of its folder by name, when it has one. */
 function readFiles(file) {

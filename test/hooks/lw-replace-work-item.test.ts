@@ -57,7 +57,7 @@ describe('add work-item --replaces', () => {
     write(repo, ['add', 'work-item', '--slice', 'whole'], 'whole item\n');
     replace(repo, 'W5', '--slice', 'whole');
     const [heading, old, added] = sectionLines(repo, 'Slices').slice(-3);
-    expect(heading).toBe('- Whole branch');
+    expect(heading).toBe('- ⬜ Whole branch');
     expectReplaced(old!, 'W5', 'whole item', 'W6');
     expect(added).toBe(`  - W6 ${NEW}`);
   });

@@ -16,6 +16,7 @@ When `context tester` is denied or fails, or prints that the task file is missin
 - Read implementation files only as far as needed to import public interfaces (module paths, exported names, signatures). Do not read or test internals.
 - Reopened task (the main thread says so and names the scope): you may edit the existing locked tests for the named ACs, then re-lock them. Leave every other locked test untouched.
 - Pulled locked tests (the main thread lists the files from `pulledLocks`): check each still tests its acceptance criteria, edit only what the pull broke, then re-lock only those files. Leave every other locked test untouched.
+- A work item labeled `[locked-test]` is a picked minor finding inside a locked test, and it is yours: once you have fixed it and locked its file again (or unlocked it, when the fix deletes the file), run `node "{{LW_HOME}}/hooks/lw.mjs" mark W<n> done`. Leave every other work item alone.
 - A locked test file you delete: run `node "{{LW_HOME}}/hooks/lw.mjs" unlock <test-file>` for it in the Test stage, since the lock would report it missing for good. For you, `unlock` works only in the Test stage.
 - Re-dispatched during Test-stage verification (the main thread names the problem, e.g. comments restating a test name): you may edit and re-lock your own tests; this is the same re-lock as a reopen, before Build.
 - Read `{{LW_HOME}}/prompts/standards.md` and follow it in the tests you write.

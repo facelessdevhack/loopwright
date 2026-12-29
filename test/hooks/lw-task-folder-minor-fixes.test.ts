@@ -27,7 +27,7 @@ function headingOver(repo: string, item: string): string | undefined {
     .at(-1);
 }
 
-const heading = (name: string) => new RegExp(`^(?:- |#+ (?:\\S+ )?)${name}$`);
+const heading = (name: string) => new RegExp(`^(?:-|#+)(?: \\S+)? ${name}$`);
 
 const wholeBranchItem = (run: Run, text: string) => run(['add', 'work-item', '--slice', 'whole'], `${text}\n`);
 
@@ -50,7 +50,7 @@ const WHOLE_WORK = ['whole-item', '- whole R1: fail', 'whole-finding', '- whole 
 
 it('whole-branch work has its own heading while it runs and moves to whole-branch.md at its passing review', () => {
   const { repo } = wholeBranchPassed();
-  expectParts(pieceText(repo, 'whole-branch.md'), WHOLE_WORK);
+  expectParts(pieceText(repo, 'whole-branch.md'), [...WHOLE_WORK, '- ✅ Whole branch']);
   expectParts(taskText(repo), [], WHOLE_WORK);
   expect(summaryLine(repo, 'whole-branch.md')).toMatch(/\bafter 1 fix round\b/);
 });
@@ -65,7 +65,7 @@ it('the fixes of picked minor findings have a heading apart from the whole branc
   run(['stage', 'build']);
   reviewed(run, 'pass', 'whole');
   const fixes = ['minor-item', '- whole R3: pass'];
-  expectParts(pieceText(repo, 'minor-fixes.md'), [PICKED, ...fixes], WHOLE_WORK);
+  expectParts(pieceText(repo, 'minor-fixes.md'), [PICKED, ...fixes, '- ✅ Minor fixes'], WHOLE_WORK);
   expectParts(pieceText(repo, 'whole-branch.md'), WHOLE_WORK, fixes);
   expectParts(taskText(repo), [], [PICKED, ...fixes, ...WHOLE_WORK]);
   expect(summaryLine(repo, 'minor-fixes.md')).toMatch(/\bno fix rounds\b/);

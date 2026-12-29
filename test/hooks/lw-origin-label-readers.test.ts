@@ -96,7 +96,7 @@ describe('an entry keeps its label', () => {
       `  - W1 ${todo} ${FROM} reworded`,
     ]);
     write(repo, ['edit', 'W1', '--slice', 'whole']);
-    expect(sectionLines(repo, 'Slices').slice(-2)).toEqual(['- Whole branch', `  - W1 ${todo} ${FROM} reworded`]);
+    expect(sectionLines(repo, 'Slices').slice(-2)).toEqual(['- ⬜ Whole branch', `  - W1 ${todo} ${FROM} reworded`]);
   });
 
   it('with one icon per line when the stage changes', () => {
