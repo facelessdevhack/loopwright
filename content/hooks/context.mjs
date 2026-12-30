@@ -8,6 +8,7 @@ import {
   OVERRIDE_WAIT,
   REMOTE_WAIT,
   TIDY_WAIT,
+  TRIAGE_WAIT,
   openWait,
   promptFile,
   setAsideWaits,
@@ -186,7 +187,7 @@ function opening(role, task, state, slice, next, fileGone, answers) {
   if (ownAt !== -1 && !fileGone) lines.push(ownLine(interruptions[ownAt]));
   // Compaction can also come in the middle of other work, which must not turn to this task.
   const waits = [...setAsideWaits(state), state].map((w) => w.awaitingUser);
-  for (const work of [GOAL_INTAKE_WAIT, TIDY_WAIT].filter((w) => waits.includes(w)))
+  for (const work of [GOAL_INTAKE_WAIT, TIDY_WAIT, TRIAGE_WAIT].filter((w) => waits.includes(w)))
     lines.push(`Still ${work} in this conversation? Finish that and leave this task alone.`);
   if (wait && question && !answered)
     lines.push(

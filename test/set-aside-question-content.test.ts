@@ -9,6 +9,7 @@ const INTERRUPTIONS: [string, () => string, string][] = [
   ['parking work', () => readSkill('park'), 'parking follow-up work'],
   ['exploring code', () => readSkill('explore'), 'exploring the codebase'],
   ['tidying the instruction files', () => readSkill('tidy'), 'tidying the instruction files'],
+  ['triaging issues', () => readSkill('triage'), 'triaging issues'],
   ['an override', () => readContent('prompts/user-overrides.md'), 'override'],
   ['a remote operation', () => readContent('prompts/remote-operations.md'), 'remote operation'],
 ];
@@ -25,7 +26,7 @@ describe.each([...INTERRUPTIONS, ...GOAL_INTAKES])('the instructions for %s', (_
   });
 });
 
-describe.each([...INTERRUPTIONS.slice(0, 3), ...GOAL_INTAKES])(
+describe.each([...INTERRUPTIONS.slice(0, 4), ...GOAL_INTAKES])(
   'the instructions for %s at any stage',
   (_name, text, reason) => {
     it('cover a question open in every stage from Test to Done', () => {

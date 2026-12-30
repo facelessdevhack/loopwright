@@ -106,7 +106,7 @@ describe('README how it works', () => {
 
   it('lists every command once in the commands table', () => {
     const [, ...rows] = tableRows(howItWorks.split('\n### Commands\n')[1] ?? '');
-    const names = ['flow', 'fix', 'park', 'explore', 'tidy', 'plan', 'test', 'build', 'review', 'done'];
+    const names = ['flow', 'fix', 'park', 'explore', 'tidy', 'triage', 'plan', 'test', 'build', 'review', 'done'];
     expect(rows.map(([command]) => command).sort()).toEqual(names.map((name) => `\`/loopwright-${name}\``).sort());
   });
 });

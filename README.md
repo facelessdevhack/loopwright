@@ -97,12 +97,13 @@ Each task's goal, decisions and review log live in `.loopwright/tasks/<date>-<HH
 
 ### Commands
 
-Run a single stage, or the whole loop with `flow`. `flow`, `fix` and `explore` start only when you type them. In Codex, use `$` instead of `/`; in pi, write `/skill:loopwright-flow`, and the other skills the same way.
+Run a single stage, or the whole loop with `flow`. `flow`, `fix`, `triage` and `explore` start only when you type them. In Codex, use `$` instead of `/`; in pi, write `/skill:loopwright-flow`, and the other skills the same way.
 
 | Command | Does |
 |---|---|
 | `/loopwright-flow` | Run or resume the whole loop, stopping wherever you must decide |
 | `/loopwright-fix` | Fix a bug: a repro test is locked first, then the root cause is fixed |
+| `/loopwright-triage` | Choose what to work on: suggests which issues matter most and which belong together |
 | `/loopwright-park` | Capture work found mid-task as a startable stub, without growing the current task |
 | `/loopwright-explore` | Understand an unfamiliar codebase: a verified walkthrough, written under `.loopwright/` |
 | `/loopwright-tidy` | Clean up `AGENTS.md`, `CLAUDE.md` and the docs they link: you approve each change from one list |

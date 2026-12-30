@@ -27,7 +27,7 @@ Requires Node >= 22.14. Repo mode needs a git repository; `--global` does not. P
 
 Repo install:
 
-- `.agents/skills/loopwright-{flow,fix,park,explore,tidy,plan,test,build,review,done}/SKILL.md` (`flow`, `fix` and `explore` also with `agents/openai.yaml`, which keeps Codex from starting them by itself), and `.claude/skills` as a symlink to `../.agents/skills` (existing directories or other symlinks are prompted about unless `--force`)
+- `.agents/skills/loopwright-{flow,fix,triage,park,explore,tidy,plan,test,build,review,done}/SKILL.md` (`flow`, `fix`, `triage` and `explore` also with `agents/openai.yaml`, which keeps Codex from starting them by itself), and `.claude/skills` as a symlink to `../.agents/skills` (existing directories or other symlinks are prompted about unless `--force`)
 - `.claude/agents/loopwright-<role>.md` and `.codex/agents/loopwright-<role>.toml` for `scout`, `tester`, `implementer`, `reviewer`
 - for pi: `.pi/agents/loopwright-<role>.md` for the same roles, and `.pi/extensions/loopwright/` with loopwright's protections (unless `--no-hook`); pi reads the skills from `.agents/skills/`
 - `.agents/loopwright/` with `hooks/`, `prompts/reviewer.md`, `prompts/standards.md`, `prompts/glossary.md`, `prompts/user-messages.md`, `prompts/decision-labels.md`, `prompts/commit-and-pr.md`, `prompts/blocked-branch.md`, `prompts/remote-operations.md`, `prompts/user-overrides.md`, `prompts/pi-sessions.md`, `prompts/instruction-files.md`, `schemas/verdict.json`

@@ -86,6 +86,8 @@ A "fresh session" answer (to Plan's question about the proposal, or to the offer
 
 Exploring is not a stage of the loop: to understand an unfamiliar codebase before any task, the user runs `loopwright-explore` (`/loopwright-explore [folder]`).
 
+Choosing what to work on is not a stage either: before a task, the user runs `loopwright-triage` (`/loopwright-triage [hint]`).
+
 Cleaning up the instruction files is not a stage either: run `loopwright-tidy` (`/loopwright-tidy`) when the user asks for it.
 
 Work found along the way that does not belong in the task goes to `loopwright-park` (`/loopwright-park`), which leaves the current task unchanged.
@@ -140,6 +142,8 @@ A large task takes all four steps; steps 1 and 2 whether or not it asks, so the 
 - going back from Done: when the user says at a Done question that something needs fixing, the question back to Plan, back to Test, or stay in Done;
 - the offer at Done to run `loopwright-tidy`, when the instruction files pass a size limit (run it now, or not);
 - in `loopwright-tidy`, the approval of its list of entries to keep, move, turn into a check, merge or delete (all changes, some or none);
+- in `loopwright-triage`, which issues are meant (loopwright's own tasks, GitHub issues or another tracker), unless a hint makes that clear, and what to read instead when it cannot read them;
+- in `loopwright-triage`, which suggestion to work on, or none;
 - each AGENTS.md / docs change, the commit message and PR draft, and the commit question at Done (commit with that message, or not);
 - the warning and yes when the user insists on something a loopwright rule refuses, at any point (`{{LW_HOME}}/prompts/user-overrides.md`).
 

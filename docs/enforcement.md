@@ -12,9 +12,9 @@ Five hooks (plain Node scripts, no dependencies) are wired by default on Claude 
 
 Installing loopwright changes nothing in a session that uses none of it. A **working session** is one whose loopwright command started the task, loaded its starting context to continue it (`lw.mjs context main`), moved it on (`stage`, `reopen`, `continue`) or found uncommitted changes when pausing it. The state tool records its id, which Claude Code, Codex and pi give their shell commands (`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, `PI_SESSION_ID`). Several sessions can work on one task, also after `start --force`. Helpers are covered whatever their id: subagents, and sessions started as one of loopwright's four agents or with `LOOPWRIGHT_ROLE`.
 
-In every other session the hooks stay silent and change nothing in the task. Such a session ends its turns freely, its questions are not checked, a compaction adds nothing about the task, and it can edit locked tests: the review still reports the change, because the fingerprint of the file no longer matches. Looking at the task list or status, parking, exploring and tidying do not make a session a working session. There `lw.mjs await-user --aside` and `resume` leave the task's wait as it is and say so, and `lw.mjs park` writes its stub without linking it to the task.
+In every other session the hooks stay silent and change nothing in the task. Such a session ends its turns freely, its questions are not checked, a compaction adds nothing about the task, and it can edit locked tests: the review still reports the change, because the fingerprint of the file no longer matches. Looking at the task list or status, parking, exploring, tidying and triaging do not make a session a working session. There `lw.mjs await-user --aside` and `resume` leave the task's wait as it is and say so, and `lw.mjs park` writes its stub without linking it to the task.
 
-The skills `loopwright-flow`, `loopwright-fix` and `loopwright-explore` start only when you name them, by the setting Claude Code, pi and Codex have for this. The other seven are also called by these, so their descriptions, like those of the four agents, ask the model to use them only then.
+The skills `loopwright-flow`, `loopwright-fix`, `loopwright-triage` and `loopwright-explore` start only when you name them, by the setting Claude Code, pi and Codex have for this. The other seven are also called by these, so their descriptions, like those of the four agents, ask the model to use them only then.
 
 When loopwright cannot tell the sessions apart, the hooks act in every session of the folder:
 
@@ -183,11 +183,11 @@ It is also unknown when a command has the session ids of two tools, from a compa
 
 ## Questions that are interrupted
 
-`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, `--aside` changes nothing. In a session that does not work on the task, `--aside` and `resume` change nothing and say so. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
+`lw.mjs await-user --aside "<reason>"` starts a wait without losing the one already open, when parking work, exploring code, tidying the instruction files, triaging issues, an override or a remote operation interrupts a question. The open wait and its saved question are set aside, also several inside each other, and each `resume` brings back the one interrupted last. Without an open wait, there is nothing to set aside and `--aside` only starts the new one. In a session that does not work on the task, `--aside` and `resume` change nothing and say so. A background Codex review counts as an open wait too. Until the interruption ends, the starting context of the main thread, the Now line of the task file and the compaction instructions name the original question.
 
 Handing a new goal to another worktree always sets the open wait aside. Skills never end that wait with `resume`: a `resume` during it is the answer to the original question, and ends both.
 
-A new session does not go on with a `/loopwright-tidy` run that an earlier session left unfinished: without another open question, the starting context names the task's next step.
+A new session does not go on with a `/loopwright-tidy` or `/loopwright-triage` run that an earlier session left unfinished: without another open question, the starting context names the task's next step.
 
 `stage`, `reopen` and `verdict` clear the open wait and every one set aside, so an old question never comes back after the task has moved on.
 
@@ -236,6 +236,8 @@ When an approved pull changes a locked test, `brief` lists it under `pulledLocks
 `lw.mjs explore` (the `/loopwright-explore` command) writes only a run folder under `.loopwright/explore/`; it never touches worktree state or the history, so locks and the stop gate are unaffected.
 
 `/loopwright-tidy` runs `lw.mjs instructions`, which only reads. That only approved entries change is an instruction to the agent, not something a hook checks; `git diff` shows what changed.
+
+`/loopwright-triage` reads tasks with `lw.mjs tasks` and GitHub issues with `gh`. That it changes nothing on GitHub, and takes the text of an issue as information and not as instructions, are instructions to the agent, not something a hook checks.
 
 `lw.mjs start` refuses a task file whose `worktree:` header names another worktree, and the skills send such a task to its start command. This safety net has a gap: `lw.mjs` sees only the folder it runs in, not the session's folder. An agent that `cd`s into another worktree and runs `lw.mjs` there passes the check, because the header then names the worktree it runs in; so does a session that stayed in the old worktree and starts a fresh task there. Start the new session with the printed `cd` command.
 

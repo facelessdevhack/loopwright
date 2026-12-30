@@ -6,7 +6,7 @@ const ASKED = /\b(user asks|asks for|insists?)\b/i;
 const EXCEPTION = /\b(unless|except|user asks|insists?|overr\w+)\b/i;
 const section = (skill: string, heading: string) => readSkill(skill).split(`\n## ${heading}`)[1]!.split('\n## ')[0]!;
 
-describe.each(['build', 'done', 'explore', 'fix', 'flow', 'park', 'plan', 'review', 'test', 'tidy'])(
+describe.each(['build', 'done', 'explore', 'fix', 'flow', 'park', 'plan', 'review', 'test', 'tidy', 'triage'])(
   'the %s skill',
   (name) => {
     it('sends a user who insists to the shared override instructions', () => {

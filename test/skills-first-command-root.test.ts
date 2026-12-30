@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCheckout } from './checkout-name-helpers.js';
 import { readSkill } from './helpers.js';
 
-const SKILLS = ['flow', 'plan', 'test', 'build', 'review', 'done', 'fix', 'park', 'explore', 'tidy'];
+const SKILLS = ['flow', 'plan', 'test', 'build', 'review', 'done', 'fix', 'park', 'explore', 'tidy', 'triage'];
 
 // Windows does not allow a line break in a folder name.
 describe.skipIf(process.platform === 'win32')('first Setup command of a skill', () => {

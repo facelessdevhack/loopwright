@@ -4,7 +4,7 @@ import { lines, readContent, readRepoFile, readSkill } from './helpers.js';
 const SOURCES = ['Planner', 'Reviewer', 'Tester', 'Implementer', 'User', 'Main thread'];
 
 const FILES = [
-  ...['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'].map((n) => [
+  ...['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'triage', 'test', 'build', 'review', 'done'].map((n) => [
     n,
     readSkill(n),
   ]),

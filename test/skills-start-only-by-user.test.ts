@@ -1,17 +1,12 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { listContent } from '../src/core/content.js';
-import { createTempGitRepo, readContent, readSkill, runCli } from './helpers.js';
+import { readContent, readSkill } from './helpers.js';
+import { CLAUDE_AND_PI_SETTING, description, frontmatter, install, INSTALLS } from './skill-start-helpers.js';
 
-const USER_ONLY = ['flow', 'fix', 'explore'];
+const USER_ONLY = ['flow', 'fix', 'explore', 'triage'];
 const CALLABLE = ['plan', 'test', 'build', 'review', 'done', 'park', 'tidy'];
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
 
-const frontmatter = (text: string) => /^---\n([\s\S]*?)\n---/.exec(text)![1]!;
-const description = (text: string) => /^description: (.*)$/m.exec(frontmatter(text))![1]!;
-const CLAUDE_AND_PI_SETTING = /^disable-model-invocation: true$/m;
 const CODEX_SETTING = /^policy:\n(?:[ \t]+.*\n)*?[ \t]+allow_implicit_invocation: false$/m;
 const codexFile = (skill: string) => `loopwright-${skill}/agents/openai.yaml`;
 
@@ -42,15 +37,8 @@ it.each(ROLES)('the %s helper is described as only for loopwright skills', (role
 });
 
 describe('an install', () => {
-  it.each([
-    ['in a repository', [] as string[], (repo: string) => repo],
-    ['for the user', ['--global', '--force'], (_repo: string, home: string) => home],
-  ])('%s keeps the settings that leave starting to the user', (_where, args, rootOf) => {
-    const repo = createTempGitRepo();
-    const home = mkdtempSync(join(tmpdir(), 'lw-home-'));
-    const r = runCli(repo, ['init', ...args], { home });
-    expect(r.exitCode, r.stderr).toBe(0);
-    const installed = (rel: string) => readFileSync(join(rootOf(repo, home), rel), 'utf8');
+  it.each(INSTALLS)('%s keeps the settings that leave starting to the user', (_where, forUser) => {
+    const installed = install(forUser);
 
     for (const skill of USER_ONLY) {
       expect(frontmatter(installed(`.claude/skills/loopwright-${skill}/SKILL.md`))).toMatch(CLAUDE_AND_PI_SETTING);
