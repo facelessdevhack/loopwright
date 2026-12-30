@@ -14,6 +14,12 @@ describe('personal instructions', () => {
     expect(candidates).toEqual([]);
   });
 
+  it.skipIf(process.platform === 'win32')('falls back when the personal file links to itself', () => {
+    const repo = repoWith({ 'AGENTS.md': 'Shared\n' });
+    symlinkSync('CLAUDE.local.md', join(repo, 'CLAUDE.local.md'));
+    expect(instructions(repo).tools.claude.files.map(({ path }) => path)).toEqual(['AGENTS.md']);
+  });
+
   it('still falls back when a directory has the personal file name', () => {
     const repo = repoWith({ 'AGENTS.md': 'Shared\n', 'CLAUDE.local.md/notes.md': 'Local\n' });
     expect(instructions(repo).tools.claude.files.map(({ path }) => path)).toEqual(['AGENTS.md']);
@@ -46,6 +52,24 @@ describe('commands in instruction files', () => {
       ['missing path', 1, 'setup.js'],
       ['missing path', 3, 'other.js'],
     ]);
+  });
+
+  it('checks the file after a quoted sed substitution', () => {
+    expect(hints("`sed -i 's/foo/bar/' src/main.js` and `sed 's/a/b/g' src/lost.js`\n`ls 's/foo/bar/'`")).toEqual([
+      ['missing path', 1, 'src/lost.js'],
+      ['missing path', 2, 's/foo/bar/'],
+    ]);
+  });
+
+  it('keeps punctuation inside a quoted name but leaves it out of a quoted sentence', () => {
+    expect(hints('Run "npm run build.js." Then "npm run lint."\n`npm run "test."`')).toEqual([
+      ['missing npm script', 1, 'lint'],
+      ['missing npm script', 2, 'test.'],
+    ]);
+  });
+
+  it('keeps a quoted message together after a quoted command', () => {
+    expect(hints('`sh -c "npm run build.js" && git commit -m "Update lost.js now"`')).toEqual([]);
   });
 
   it('reads two quoted arguments as separate file names', () => {

@@ -82,7 +82,8 @@ function claudeFiles(root) {
   const files = new Map();
   const missing = [];
   // A personal file disables the fallback even though we never read its contents.
-  const useAgents = !main.length && !statSync(join(root, PERSONAL), { throwIfNoEntry: false })?.isFile();
+  const personal = join(root, PERSONAL);
+  const useAgents = !main.length && !(existsSync(personal) && statSync(personal).isFile());
   let found = [...(useAgents ? present(root, ['AGENTS.md', '.claude/AGENTS.md']) : main), ...rules];
   for (let hop = 0; hop <= IMPORT_HOPS; hop++) {
     const imported = [];
@@ -153,13 +154,17 @@ function referencesIn(root, paths, file, line) {
       // The name after npm run belongs to package.json even when it looks like a file.
       // Keep arguments after the name: `npm run lint -- setup.js` does name a file.
       let command = span;
-      for (const { name, start } of npmRuns(span).reverse())
-        command = command.slice(0, start) + 'script' + command.slice(start + name.length);
+      for (const { name, start } of npmRuns(span).reverse()) {
+        // A quote on the name may close the whole command, as in `sh -c "npm run build"`.
+        const masked = name.replace(/[^"']+/g, 'script');
+        command = command.slice(0, start) + masked + command.slice(start + name.length);
+      }
       return [
         ...command
           .split(/\s+/)
           .map(unquote)
           .map(bare)
+          .filter((word) => !(/^s\/[^/]*\/[^/]*\/\w*$/.test(word) && /\bsed\s/.test(command)))
           .filter((word) => word.includes('/') && isPath(root, word)),
         ...[span, ...argumentsIn(command)].map(bare).filter(isFileName),
       ];
@@ -242,7 +247,7 @@ function missingScripts(line, scripts) {
     if (elsewhere) continue;
     // In prose, "after npm run the tests" uses run as a verb. Keep literal commands in code.
     if (/^(?:a|an|the)\s+\w/.test(prose.slice(start))) continue;
-    const script = unquote(name.replace(/[.,:)\]]+$/, '')).replace(/["']$/, '');
+    const script = /^["']/.test(name) ? unquote(name.replace(/[.,:)\]]+$/, '')) : name.replace(/[.,:)"'\]]+$/, '');
     if (/^[\w:./-]+$/.test(script) && !Object.hasOwn(scripts, script)) missing.push(script);
   }
   return missing;
