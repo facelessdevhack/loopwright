@@ -99,6 +99,12 @@ Run `/loopwright-fix` once on a real bug in the scratch repo, with a description
 - [ ] During Build it first says that the changes would join the task's diff, and the stop gate does not push the agent on while the list waits for your answer; afterwards the task goes on where it was
 - [ ] At Done with an `AGENTS.md` over 16 KiB, `/loopwright-tidy` is offered with the size and the limit, also when only the lesson you just approved takes it over; a new lesson that fits an existing entry is proposed as a change to that entry, not as a new line
 
+### Triage path
+
+- [ ] `/loopwright-triage` without a hint first asks which issues you mean; for GitHub issues it names the repository, shows at most five suggestions, asks which to work on and changes nothing on GitHub; the pick goes on as `/loopwright-flow`
+- [ ] During Build, `/loopwright-triage` leaves the task as it is: a pick is offered a new worktree, and without a pick the task goes on where it was
+- [ ] With `gh` signed out, `/loopwright-triage` for GitHub issues says why and asks whether to read loopwright's own tasks or issues you paste instead; for another tracker such as Jira it says it cannot read that yet and offers to rank issues you paste
+
 ### Token cost
 
 To measure what a task costs on the main thread before and after a change to the skills or hooks, run the fixed benchmark in [Benchmarking token cost](benchmarking.md).

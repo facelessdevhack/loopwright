@@ -93,6 +93,17 @@ cd ../my-repo-add-export && pi '/skill:loopwright-flow'    # pi
 
 When Done closes a task in a linked worktree, it offers `lw.mjs carry`, which copies the worktree's proposed stubs to the main checkout's `tasks/` and marks the sources `status: moved`, so they outlive the worktree.
 
+## Choosing what to work on
+
+`/loopwright-triage` suggests what to work on before you start a task. It reads loopwright's own unfinished tasks (stubs, paused tasks and tasks in progress in any worktree) or your GitHub issues, through `gh`. It cannot read Jira, YouTrack or other trackers yet, but it ranks issues you paste.
+
+1. It asks which issues you mean, unless a hint typed after the command makes that clear. Any other limit in the hint narrows the list, as in `/loopwright-triage GitHub, only bugs`.
+2. With up to about 100 open GitHub issues it reads each one in full. With more, it goes through all titles and labels first, reads the most promising ones in full and says how many it did not.
+3. It shows at most five suggestions, the best first: one issue, or a group that one change could cover, each with the reason, a rough effort and what the reason is based on. A problem ranks by how much harm it does and how likely it is, a feature by how much it helps, and problems seen in real use come before those found only by reading code. The issues are not checked against the code.
+4. You pick one, change a group, name something else or pick nothing. A pick goes straight on as `/loopwright-flow` with one goal that names the issue numbers.
+
+It only reads GitHub: it never comments on, labels, edits or closes an issue, and it saves no file. You can run it while a task is in progress in the folder: that task stays as it is, and a new goal is offered a new worktree.
+
 ## Understanding an unfamiliar codebase
 
 `/loopwright-explore [folder]` writes a walkthrough of a codebase, or of one folder of it, for someone new to it. It changes no code and runs no commands from the repository. Nothing outside `.loopwright/` is written unless you ask to copy the walkthrough in.
@@ -263,10 +274,12 @@ Start a new session this way rather than typing `/model` inside the old one: `/m
 - Going back from Done: when you say at a Done question that something needs fixing, it asks whether to go back to Plan, go back to Test, or stay in Done.
 - At Done, when your instruction files pass a size limit: it offers to run `/loopwright-tidy` now, or not.
 - In `/loopwright-tidy`: you approve all changes in its list of entries, only some, or none.
+- In `/loopwright-triage`, unless your hint makes it clear: which issues you mean (loopwright's own tasks, GitHub issues or another tracker), and what to read instead when it cannot read them.
+- In `/loopwright-triage`: which suggestion to work on, or none.
 - Each `AGENTS.md` or docs change, the commit message and PR draft, and the commit question at Done: commit with that message, or not.
 - Before a push, a PR or any other operation on your remote that you asked for: it names exactly what it will do (for a push every commit, the remote and the branch, and which commits have not passed a review) and does it only after your yes. This also works after a task is closed.
 
-When you park work, explore code, tidy the instruction files, insist on an override, ask for a remote operation or bring a new goal while one of these questions is open, the question is kept and asked again afterwards, also when the session ends in between.
+When you park work, explore code, tidy the instruction files, triage issues, insist on an override, ask for a remote operation or bring a new goal while one of these questions is open, the question is kept and asked again afterwards, also when the session ends in between.
 
 Your answer to one of these questions in Test, Build, Review or Done is saved before the task moves on. When the session ends right after it, the next one acts on the answer and asks only what is still open. The same holds for your yes to an override or to a remote operation; before a remote operation the new session checks that the branch is unchanged and the operation has not run yet, and asks you again when it cannot tell. The fresh session offer is the exception: a new session that finds it without an answer goes on with the next stage. See [Starting context and saved texts](enforcement.md#starting-context-and-saved-texts).
 

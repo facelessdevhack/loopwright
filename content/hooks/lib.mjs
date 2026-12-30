@@ -115,8 +115,9 @@ export const CODEX_REVIEW_WAIT_NOTE =
 
 export const GOAL_INTAKE_WAIT = 'handing a new goal to a new worktree';
 export const TIDY_WAIT = 'tidying the instruction files';
-/** Waits a new session does not go on waiting in: two are about other work, and the new session settles the offer. */
-const PASSING_WAITS = ['fresh session offer', 'switching to a fresh session', GOAL_INTAKE_WAIT, TIDY_WAIT];
+export const TRIAGE_WAIT = 'triaging issues';
+/** Waits a new session does not go on waiting in: three are about other work, and the new session settles the offer. */
+const PASSING_WAITS = ['fresh session offer', 'switching to a fresh session', GOAL_INTAKE_WAIT, TIDY_WAIT, TRIAGE_WAIT];
 
 export const OVERRIDE_WAIT = 'override';
 export const REMOTE_WAIT = 'remote operation';

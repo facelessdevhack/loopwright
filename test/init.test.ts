@@ -28,7 +28,7 @@ vi.mock('node:fs', async (orig) => {
   };
 });
 
-const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'test', 'build', 'review', 'done'].map(
+const SKILLS = ['flow', 'plan', 'fix', 'park', 'explore', 'tidy', 'triage', 'test', 'build', 'review', 'done'].map(
   (s) => `loopwright-${s}`,
 );
 const ROLES = ['scout', 'tester', 'implementer', 'reviewer'];
